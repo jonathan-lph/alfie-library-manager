@@ -60,6 +60,7 @@ public struct CatalogueQuery: Equatable, Sendable {
 /// What the sidebar can select. Several tags may be selected together; anything else is exclusive.
 public enum SidebarItem: Hashable, Sendable {
     case home
+    case queue
     case tags
     case playlists
     case tag(UUID)

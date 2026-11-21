@@ -102,6 +102,12 @@ import Testing
         #expect(SidebarItem.normalize(old: [tagA], new: [.tags]) == [.tags])
     }
 
+    @Test func queueIsAnExclusiveQuickLink() {
+        #expect(SidebarItem.normalize(old: [tagA, tagB], new: [tagA, tagB, .queue]) == [.queue])
+        #expect(SidebarItem.normalize(old: [.home], new: [.home, .queue]) == [.queue])
+        #expect(SidebarItem.normalize(old: [.queue], new: [.queue, tagA]) == [tagA])
+    }
+
     @Test func deselectingOneTagKeepsTheOthers() {
         #expect(SidebarItem.normalize(old: [tagA, tagB], new: [tagB]) == [tagB])
     }
