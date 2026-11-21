@@ -63,6 +63,48 @@ final class MediaCatalogueUITests: XCTestCase {
         element("name-confirm").click()
     }
 
+    func caption(_ title: String) -> XCUIElement { element("caption-\(title)") }
+    func chip(_ name: String) -> XCUIElement { element("panel-chip-\(name)") }
+
+    /// Clicks a caption and waits for the tag panel. The first selection opens the panel and reflows the
+    /// grid, so give the layout a moment before clicking anything else in it.
+    func select(_ title: String) {
+        let wasOpen = element("tag-panel").exists
+        caption(title).click()
+        waitFor(element("tag-panel"))
+        if !wasOpen { usleep(800_000) }
+    }
+
+    func search(_ text: String) {
+        let field = app.windows.firstMatch.searchFields.firstMatch
+        waitFor(field)
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        if !text.isEmpty { field.typeText(text) }
+    }
+
+    /// Grid is the first segment, List the second (the toolbar shows them as icons).
+    func setViewMode(_ label: String) {
+        let control = element("view-mode")
+        waitFor(control)
+        let index = label == "Grid" ? 0 : 1
+        let radios = control.radioButtons
+        let segment = radios.count > index ? radios.element(boundBy: index) : control.buttons.element(boundBy: index)
+        waitFor(segment)
+        segment.click()
+    }
+
+    func waitFor(value: String, of element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(label: value, of: element, file: file, line: line)
+    }
+
+    func waitFor(_ element: XCUIElement, labelContains text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let predicate = NSPredicate(format: "label CONTAINS %@", text)
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: 10)
+        XCTAssertEqual(result, .completed, "“\(element.label)” does not contain “\(text)”", file: file, line: line)
+    }
+
     /// The sidebar merges a section header into one element; its ＋ sits at the trailing end.
     func clickCategoryAdd(_ category: String) {
         let header = element("category-add-\(category)")
@@ -79,6 +121,90 @@ final class MediaCatalogueUITests: XCTestCase {
 
     // MARK: Scenarios
 
+    /// 1. Home lists the four seeded items; switching Grid ↔ List keeps the count.
+    func test01_gridAndListShowTheSameItems() {
+        launch(tagged: false)
+        waitFor(element("card-Alpha"))
+        setViewMode("List")
+        waitFor(element("media-table"))
+        waitFor(itemCount: 4)
+        setViewMode("Grid")
+        waitFor(element("card-Delta"))
+        waitFor(itemCount: 4)
+    }
+
+    /// 2. Search by title, by file name (.wav), and by tag name narrows the list.
+    func test02_searchNarrowsTheList() {
+        launch()
+        search("Alpha")
+        waitFor(itemCount: 1)
+        search(".wav")
+        waitFor(itemCount: 3)
+        search("Chill")
+        waitFor(itemCount: 2)
+        setViewMode("List")
+        waitFor(itemCount: 2)
+        search("")
+        waitFor(itemCount: 4)
+    }
+
+    /// 4. Click a caption: the tag panel opens; toggle two chips; both pills appear.
+    func test04_tagPanelTogglesChips() {
+        launch()
+        select("Delta")
+        waitFor(value: "off", of: chip("Chill"))
+        chip("Chill").click()
+        chip("Focus").click()
+        waitFor(value: "on", of: chip("Chill"))
+        waitFor(value: "on", of: chip("Focus"))
+        waitFor(caption("Delta"), labelContains: "Chill")
+        waitFor(caption("Delta"), labelContains: "Focus")
+    }
+
+    /// 5. ⌘-select Alpha and Charlie: a chip on only one shows mixed; clicking it tags both.
+    func test05_mixedChipTagsTheWholeSelection() {
+        launch()
+        select("Alpha")
+        XCUIElement.perform(withKeyModifiers: .command) { caption("Charlie").click() }
+        waitFor(element("tag-panel"))
+        waitFor(value: "mixed", of: chip("Chill"))
+        chip("Chill").click()
+        waitFor(value: "on", of: chip("Chill"))
+        waitFor(caption("Charlie"), labelContains: "Chill")
+    }
+
+    /// WP4 check: a chip toggled with three items selected changes all three.
+    func test05b_chipChangesEveryItemOfAThreeItemSelection() {
+        launch()
+        select("Alpha")
+        XCUIElement.perform(withKeyModifiers: .command) {
+            caption("Bravo").click()
+            caption("Delta").click()
+        }
+        waitFor(element("tag-panel"))
+        waitFor(value: "mixed", of: chip("Focus"))
+        chip("Focus").click()
+        waitFor(value: "on", of: chip("Focus"))
+        for title in ["Alpha", "Bravo", "Delta"] {
+            waitFor(caption(title), labelContains: "Focus")
+        }
+        chip("Focus").click()
+        waitFor(value: "off", of: chip("Focus"))
+        waitFor(caption("Bravo"), labelContains: "Chill")
+        XCTAssertFalse(caption("Bravo").label.contains("Focus"))
+    }
+
+    /// 6. Select Chill: 2 items. ⌘-click Focus as well: 1 item (Bravo). No Any/All switch exists.
+    func test06_selectingTagsNarrowsHome() {
+        launch()
+        sidebarTag("Chill").click()
+        waitFor(itemCount: 2)
+        XCUIElement.perform(withKeyModifiers: .command) { sidebarTag("Focus").click() }
+        waitFor(itemCount: 1)
+        waitFor(element("card-Bravo"))
+        XCTAssertFalse(element("match-mode").exists)
+    }
+
     /// 3. Create a category, add a tag with its ＋; it appears in the sidebar and the panel.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
@@ -87,6 +213,8 @@ final class MediaCatalogueUITests: XCTestCase {
         clickCategoryAdd("Genre")
         enterName("Jazz")
         waitFor(sidebarTag("Jazz"))
+        select("Alpha")
+        waitFor(value: "off", of: chip("Jazz"))
     }
 
     /// 7 (first half). Add to Queue on Chill: badge 2. On Focus: badge 3, one already in queue.
