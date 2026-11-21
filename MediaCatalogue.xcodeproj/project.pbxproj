@@ -24,6 +24,7 @@
 		AA0000000000000000000401 /* MediaCatalogue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MediaCatalogue.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000402 /* MediaCatalogueUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MediaCatalogueUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000403 /* MediaCatalogue.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MediaCatalogue.entitlements; sourceTree = "<group>"; };
+		AA0000000000000000000405 /* MediaCatalogueKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MediaCatalogueKit; sourceTree = "<group>"; };
 		AA0000000000000000000404 /* architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = architecture.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -62,6 +63,7 @@
 		AA0000000000000000000701 = {
 			isa = PBXGroup;
 			children = (
+				AA0000000000000000000405 /* MediaCatalogueKit */,
 				AA0000000000000000000501 /* MediaCatalogue */,
 				AA0000000000000000000502 /* MediaCatalogueUITests */,
 				AA0000000000000000000703 /* Config */,
