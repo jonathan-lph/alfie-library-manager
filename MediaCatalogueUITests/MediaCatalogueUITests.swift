@@ -138,6 +138,51 @@ final class MediaCatalogueUITests: XCTestCase {
 
     func playPause() -> XCUIElement { element("player-play-pause") }
 
+    /// Elapsed time in seconds, from the player's "m:ss" label.
+    func elapsedSeconds() -> Int {
+        let element = self.element("player-elapsed")
+        let text = (element.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? element.label
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        return parts.reduce(0) { $0 * 60 + $1 }
+    }
+
+    func press(_ key: XCUIKeyboardKey, _ modifiers: XCUIElement.KeyModifierFlags = []) {
+        app.typeKey(key, modifierFlags: modifiers)
+    }
+
+    func waitUntil(_ description: String, timeout: TimeInterval = 5, _ condition: () -> Bool,
+                   file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < deadline { usleep(200_000) }
+        XCTAssertTrue(condition(), description, file: file, line: line)
+    }
+
+    func startPlaying(_ title: String) {
+        element("thumb-\(title)").click()
+        waitFor(nowPlaying: title)
+        waitFor(label: "Pause", of: playPause())
+    }
+
+    /// Opens Settings on the Keyboard tab (Settings remembers its last tab, so click it only if needed).
+    func openKeyboardSettings() {
+        app.typeKey(",", modifierFlags: .command)
+        if !settings("shortcut-playPause").waitForExistence(timeout: 3) {
+            let tab = app.toolbars.descendants(matching: .any).matching(NSPredicate(format: "label == 'Keyboard' OR title == 'Keyboard'")).firstMatch
+            XCTAssertTrue(tab.waitForExistence(timeout: 5))
+            tab.click()
+        }
+        XCTAssertTrue(settings("shortcut-playPause").waitForExistence(timeout: 5))
+    }
+
+    func settings(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    func closeSettings() {
+        app.typeKey("w", modifierFlags: .command)
+        waitFor(element("item-count"))
+    }
+
     /// The sidebar merges a section header into one element; its ＋ sits at the trailing end.
     func clickCategoryAdd(_ category: String) {
         let header = element("category-add-\(category)")
@@ -382,5 +427,109 @@ final class MediaCatalogueUITests: XCTestCase {
         element("player-scrubber").adjust(toNormalizedSliderPosition: 0.95)
         waitFor(nowPlaying: "Not Playing")
         waitFor(queueCount: 2)
+    }
+
+    /// 15. Appearance: choosing Dark then Light from the View menu does not break layout.
+    func test15_appearanceSwitching() {
+        launch()
+        for mode in ["Dark", "Light"] {
+            app.menuBars.menuBarItems["View"].click()
+            app.menuItems["Appearance"].firstMatch.hover()
+            app.menuItems[mode].firstMatch.click()
+            waitFor(itemCount: 4)
+            XCTAssertTrue(element("card-Alpha").isHittable)
+            XCTAssertTrue(element("sidebar-queue").isHittable)
+            XCTAssertTrue(element("player-play-pause").exists)
+        }
+    }
+
+    /// 16. Click Alpha's thumbnail (player takes focus): Space pauses and resumes; → moves elapsed time
+    /// forward about 10 s; ← moves it back; ← near the start stops at 0:00 on the same item.
+    func test16_spaceAndArrowsControlTheFocusedPlayer() {
+        launch()
+        startPlaying("Alpha")
+        press(.space)
+        waitFor(label: "Play", of: playPause())
+        press(.space)
+        waitFor(label: "Pause", of: playPause())
+
+        let before = elapsedSeconds()
+        press(.rightArrow)
+        waitUntil("→ seeks forward about 10 s") { (9...13).contains(elapsedSeconds() - before) }
+        let forward = elapsedSeconds()
+        press(.leftArrow)
+        waitUntil("← seeks back about 10 s") { (7...11).contains(forward - elapsedSeconds()) }
+        press(.leftArrow)
+        press(.leftArrow)
+        waitUntil("← near the start stops at 0:00") { elapsedSeconds() <= 1 }
+        waitFor(nowPlaying: "Alpha")
+    }
+
+    /// 17. With Alpha playing, click Bravo's caption (focus leaves the player): Space does not pause, and →
+    /// moves the grid selection instead of seeking. Click the player bar: Space pauses again.
+    func test17_clickingElsewhereReturnsKeysToTheGrid() {
+        launch()
+        startPlaying("Alpha")
+        select("Bravo")
+        press(.space)
+        usleep(500_000)
+        XCTAssertEqual(playPause().label, "Pause")
+        let elapsed = elapsedSeconds()
+        press(.rightArrow)
+        waitUntil("→ selects the next card") { element("card-Charlie").isSelected }
+        XCTAssertLessThan(elapsedSeconds() - elapsed, 5)
+
+        nowPlaying.click()
+        press(.space)
+        waitFor(label: "Play", of: playPause())
+    }
+
+    /// 18. With Alpha playing, click the search field and type "a b": the field contains "a b" and playback
+    /// did not pause.
+    func test18_typingInSearchDoesNotControlPlayback() {
+        launch()
+        startPlaying("Alpha")
+        let field = app.windows.firstMatch.searchFields.firstMatch
+        field.click()
+        field.typeText("a b")
+        waitFor(label: "a b", of: field)
+        XCTAssertEqual(playPause().label, "Pause")
+        waitFor(nowPlaying: "Alpha")
+    }
+
+    /// 19. Rebind Play / Pause to K: with the player focused, K toggles playback and Space no longer does.
+    /// Assigning K to a second action is refused with a conflict message. Restore Defaults brings Space back.
+    func test19_rebindingAShortcut() {
+        launch()
+        openKeyboardSettings()
+        settings("shortcut-playPause").click()
+        app.typeKey("k", modifierFlags: [])
+        waitFor(label: "K", of: settings("shortcut-playPause"))
+        closeSettings()
+
+        startPlaying("Alpha")
+        app.typeKey("k", modifierFlags: [])
+        waitFor(label: "Play", of: playPause())
+        press(.space)
+        usleep(500_000)
+        XCTAssertEqual(playPause().label, "Play", "Space no longer toggles playback")
+        app.typeKey("k", modifierFlags: [])
+        waitFor(label: "Pause", of: playPause())
+
+        openKeyboardSettings()
+        settings("shortcut-mute").click()
+        app.typeKey("k", modifierFlags: [])
+        XCTAssertTrue(settings("shortcut-conflict").waitForExistence(timeout: 5))
+        let conflict = settings("shortcut-conflict")
+        let message = conflict.label + ((conflict.value as? String) ?? "")
+        XCTAssertTrue(message.contains("Play / Pause"), "conflict message was “\(message)”")
+        waitFor(label: "None", of: settings("shortcut-mute"))
+        settings("restore-defaults").click()
+        waitFor(label: "Space", of: settings("shortcut-playPause"))
+        closeSettings()
+
+        nowPlaying.click()
+        press(.space)
+        waitFor(label: "Play", of: playPause())
     }
 }
