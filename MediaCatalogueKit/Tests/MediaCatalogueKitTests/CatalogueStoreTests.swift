@@ -108,6 +108,18 @@ import Testing
         #expect(chill.category?.id == genre.id)
     }
 
+    @Test func categoriesCanBeReordered() throws {
+        let catalogue = try TestCatalogue()
+        for name in ["Producer", "Actor", "Genre"] { try catalogue.store.createCategory(named: name) }
+
+        catalogue.store.moveCategories(fromOffsets: [2], toOffset: 0)
+        #expect(catalogue.store.categories().map(\.name) == ["Genre", "Producer", "Actor"])
+
+        // New categories still go last.
+        try catalogue.store.createCategory(named: "Mood")
+        #expect(catalogue.store.categories().map(\.name).last == "Mood")
+    }
+
     @Test func deletingACategoryKeepsItsTagsUncategorised() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")

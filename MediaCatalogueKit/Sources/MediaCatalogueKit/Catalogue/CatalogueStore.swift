@@ -137,6 +137,15 @@ public final class CatalogueStore {
         save()
     }
 
+    /// Reorders categories; same semantics as `Array.move(fromOffsets:toOffset:)` over `categories()`.
+    public func moveCategories(fromOffsets offsets: IndexSet, toOffset destination: Int) {
+        let ordered = Self.moved(categories(), fromOffsets: offsets, toOffset: destination)
+        for (position, category) in ordered.enumerated() where category.position != position {
+            category.position = position
+        }
+        save()
+    }
+
     /// Deletes the category only; its tags stay, uncategorised.
     public func delete(_ category: TagCategory) {
         for tag in category.tags {
@@ -298,15 +307,9 @@ public final class CatalogueStore {
 
     /// Same semantics as `Array.move(fromOffsets:toOffset:)`: `destination` is an offset in the list before the move.
     public func moveEntries(in playlist: Playlist, fromOffsets offsets: IndexSet, toOffset destination: Int) {
-        var ordered = playlist.orderedEntries
-        let valid = offsets.filter { ordered.indices.contains($0) }
-        guard !valid.isEmpty else { return }
-        let moving = valid.map { ordered[$0] }
-        for index in valid.reversed() {
-            ordered.remove(at: index)
-        }
-        let insertion = min(max(destination - valid.filter { $0 < destination }.count, 0), ordered.count)
-        ordered.insert(contentsOf: moving, at: insertion)
+        let before = playlist.orderedEntries
+        let ordered = Self.moved(before, fromOffsets: offsets, toOffset: destination)
+        guard ordered.map(\.id) != before.map(\.id) else { return }
         renumber(ordered)
         save()
     }
@@ -332,6 +335,20 @@ public final class CatalogueStore {
 
     private func save() {
         try? context.save()
+    }
+
+    /// `Array.move(fromOffsets:toOffset:)` without SwiftUI: `destination` is an offset before the move.
+    static func moved<T>(_ array: [T], fromOffsets offsets: IndexSet, toOffset destination: Int) -> [T] {
+        var ordered = array
+        let valid = offsets.filter { ordered.indices.contains($0) }
+        guard !valid.isEmpty else { return array }
+        let moving = valid.map { ordered[$0] }
+        for index in valid.reversed() {
+            ordered.remove(at: index)
+        }
+        let insertion = min(max(destination - valid.filter { $0 < destination }.count, 0), ordered.count)
+        ordered.insert(contentsOf: moving, at: insertion)
+        return ordered
     }
 
     private static func cleaned(_ name: String) throws -> String {
