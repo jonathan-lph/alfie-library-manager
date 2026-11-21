@@ -9,6 +9,11 @@ struct PlayerBar: View {
     @State private var isScrubbing = false
     @State private var isTargeted = false
 
+    /// For audio the ring sits on the bar; for video it sits on the video surface instead.
+    private var showsFocus: Bool {
+        model.playerHasFocus && model.playback.hasItem && model.playback.currentItem?.kind != .video
+    }
+
     var body: some View {
         let playback = model.playback
         let hasItem = playback.hasItem
@@ -24,7 +29,7 @@ struct PlayerBar: View {
                     .accessibilityLabel("Previous")
                     .accessibilityIdentifier("player-previous")
 
-                    Button { playback.togglePlayPause() } label: {
+                    Button { model.playButton() } label: {
                         Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                             .font(.title2)
                             .frame(width: 24)
@@ -129,6 +134,10 @@ struct PlayerBar: View {
             .padding(.vertical, 8)
         }
         .background(isTargeted ? AnyShapeStyle(Color.accentColor.opacity(0.2)) : AnyShapeStyle(.bar))
+        .playerFocusRing(showsFocus, cornerRadius: 4)
+        .reportsPlayerFrame("bar")
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("player-bar")
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             model.addToQueue(payloads)
         } isTargeted: { isTargeted = $0 }

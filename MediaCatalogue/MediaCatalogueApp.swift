@@ -5,7 +5,14 @@ import SwiftUI
 @main
 struct MediaCatalogueApp: App {
     @State private var model = AppModel()
-    @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system
+    @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
+
+    init() {
+        // Every UI-test launch starts from the system appearance.
+        if AppearanceMode.store !== UserDefaults.standard {
+            AppearanceMode.store.removeObject(forKey: AppearanceMode.storageKey)
+        }
+    }
 
     var body: some Scene {
         // File ▸ New Window is replaced in AppCommands, so this group keeps one main window.
@@ -26,6 +33,7 @@ struct MediaCatalogueApp: App {
 
         Settings {
             SettingsView()
+                .environment(model)
         }
     }
 }
@@ -35,6 +43,10 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     case system, light, dark
 
     static let storageKey = "appearance"
+    /// UI-test runs keep their own appearance so they never change the user's choice.
+    nonisolated(unsafe) static let store: UserDefaults = ProcessInfo.processInfo.arguments.contains("-ui-testing")
+        ? UserDefaults(suiteName: "ui-testing") ?? .standard
+        : .standard
 
     var id: String { rawValue }
 
@@ -57,7 +69,21 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-    @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system
+    var body: some View {
+        TabView {
+            GeneralSettingsView()
+                .tabItem { Label("General", systemImage: "gearshape") }
+            KeyboardSettingsView()
+                .tabItem { Label("Keyboard", systemImage: "keyboard") }
+                .accessibilityIdentifier("settings-keyboard")
+        }
+        .frame(width: 520)
+        .frame(minHeight: 420)
+    }
+}
+
+struct GeneralSettingsView: View {
+    @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
 
     var body: some View {
         Form {
@@ -70,8 +96,6 @@ struct SettingsView: View {
             .accessibilityIdentifier("appearance-picker")
         }
         .formStyle(.grouped)
-        .frame(width: 360)
-        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -81,12 +105,15 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("Import Media…") { model.isImporting = true }
-                .keyboardShortcut("o")
+            item(.importMedia)
             Divider()
             Button("New Tag…") { model.prompt(.newTag(categoryID: nil, assignTo: [])) }
-                .keyboardShortcut("t")
             Button("New Category…") { model.prompt(.newCategory) }
+            Button("New Playlist…") { model.prompt(.newPlaylist(adding: [])) }
+        }
+
+        CommandGroup(replacing: .textEditing) {
+            item(.find)
         }
 
         CommandGroup(after: .toolbar) {
@@ -95,35 +122,36 @@ struct AppCommands: Commands {
                     Text(mode.label).tag(mode)
                 }
             }
-            Button(model.showTagPanel ? "Hide Tag Panel" : "Show Tag Panel") {
-                model.showTagPanel.toggle()
-            }
-            .keyboardShortcut("i", modifiers: [.command, .option])
+            item(.toggleTagPanel, title: model.showTagPanel ? "Hide Tag Panel" : "Show Tag Panel")
+            item(.showQueue)
             Divider()
         }
 
         CommandMenu("Playback") {
-            Button(model.playback.isPlaying ? "Pause" : "Play") { model.playback.togglePlayPause() }
-                .keyboardShortcut("p")
-                .disabled(!model.playback.hasItem && model.queue.isEmpty)
-            Button("Next") { model.playback.next() }
-                .keyboardShortcut(.rightArrow)
-                .disabled(!model.playback.hasItem)
-            Button("Previous") { model.playback.previous() }
-                .keyboardShortcut(.leftArrow)
-                .disabled(!model.playback.hasItem)
-            Button("Stop") { model.playback.stop() }
-                .keyboardShortcut(".")
-                .disabled(!model.playback.hasItem)
+            let playback = model.playback
+            item(.playPause, title: playback.isPlaying ? "Pause" : "Play",
+                 disabled: !playback.hasItem && model.queue.isEmpty)
+            item(.nextItem, disabled: !playback.hasItem)
+            item(.previousItem, disabled: !playback.hasItem)
+            item(.rewind, disabled: !playback.hasItem)
+            item(.fastForward, disabled: !playback.hasItem)
+            Button("Stop") { playback.stop() }
+                .disabled(!playback.hasItem)
+            Divider()
+            item(.volumeUp)
+            item(.volumeDown)
+            item(.mute, title: playback.isMuted ? "Unmute" : "Mute")
+            Divider()
+            item(.addSelectionToQueue, disabled: model.selection.isEmpty)
             Divider()
             Toggle("Shuffle", isOn: Binding(
-                get: { model.playback.isShuffled },
-                set: { _ in model.playback.toggleShuffle() }
+                get: { playback.isShuffled },
+                set: { _ in playback.toggleShuffle() }
             ))
             Picker("Repeat", selection: Binding(
-                get: { model.playback.repeatMode },
+                get: { playback.repeatMode },
                 set: { mode in
-                    while model.playback.repeatMode != mode { model.playback.cycleRepeatMode() }
+                    while playback.repeatMode != mode { playback.cycleRepeatMode() }
                 }
             )) {
                 Text("Off").tag(RepeatMode.off)
@@ -131,5 +159,17 @@ struct AppCommands: Commands {
                 Text("One").tag(RepeatMode.one)
             }
         }
+    }
+
+    /// A menu item for a configurable action, showing its current binding. Chords with ⌘ or ⌃ become the
+    /// item's key equivalent; bare keys (Space, arrows) are named in the title instead, because as key
+    /// equivalents they would fire before text fields and the grid see them.
+    private func item(_ action: ShortcutAction, title: String? = nil, disabled: Bool = false) -> some View {
+        let chord = model.keyboard.chord(for: action)
+        let base = title ?? action.title(skipInterval: model.keyboard.skipInterval)
+        let text = chord.map { $0.requiresPlayerFocus ? "\(base)  (\($0.displayString))" : base } ?? base
+        return Button(text) { model.perform(action) }
+            .keyboardShortcut(for: chord)
+            .disabled(disabled)
     }
 }

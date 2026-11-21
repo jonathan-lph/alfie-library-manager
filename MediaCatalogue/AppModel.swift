@@ -56,6 +56,15 @@ final class AppModel {
     let engine: AVPlayerEngine
     let playback: PlaybackController
     let isUITesting: Bool
+    let keyboard: KeyboardSettings
+    @ObservationIgnored private var router: ShortcutRouter?
+    @ObservationIgnored private var nowPlaying: NowPlayingBridge?
+
+    /// Keys without ⌘ or ⌃ (Space, ←, → by default) act on playback only while this is true.
+    /// Set when playback is started from the UI or the player is clicked; cleared by any other click.
+    var playerHasFocus = false
+    /// Where the player's parts are in the window, for focus tracking.
+    @ObservationIgnored var playerFrames: [String: CGRect] = [:]
 
     private(set) var sidebarSelection: Set<SidebarItem> = [.home]
     var searchText = ""
@@ -98,12 +107,16 @@ final class AppModel {
         importer = MediaImporter(store: store)
         engine = AVPlayerEngine()
         playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(), queue: queue)
+        keyboard = KeyboardSettings(persistent: !isUITesting)
         viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: HomeViewMode.storageKey)
             .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
         errorMessage = startupError
         if isUITesting {
             playback.setVolume(0)
         }
+        router = ShortcutRouter(model: self)
+        router?.start()
+        nowPlaying = NowPlayingBridge(playback: playback)
     }
 
     // MARK: Sidebar
@@ -184,6 +197,50 @@ final class AppModel {
 
     func playNow(_ item: MediaItem) {
         playback.playNow(item)
+        playerHasFocus = playback.hasItem
+    }
+
+    /// Jumps to a queued item (Queue page double-click) and gives the player focus.
+    func jump(to item: MediaItem) {
+        playback.jump(to: item)
+        playerHasFocus = playback.hasItem
+    }
+
+    /// The play button: starts or toggles playback and gives the player focus.
+    func playButton() {
+        playback.togglePlayPause()
+        playerHasFocus = playback.hasItem
+    }
+
+    // MARK: Shortcuts
+
+    func perform(_ action: ShortcutAction) {
+        switch action {
+        case .playPause: playback.togglePlayPause()
+        case .rewind: playback.seek(by: -keyboard.skipInterval)
+        case .fastForward: playback.seek(by: keyboard.skipInterval)
+        case .nextItem: playback.next()
+        case .previousItem: playback.previous()
+        case .volumeUp: playback.adjustVolume(by: PlaybackController.volumeStep)
+        case .volumeDown: playback.adjustVolume(by: -PlaybackController.volumeStep)
+        case .mute: playback.toggleMute()
+        case .addSelectionToQueue:
+            let items = store.items().filter { selection.contains($0.id) }
+            if !items.isEmpty { addToQueue(items) }
+        case .showQueue: show(.queue)
+        case .toggleTagPanel: showTagPanel.toggle()
+        case .find: focusSearch()
+        case .importMedia: isImporting = true
+        }
+    }
+
+    /// Puts the caret in the toolbar search field.
+    func focusSearch() {
+        playerHasFocus = false
+        guard let window = NSApp.mainWindow,
+              let field = window.toolbar?.items.lazy.compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first
+        else { return }
+        window.makeFirstResponder(field)
     }
 
     private func report(_ result: AddResult) {
@@ -203,6 +260,7 @@ final class AppModel {
     // MARK: Naming
 
     func prompt(_ prompt: NamePrompt, initialText: String = "") {
+        playerHasFocus = false
         namePrompt = prompt
         nameText = initialText
         isNamePromptPresented = true

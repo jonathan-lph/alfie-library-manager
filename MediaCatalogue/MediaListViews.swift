@@ -91,13 +91,13 @@ struct QueuePage: View {
                 .contextMenu(forSelectionType: UUID.self) { ids in
                     let chosen = entries.filter { ids.contains($0.id) }
                     if let first = chosen.first?.item {
-                        Button("Play Now") { model.playback.jump(to: first) }
+                        Button("Play Now") { model.jump(to: first) }
                         Divider()
                         Button("Remove from Queue", role: .destructive) { remove(chosen) }
                     }
                 } primaryAction: { ids in
                     if let item = entries.first(where: { ids.contains($0.id) })?.item {
-                        model.playback.jump(to: item)
+                        model.jump(to: item)
                     }
                 }
                 .onDeleteCommand {

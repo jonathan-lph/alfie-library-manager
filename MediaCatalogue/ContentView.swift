@@ -119,6 +119,8 @@ struct ContentView: View {
                     .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("video-surface")
+                    .playerFocusRing(model.playerHasFocus, cornerRadius: 0)
+                    .reportsPlayerFrame("video")
                 Divider()
             }
             Group {
