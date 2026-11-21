@@ -1,12 +1,11 @@
+import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The library: a sortable table of media.
+/// Home in list mode: a sortable table. Click selects (opening the tag panel), double-click plays now.
 struct MediaTableView: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
-    let tags: [Tag]
-    let playlists: [Playlist]
 
     @State private var sortOrder = [KeyPathComparator(\MediaItem.title, comparator: .localizedStandard)]
 
@@ -14,9 +13,10 @@ struct MediaTableView: View {
         @Bindable var model = model
         let sorted = items.sorted(using: sortOrder)
 
-        Table(sorted, selection: $model.selection, sortOrder: $sortOrder) {
+        Table(of: MediaItem.self, selection: $model.selection, sortOrder: $sortOrder) {
             TableColumn("Title", value: \.title, comparator: .localizedStandard) { item in
                 MediaTitleLabel(item: item)
+                    .accessibilityIdentifier("row-\(item.title)")
             }
             TableColumn("Tags") { item in
                 TagChips(tags: item.sortedTags)
@@ -32,129 +32,178 @@ struct MediaTableView: View {
                     .foregroundStyle(.secondary)
             }
             .width(min: 90, ideal: 110, max: 140)
+        } rows: {
+            ForEach(sorted) { item in
+                TableRow(item)
+                    .draggable(CatalogueDrag.media(model.dragIDs(for: item)))
+            }
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
             let chosen = sorted.filter { ids.contains($0.id) }
             if !chosen.isEmpty {
-                MediaMenu(items: chosen, tags: tags, playlists: playlists, play: {
-                    model.playback.play(sorted, startAt: chosen.first)
-                })
-                Divider()
-                Button("Remove from Catalogue", role: .destructive) { model.delete(chosen) }
+                MediaMenu(items: chosen)
             }
         } primaryAction: { ids in
             if let first = sorted.first(where: { ids.contains($0.id) }) {
-                model.playback.play(sorted, startAt: first)
+                model.playNow(first)
             }
         }
         .onDeleteCommand {
             model.delete(sorted.filter { model.selection.contains($0.id) })
         }
+        .onChange(of: model.selection) { _, selection in
+            if !selection.isEmpty { model.showTagPanel = true }
+        }
         .accessibilityIdentifier("media-table")
     }
 }
 
-/// A playlist: an ordered list that can be rearranged by dragging.
-struct PlaylistDetailView: View {
+/// The queue: reorder by dragging, remove, double-click to jump.
+struct QueuePage: View {
     @Environment(AppModel.self) private var model
-    let playlist: Playlist
-    let tags: [Tag]
-    let playlists: [Playlist]
 
     var body: some View {
         @Bindable var model = model
-        let query = CatalogueQuery(searchText: model.searchText)
-        let entries = playlist.orderedEntries.filter { entry in
-            entry.item.map(query.matches) ?? false
-        }
-        let isFiltered = !model.searchText.isEmpty
+        let entries = model.queue.entries
+        let currentID = model.playback.currentItem?.id
 
-        List(selection: $model.entrySelection) {
-            ForEach(entries) { entry in
-                if let item = entry.item {
-                    HStack {
-                        MediaTitleLabel(item: item)
-                        Spacer()
-                        TagChips(tags: item.sortedTags)
-                        Text(DurationFormatter.string(from: item.duration))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(width: 60, alignment: .trailing)
+        Group {
+            if entries.isEmpty {
+                ContentUnavailableView(
+                    "The Queue Is Empty",
+                    systemImage: "list.bullet.below.rectangle",
+                    description: Text("Add a tag or media to start a queue.")
+                )
+            } else {
+                List(selection: $model.entrySelection) {
+                    ForEach(entries) { entry in
+                        if let item = entry.item {
+                            QueueRow(item: item, isCurrent: item.id == currentID)
+                                .tag(entry.id)
+                                .accessibilityIdentifier("queue-row-\(item.title)")
+                        }
                     }
-                    .tag(entry.id)
+                    .onMove { offsets, destination in
+                        model.queue.move(fromOffsets: offsets, toOffset: destination)
+                    }
+                }
+                .listStyle(.inset(alternatesRowBackgrounds: true))
+                .contextMenu(forSelectionType: UUID.self) { ids in
+                    let chosen = entries.filter { ids.contains($0.id) }
+                    if let first = chosen.first?.item {
+                        Button("Play Now") { model.playback.jump(to: first) }
+                        Divider()
+                        Button("Remove from Queue", role: .destructive) { remove(chosen) }
+                    }
+                } primaryAction: { ids in
+                    if let item = entries.first(where: { ids.contains($0.id) })?.item {
+                        model.playback.jump(to: item)
+                    }
+                }
+                .onDeleteCommand {
+                    remove(entries.filter { model.entrySelection.contains($0.id) })
                 }
             }
-            .onMove(perform: isFiltered ? nil : { offsets, destination in
-                model.store.moveEntries(in: playlist, fromOffsets: offsets, toOffset: destination)
-            })
         }
-        .listStyle(.inset(alternatesRowBackgrounds: true))
-        .contextMenu(forSelectionType: UUID.self) { ids in
-            let chosen = entries.filter { ids.contains($0.id) }
-            if !chosen.isEmpty {
-                MediaMenu(items: chosen.compactMap(\.item), tags: tags, playlists: playlists, play: {
-                    play(from: chosen.first)
-                })
-                Divider()
-                Button("Remove from Playlist", role: .destructive) { remove(chosen) }
-            }
-        } primaryAction: { ids in
-            play(from: entries.first { ids.contains($0.id) })
+        .dropDestination(for: CatalogueDrag.self) { payloads, _ in
+            model.addToQueue(payloads)
         }
-        .onDeleteCommand {
-            remove(entries.filter { model.entrySelection.contains($0.id) })
-        }
-        .accessibilityIdentifier("playlist-list")
-    }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    model.prompt(.saveQueue)
+                } label: {
+                    Label("Save as Playlist…", systemImage: "square.and.arrow.down")
+                }
+                .disabled(entries.isEmpty)
+                .accessibilityIdentifier("queue-save")
 
-    private func play(from entry: PlaylistEntry?) {
-        model.playback.play(playlist.orderedItems, startAt: entry?.item)
+                Button {
+                    model.entrySelection = []
+                    model.queue.clear()
+                } label: {
+                    Label("Clear", systemImage: "trash")
+                }
+                .disabled(entries.isEmpty)
+                .accessibilityIdentifier("queue-clear")
+            }
+        }
+        .accessibilityIdentifier("queue-list")
     }
 
     private func remove(_ entries: [PlaylistEntry]) {
         model.entrySelection.subtract(entries.map(\.id))
-        model.store.remove(entries, from: playlist)
+        model.queue.remove(entries: entries)
     }
 }
 
-/// Actions shared by the library and playlist context menus.
+struct QueueRow: View {
+    let item: MediaItem
+    let isCurrent: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Thumbnail(item: item)
+                .frame(width: 64, height: 36)
+            MediaTitleLabel(item: item)
+            Spacer()
+            TagChips(tags: item.sortedTags)
+            Text(DurationFormatter.string(from: item.duration))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 60, alignment: .trailing)
+        }
+        .padding(.vertical, 2)
+        .listRowBackground(isCurrent ? Color.accentColor.opacity(0.15) : nil)
+    }
+}
+
+/// Context-menu actions for media on Home.
 struct MediaMenu: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
-    let tags: [Tag]
-    let playlists: [Playlist]
-    let play: () -> Void
 
     var body: some View {
-        Button("Play", action: play)
-        Divider()
-        Menu("Tags") {
-            ForEach(tags) { tag in
-                Toggle(tag.name, isOn: TagAssignment.binding(for: tag, on: items, store: model.store))
-            }
-            if !tags.isEmpty { Divider() }
-            Button("New Tag…") { model.prompt(.newTag(assignTo: items.map(\.id))) }
+        if let first = items.first {
+            Button("Play Now") { model.playNow(first) }
         }
+        Button("Add to Queue") { model.addToQueue(items) }
         Menu("Add to Playlist") {
-            ForEach(playlists) { playlist in
-                Button(playlist.name) { model.store.add(items, to: playlist) }
+            ForEach(model.store.playlists()) { playlist in
+                Button(playlist.name) {
+                    let result = model.store.add(items, to: playlist)
+                    model.statusMessage = result.summary(listName: "“\(playlist.name)”")
+                }
             }
-            if !playlists.isEmpty { Divider() }
+            Divider()
             Button("New Playlist…") { model.prompt(.newPlaylist(adding: items.map(\.id))) }
         }
         Divider()
         Button("Show in Finder") { model.showInFinder(items) }
+        Divider()
+        Button("Remove from Catalogue", role: .destructive) { model.delete(items) }
     }
 }
 
-enum TagAssignment {
-    /// On when every item carries the tag; switching assigns or removes it for all of them.
-    @MainActor
-    static func binding(for tag: Tag, on items: [MediaItem], store: CatalogueStore) -> Binding<Bool> {
-        Binding(
-            get: { !items.isEmpty && items.allSatisfy { $0.tagIDs.contains(tag.id) } },
-            set: { store.setTag(tag, assigned: $0, on: items) }
-        )
+/// Poster frame or artwork, else a placeholder for the kind. 16:9, rounded.
+struct Thumbnail: View {
+    let item: MediaItem
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.quaternary)
+            if let data = item.thumbnail, let image = NSImage(data: data) {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                Image(systemName: item.kind == .video ? "film" : "music.note")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .aspectRatio(16 / 9, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -208,5 +257,26 @@ extension TagColor {
         case .pink: return .pink
         case .gray: return .gray
         }
+    }
+}
+
+enum TagAssignment {
+    enum State: String { case on, off, mixed }
+
+    /// on: every item has the tag; off: none; mixed: some.
+    @MainActor
+    static func state(of tag: Tag, on items: [MediaItem]) -> State {
+        let count = items.filter { $0.tagIDs.contains(tag.id) }.count
+        if count == 0 || items.isEmpty { return .off }
+        return count == items.count ? .on : .mixed
+    }
+
+    /// On when every item carries the tag; switching assigns or removes it for all of them.
+    @MainActor
+    static func binding(for tag: Tag, on items: [MediaItem], store: CatalogueStore) -> Binding<Bool> {
+        Binding(
+            get: { state(of: tag, on: items) == .on },
+            set: { store.setTag(tag, assigned: $0, on: items) }
+        )
     }
 }

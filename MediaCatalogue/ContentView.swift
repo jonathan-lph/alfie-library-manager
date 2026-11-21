@@ -3,17 +3,11 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What the detail area is showing, derived from the sidebar selection.
-enum CatalogueSource {
-    case library(kind: MediaKind?, tags: [Tag])
-    case playlist(Playlist)
-}
-
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
-    @Query(sort: \Playlist.dateCreated) private var playlists: [Playlist]
+    @Query(sort: \TagCategory.position) private var categories: [TagCategory]
 
     var body: some View {
         @Bindable var model = model
@@ -33,8 +27,9 @@ struct ContentView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            model.importMedia(from: urls)
-            return !urls.isEmpty
+            let files = urls.filter(\.isFileURL)
+            model.importMedia(from: files)
+            return !files.isEmpty
         }
         .sheet(isPresented: $model.isNamePromptPresented) {
             NamePromptSheet()
@@ -62,78 +57,51 @@ struct ContentView: View {
         @Bindable var model = model
 
         return NavigationSplitView {
-            SidebarView(tags: tags, playlists: playlists, totalCount: items.count)
+            SidebarView(categories: categories, tags: tags)
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 320)
         } detail: {
             detail
                 .navigationTitle(title)
-                .navigationSubtitle(subtitle)
                 .toolbar { toolbar }
-                .searchable(text: $model.searchText, prompt: "Search titles and tags")
-                .inspector(isPresented: $model.showInspector) {
+                .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search titles, files and tags")
+                .inspector(isPresented: $model.showTagPanel) {
                     InspectorView(items: selectedItems, tags: tags)
-                        .inspectorColumnWidth(min: 220, ideal: 260, max: 360)
+                        .inspectorColumnWidth(min: 240, ideal: 280, max: 380)
                 }
         }
     }
 
     // MARK: Derived state
 
-    private var source: CatalogueSource {
-        let selection = model.sidebarSelection
-        if case .playlist(let id) = selection.first, let playlist = playlists.first(where: { $0.id == id }) {
-            return .playlist(playlist)
-        }
-        if selection.contains(.audio) { return .library(kind: .audio, tags: []) }
-        if selection.contains(.video) { return .library(kind: .video, tags: []) }
-        let ids = model.selectedTagIDs
-        return .library(kind: nil, tags: tags.filter { ids.contains($0.id) })
+    private var page: SidebarItem {
+        model.sidebarSelection.count == 1 && !(model.sidebarSelection.first?.isTag ?? true)
+            ? model.sidebarSelection.first!
+            : .home
     }
 
-    /// The items on screen, in display order — also what "Play" queues.
+    private var selectedTags: [Tag] {
+        let ids = model.selectedTagIDs
+        return tags.filter { ids.contains($0.id) }
+    }
+
+    /// Home's items: search plus the sidebar's tags (an item must have all of them).
     private var visibleItems: [MediaItem] {
-        switch source {
-        case .library(let kind, let selectedTags):
-            let filter = TagFilter(tagIDs: Set(selectedTags.map(\.id)), mode: model.matchMode)
-            return CatalogueQuery(kind: kind, tagFilter: filter, searchText: model.searchText).apply(to: items)
-        case .playlist(let playlist):
-            return CatalogueQuery(searchText: model.searchText).apply(to: playlist.orderedItems)
-        }
+        let filter = TagFilter(tagIDs: model.selectedTagIDs, mode: .all)
+        return CatalogueQuery(tagFilter: filter, searchText: model.searchText).apply(to: items)
     }
 
     private var selectedItems: [MediaItem] {
-        switch source {
-        case .library:
-            return items.filter { model.selection.contains($0.id) }
-        case .playlist(let playlist):
-            return playlist.orderedEntries
-                .filter { model.entrySelection.contains($0.id) }
-                .compactMap(\.item)
-        }
+        items.filter { model.selection.contains($0.id) }
     }
 
     private var title: String {
-        switch source {
-        case .playlist(let playlist):
-            return playlist.name
-        case .library(let kind, let selectedTags):
-            if !selectedTags.isEmpty {
-                let separator = model.matchMode == .all ? " + " : ", "
-                return selectedTags.map(\.name).joined(separator: separator)
-            }
-            switch kind {
-            case .audio: return "Audio"
-            case .video: return "Video"
-            case nil: return "All Media"
-            }
+        switch page {
+        case .queue: return "Queue"
+        case .tags: return "Tags"
+        case .playlists: return "Playlists"
+        case .home, .tag:
+            return selectedTags.isEmpty ? "Home" : selectedTags.map(\.name).joined(separator: " + ")
         }
-    }
-
-    private var subtitle: String {
-        let visible = visibleItems
-        let total = visible.reduce(0) { $0 + $1.duration }
-        let count = "\(visible.count) \(visible.count == 1 ? "item" : "items")"
-        return visible.isEmpty ? count : "\(count), \(DurationFormatter.string(from: total))"
     }
 
     // MARK: Views
@@ -148,19 +116,22 @@ struct ContentView: View {
                     .accessibilityIdentifier("video-surface")
                 Divider()
             }
-            list
+            Group {
+                switch page {
+                case .queue: QueuePage()
+                case .tags: ContentUnavailableView("Tags", systemImage: "tag")
+                case .playlists: ContentUnavailableView("Playlists", systemImage: "music.note.list")
+                case .home, .tag: home
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
-            StatusBar(count: visibleItems.count, message: model.statusMessage)
+            StatusBar(count: page == .queue ? model.queue.count : visibleItems.count, message: model.statusMessage)
         }
     }
 
-    private var list: some View {
-        listContent
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
     @ViewBuilder
-    private var listContent: some View {
+    private var home: some View {
         let visible = visibleItems
         if items.isEmpty {
             ContentUnavailableView {
@@ -173,59 +144,33 @@ struct ContentView: View {
         } else if visible.isEmpty {
             if model.searchText.isEmpty {
                 ContentUnavailableView(
-                    "Nothing Here Yet",
+                    "Nothing Here",
                     systemImage: "tray",
-                    description: Text(emptyHint)
+                    description: Text(selectedTags.count > 1
+                        ? "No media carries all of the selected tags."
+                        : "No media carries this tag yet.")
                 )
             } else {
                 ContentUnavailableView.search(text: model.searchText)
             }
         } else {
-            switch source {
-            case .library:
-                MediaTableView(items: visible, tags: tags, playlists: playlists)
-            case .playlist(let playlist):
-                PlaylistDetailView(playlist: playlist, tags: tags, playlists: playlists)
-            }
-        }
-    }
-
-    private var emptyHint: String {
-        switch source {
-        case .playlist:
-            return "Add media from the library with the “Add to Playlist” menu."
-        case .library(_, let selectedTags) where !selectedTags.isEmpty:
-            return model.matchMode == .all && selectedTags.count > 1
-                ? "No media carries all of the selected tags."
-                : "No media carries this tag yet."
-        case .library:
-            return "No media of this kind in the catalogue."
+            MediaTableView(items: visible)
         }
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        @Bindable var model = model
-
         ToolbarItemGroup(placement: .primaryAction) {
-            if model.selectedTagIDs.count > 1 {
-                Picker("Match", selection: $model.matchMode) {
-                    Text("Any").tag(TagFilter.Mode.any)
-                    Text("All").tag(TagFilter.Mode.all)
+            if page == .home {
+                Button {
+                    model.addToQueue(visibleItems)
+                } label: {
+                    Label("Add All to Queue", systemImage: "text.badge.plus")
                 }
-                .pickerStyle(.segmented)
-                .help("Show media with any of the selected tags, or only media with all of them")
-                .accessibilityIdentifier("match-mode")
+                .help("Add everything shown to the queue")
+                .disabled(visibleItems.isEmpty)
+                .accessibilityIdentifier("add-all-to-queue")
             }
-
-            Button {
-                model.playback.play(visibleItems)
-            } label: {
-                Label("Play", systemImage: "play.fill")
-            }
-            .help("Play everything in this list")
-            .disabled(visibleItems.isEmpty)
-            .accessibilityIdentifier("play-all")
 
             Button {
                 model.isImporting = true
@@ -236,12 +181,12 @@ struct ContentView: View {
             .accessibilityIdentifier("import")
 
             Button {
-                model.showInspector.toggle()
+                model.showTagPanel.toggle()
             } label: {
-                Label("Inspector", systemImage: "sidebar.trailing")
+                Label("Tag Panel", systemImage: "sidebar.trailing")
             }
-            .help("Show or hide details and tags for the selection")
-            .accessibilityIdentifier("toggle-inspector")
+            .help("Show or hide the tag panel")
+            .accessibilityIdentifier("toggle-tag-panel")
         }
     }
 }
@@ -270,7 +215,7 @@ private struct StatusBar: View {
     }
 }
 
-/// Asks for the name of a new or renamed tag or playlist.
+/// Asks for a name: new or renamed category, tag or playlist, or saving the queue.
 struct NamePromptSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

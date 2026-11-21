@@ -8,7 +8,8 @@ struct MediaCatalogueApp: App {
     @AppStorage(AppearanceMode.storageKey) private var appearance = AppearanceMode.system
 
     var body: some Scene {
-        Window("Media Catalogue", id: "main") {
+        // File ▸ New Window is replaced in AppCommands, so this group keeps one main window.
+        WindowGroup("Media Catalogue", id: "main") {
             ContentView()
                 .environment(model)
                 .modelContainer(model.container)
@@ -83,10 +84,9 @@ struct AppCommands: Commands {
             Button("Import Media…") { model.isImporting = true }
                 .keyboardShortcut("o")
             Divider()
-            Button("New Tag…") { model.prompt(.newTag(assignTo: [])) }
+            Button("New Tag…") { model.prompt(.newTag(categoryID: nil, assignTo: [])) }
                 .keyboardShortcut("t")
-            Button("New Playlist…") { model.prompt(.newPlaylist(adding: [])) }
-                .keyboardShortcut("n")
+            Button("New Category…") { model.prompt(.newCategory) }
         }
 
         CommandGroup(after: .toolbar) {
@@ -95,8 +95,8 @@ struct AppCommands: Commands {
                     Text(mode.label).tag(mode)
                 }
             }
-            Button(model.showInspector ? "Hide Inspector" : "Show Inspector") {
-                model.showInspector.toggle()
+            Button(model.showTagPanel ? "Hide Tag Panel" : "Show Tag Panel") {
+                model.showTagPanel.toggle()
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
             Divider()
@@ -105,7 +105,7 @@ struct AppCommands: Commands {
         CommandMenu("Playback") {
             Button(model.playback.isPlaying ? "Pause" : "Play") { model.playback.togglePlayPause() }
                 .keyboardShortcut("p")
-                .disabled(!model.playback.hasItem)
+                .disabled(!model.playback.hasItem && model.queue.isEmpty)
             Button("Next") { model.playback.next() }
                 .keyboardShortcut(.rightArrow)
                 .disabled(!model.playback.hasItem)

@@ -6,6 +6,7 @@ import SwiftUI
 struct PlayerBar: View {
     @Environment(AppModel.self) private var model
     @State private var scrubPosition: Double?
+    @State private var isTargeted = false
 
     var body: some View {
         let playback = model.playback
@@ -39,7 +40,7 @@ struct PlayerBar: View {
                     .accessibilityIdentifier("player-next")
                 }
                 .buttonStyle(.borderless)
-                .disabled(!hasItem)
+                .disabled(!hasItem && model.queue.isEmpty)
 
                 VStack(spacing: 2) {
                     Text(playback.currentItem?.title ?? "Not Playing")
@@ -107,13 +108,25 @@ struct PlayerBar: View {
                     .frame(width: 80)
                     .accessibilityLabel("Volume")
                     .accessibilityIdentifier("player-volume")
+
+                    Button { model.show(.queue) } label: {
+                        Label("\(model.queue.count)", systemImage: "list.bullet.below.rectangle")
+                            .labelStyle(.titleAndIcon)
+                            .monospacedDigit()
+                    }
+                    .help("Show Queue")
+                    .accessibilityLabel("Queue, \(model.queue.count) items")
+                    .accessibilityIdentifier("player-queue")
                 }
                 .buttonStyle(.borderless)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .background(.bar)
+        .background(isTargeted ? AnyShapeStyle(Color.accentColor.opacity(0.2)) : AnyShapeStyle(.bar))
+        .dropDestination(for: CatalogueDrag.self) { payloads, _ in
+            model.addToQueue(payloads)
+        } isTargeted: { isTargeted = $0 }
     }
 }
 
@@ -184,7 +197,7 @@ struct InspectorView: View {
                         }
                         .accessibilityIdentifier("inspector-tag-\(tag.name)")
                     }
-                    Button("New Tag…") { model.prompt(.newTag(assignTo: items.map(\.id))) }
+                    Button("New Tag…") { model.prompt(.newTag(categoryID: nil, assignTo: items.map(\.id))) }
                         .accessibilityIdentifier("inspector-new-tag")
                 }
             }

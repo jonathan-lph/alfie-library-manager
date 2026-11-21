@@ -5,26 +5,44 @@ import SwiftData
 
 /// A request for a name, shown as a sheet.
 enum NamePrompt: Equatable {
-    case newTag(assignTo: [UUID])
-    case newPlaylist(adding: [UUID])
+    case newCategory
+    case renameCategory(UUID)
+    /// A new tag in a category (`nil`: uncategorised), assigned to `assignTo` right away.
+    case newTag(categoryID: UUID?, assignTo: [UUID])
     case renameTag(UUID)
+    case newPlaylist(adding: [UUID])
     case renamePlaylist(UUID)
+    case saveQueue
 
     var title: String {
         switch self {
+        case .newCategory: return "New Category"
+        case .renameCategory: return "Rename Category"
         case .newTag: return "New Tag"
-        case .newPlaylist: return "New Playlist"
         case .renameTag: return "Rename Tag"
+        case .newPlaylist: return "New Playlist"
         case .renamePlaylist: return "Rename Playlist"
+        case .saveQueue: return "Save Queue as Playlist"
         }
     }
 
     var confirmLabel: String {
         switch self {
-        case .newTag, .newPlaylist: return "Create"
-        case .renameTag, .renamePlaylist: return "Rename"
+        case .newCategory, .newTag, .newPlaylist: return "Create"
+        case .renameCategory, .renameTag, .renamePlaylist: return "Rename"
+        case .saveQueue: return "Save"
         }
     }
+}
+
+/// How Home shows media. Remembered across launches.
+enum HomeViewMode: String, CaseIterable, Identifiable {
+    case grid, list
+
+    static let storageKey = "homeViewMode"
+    var id: String { rawValue }
+    var label: String { self == .grid ? "Grid" : "List" }
+    var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
 }
 
 /// Composition root and window-level UI state.
@@ -33,19 +51,31 @@ enum NamePrompt: Equatable {
 final class AppModel {
     let container: ModelContainer
     let store: CatalogueStore
+    let queue: QueueService
     let importer: MediaImporter
     let engine: AVPlayerEngine
     let playback: PlaybackController
     let isUITesting: Bool
 
-    private(set) var sidebarSelection: Set<SidebarItem> = [.all]
-    var matchMode: TagFilter.Mode = .any
+    private(set) var sidebarSelection: Set<SidebarItem> = [.home]
     var searchText = ""
-    /// Selected media item IDs in the library table.
+    /// Selected media IDs on Home.
     var selection: Set<UUID> = []
-    /// Selected playlist entry IDs when a playlist is shown.
+    /// Selected entry IDs on the Queue page or in an open playlist.
     var entrySelection: Set<UUID> = []
-    var showInspector = false
+    /// The saved playlist opened from the Playlists page, if any.
+    var openPlaylistID: UUID?
+    var showTagPanel = false
+    var viewMode: HomeViewMode {
+        didSet {
+            // UI-test runs neither read nor change the user's preference.
+            if !isUITesting { UserDefaults.standard.set(viewMode.rawValue, forKey: HomeViewMode.storageKey) }
+        }
+    }
+    /// Collapsed tag-category sections (category ID, or `uncategorisedKey`), shared by sidebar and tag panel.
+    var collapsedSections: Set<String> = []
+    static let uncategorisedKey = "uncategorised"
+
     var isImporting = false
     var namePrompt: NamePrompt?
     var isNamePromptPresented = false
@@ -64,9 +94,12 @@ final class AppModel {
             startupError = "The catalogue could not be opened, so changes will not be saved. \(error.localizedDescription)"
         }
         store = CatalogueStore(context: container.mainContext)
+        queue = QueueService(store: store)
         importer = MediaImporter(store: store)
         engine = AVPlayerEngine()
-        playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator())
+        playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(), queue: queue)
+        viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: HomeViewMode.storageKey)
+            .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
         errorMessage = startupError
         if isUITesting {
             playback.setVolume(0)
@@ -81,10 +114,80 @@ final class AppModel {
         sidebarSelection = normalized
         selection = []
         entrySelection = []
+        openPlaylistID = nil
+    }
+
+    func show(_ item: SidebarItem) {
+        selectSidebar([item])
     }
 
     var selectedTagIDs: Set<UUID> {
         Set(sidebarSelection.compactMap(\.tagID))
+    }
+
+    func isCollapsed(_ category: TagCategory?) -> Bool {
+        collapsedSections.contains(Self.sectionKey(category))
+    }
+
+    func setCollapsed(_ collapsed: Bool, _ category: TagCategory?) {
+        let key = Self.sectionKey(category)
+        if collapsed { collapsedSections.insert(key) } else { collapsedSections.remove(key) }
+    }
+
+    static func sectionKey(_ category: TagCategory?) -> String {
+        category?.id.uuidString ?? uncategorisedKey
+    }
+
+    // MARK: Queue
+
+    func addToQueue(_ items: [MediaItem]) {
+        report(queue.enqueue(items: items))
+    }
+
+    func addToQueue(_ tag: Tag) {
+        report(queue.enqueue(tag: tag))
+    }
+
+    func addToQueue(_ playlist: Playlist) {
+        report(queue.enqueue(playlist: playlist))
+    }
+
+    /// Adds whatever was dragged onto the queue (sidebar row, Queue page, player bar).
+    @discardableResult
+    func addToQueue(_ payloads: [CatalogueDrag]) -> Bool {
+        var items: [MediaItem] = []
+        var tags: [Tag] = []
+        for payload in payloads {
+            switch payload {
+            case .tag(let id): tags += store.tags().filter { $0.id == id }
+            case .media(let ids): items += self.items(withIDs: ids)
+            }
+        }
+        guard !items.isEmpty || !tags.isEmpty else { return false }
+        var added: [UUID] = []
+        var skipped = 0
+        for tag in tags {
+            let result = queue.enqueue(tag: tag)
+            added += result.added
+            skipped += result.skipped
+        }
+        let result = queue.enqueue(items: items)
+        report(AddResult(added: added + result.added, skipped: skipped + result.skipped))
+        return true
+    }
+
+    /// Dragging an item that is part of the selection drags the whole selection.
+    func dragIDs(for item: MediaItem) -> [UUID] {
+        guard selection.contains(item.id), selection.count > 1 else { return [item.id] }
+        return store.items().map(\.id).filter(selection.contains)
+    }
+
+    func playNow(_ item: MediaItem) {
+        playback.playNow(item)
+    }
+
+    private func report(_ result: AddResult) {
+        statusMessage = result.summary()
     }
 
     // MARK: Import
@@ -111,36 +214,46 @@ final class AppModel {
         namePrompt = nil
         do {
             switch prompt {
-            case .newTag(let itemIDs):
-                let tag = try store.createTag(named: nameText)
-                store.setTag(tag, assigned: true, on: items(withIDs: itemIDs))
+            case .newCategory:
+                try store.createCategory(named: nameText)
+            case .renameCategory(let id):
+                if let category = category(withID: id) {
+                    try store.rename(category, to: nameText)
+                }
+            case .newTag(let categoryID, let itemIDs):
+                try newTag(categoryID: categoryID, assignTo: itemIDs)
+            case .renameTag(let id):
+                if let tag = tag(withID: id) {
+                    try store.rename(tag, to: nameText)
+                }
             case .newPlaylist(let itemIDs):
                 let playlist = try store.createPlaylist(named: nameText)
                 store.add(items(withIDs: itemIDs), to: playlist)
-                if itemIDs.isEmpty {
-                    selectSidebar([.playlist(playlist.id)])
-                }
-            case .renameTag(let id):
-                if let tag = store.tags().first(where: { $0.id == id }) {
-                    try store.rename(tag, to: nameText)
-                }
             case .renamePlaylist(let id):
                 if let playlist = store.playlists().first(where: { $0.id == id }) {
                     try store.rename(playlist, to: nameText)
                 }
+            case .saveQueue:
+                let playlist = try queue.saveAsPlaylist(named: nameText)
+                statusMessage = "Saved “\(playlist.name)”"
             }
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
+    func newTag(categoryID: UUID?, assignTo itemIDs: [UUID]) throws {
+        let tag = try store.createTag(named: nameText, in: categoryID.flatMap(category(withID:)))
+        store.setTag(tag, assigned: true, on: items(withIDs: itemIDs))
+    }
+
     // MARK: Catalogue actions
 
     func delete(_ items: [MediaItem]) {
         let ids = Set(items.map(\.id))
-        playback.remove(itemIDs: ids)
         selection.subtract(ids)
         store.delete(items)
+        queue.catalogueDidChange()
     }
 
     func delete(_ tag: Tag) {
@@ -148,9 +261,22 @@ final class AppModel {
         store.delete(tag)
     }
 
+    func delete(_ category: TagCategory) {
+        collapsedSections.remove(Self.sectionKey(category))
+        store.delete(category)
+    }
+
     func delete(_ playlist: Playlist) {
-        deselect(.playlist(playlist.id))
+        if openPlaylistID == playlist.id { openPlaylistID = nil }
         store.delete(playlist)
+    }
+
+    func move(_ tag: Tag, to category: TagCategory?) {
+        do {
+            try store.move(tag, to: category)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     func showInFinder(_ items: [MediaItem]) {
@@ -159,23 +285,31 @@ final class AppModel {
         NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
 
-    private func deselect(_ item: SidebarItem) {
-        guard sidebarSelection.contains(item) else { return }
-        var remaining = sidebarSelection
-        remaining.remove(item)
-        sidebarSelection = remaining.isEmpty ? [.all] : remaining
-    }
-
-    private func items(withIDs ids: [UUID]) -> [MediaItem] {
+    func items(withIDs ids: [UUID]) -> [MediaItem] {
         guard !ids.isEmpty else { return [] }
         let all = Dictionary(store.items().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return ids.compactMap { all[$0] }
     }
 
+    func tag(withID id: UUID) -> Tag? {
+        store.tags().first { $0.id == id }
+    }
+
+    func category(withID id: UUID) -> TagCategory? {
+        store.categories().first { $0.id == id }
+    }
+
+    private func deselect(_ item: SidebarItem) {
+        guard sidebarSelection.contains(item) else { return }
+        var remaining = sidebarSelection
+        remaining.remove(item)
+        sidebarSelection = remaining.isEmpty ? [.home] : remaining
+    }
+
     // MARK: UI testing
 
-    /// In `-ui-testing` runs, link generated silent audio through the real import pipeline.
-    /// `UITEST_SCENARIO=tagged` also adds tags: Alpha[Chill], Bravo[Chill, Focus], Charlie[Focus].
+    /// In `-ui-testing` runs, link generated media through the real import pipeline.
+    /// `UITEST_SCENARIO=tagged` also adds category Mood: Chill on Alpha and Bravo, Focus on Bravo and Charlie.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let folder = FileManager.default.temporaryDirectory
@@ -185,6 +319,7 @@ final class AppModel {
             for name in ["Alpha", "Bravo", "Charlie"] {
                 try SilentWAV.write(to: folder.appendingPathComponent("\(name).wav"), seconds: 30)
             }
+            try await TestVideo.write(to: folder.appendingPathComponent("Delta.mp4"), seconds: 30)
         } catch {
             errorMessage = "Could not create UI-test media: \(error.localizedDescription)"
             return
@@ -193,7 +328,9 @@ final class AppModel {
 
         guard ProcessInfo.processInfo.environment["UITEST_SCENARIO"] == "tagged" else { return }
         let byTitle = Dictionary(store.items().map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })
-        if let chill = try? store.createTag(named: "Chill"), let focus = try? store.createTag(named: "Focus") {
+        if let mood = try? store.createCategory(named: "Mood"),
+           let chill = try? store.createTag(named: "Chill", in: mood),
+           let focus = try? store.createTag(named: "Focus", in: mood) {
             store.setTag(chill, assigned: true, on: ["Alpha", "Bravo"].compactMap { byTitle[$0] })
             store.setTag(focus, assigned: true, on: ["Bravo", "Charlie"].compactMap { byTitle[$0] })
         }
