@@ -1,0 +1,258 @@
+# Media Catalogue — UX specification
+
+Native macOS design throughout: SwiftUI system controls, SF Symbols, system colours
+and materials, so light and dark mode come for free. An appearance override
+(System / Light / Dark) lives in Settings and the View menu.
+
+## The model in one paragraph
+
+Media is organised with **tags grouped into categories**. Listening and watching is
+organised around **one queue**: the list of what is playing and what comes next. It
+always exists. Users build it ad hoc — add a tag to it to queue everything with that
+tag, add or remove single items — and may save it as a named playlist. Saved
+playlists are the exception, not the main route.
+
+## Window layout
+
+```
+┌────────────┬────────────────────────────────────────────┬──────────────┐
+│ Sidebar    │ Toolbar: title · ＋queue [grid|list] panel   🔍 search     │
+│            ├────────────────────────────────────────────┤ Tag panel    │
+│ Home       │                                            │ (opens on    │
+│ Queue   12 │   Detail: Home grid/list, Queue, Tags page,│  selection)  │
+│ Tags       │   Playlists page, or an open playlist      │              │
+│ Playlists  │                                            │ PRODUCER   ＋│
+│            │                                            │ [tag] [tag]  │
+│ PRODUCER ＋│                                            │ [tag][tag]   │
+│  tag       ├────────────────────────────────────────────┤ ACTOR      ＋│
+│ ACTOR    ＋│ status: "12 items" · last message          │ Kind   Audio │
+├────────────┴────────────────────────────────────────────┴──────────────┤
+│ Player bar: ⏮ ⏯ ⏭ · title + scrubber · shuffle, repeat, volume, queue  │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+A video surface appears above the detail content while a video is playing.
+
+## Sidebar
+
+**Section 1 — quick links** (no header): Home, Queue, Tags, Playlists.
+
+- **Queue** shows a count badge. Tags and media can be dragged onto it to add them
+  (see "Queue").
+
+**Section 2 — tags**, one collapsible section per tag category (e.g. Producer, Actor,
+Genre), in creation order:
+
+- Header: category name and a **＋** button that creates a tag *in that category*.
+- Rows: the category's tags, alphabetical, each with its item count. The tag icon uses
+  the category colour. A row can be dragged onto Queue to add the tag.
+- Header context menu: Rename, Colour, Delete Category.
+- Tag context menu: Add to Queue, Rename, Move to Category ▸, Delete Tag.
+- An **Uncategorised** section appears only while uncategorised tags exist.
+- A **New Category** button sits at the bottom of the sidebar.
+
+Selection: a quick link is exclusive. Tags can be multi-selected (⌘-click, ⇧-click);
+selecting tags shows Home **narrowed** to media that has *all* of them. There is no
+Any/All switch: **selecting tags narrows, adding tags to the queue widens.** (The
+selection rule is implemented and tested in `SidebarItem.normalize`.)
+
+## Home
+
+- **Search** (toolbar): matches title, file name and tag names; case- and
+  accent-insensitive. Combines with the sidebar tag filter.
+- **View mode** (toolbar segmented control, remembered): Grid or List.
+- **Add All to Queue** (toolbar): appends everything currently shown.
+
+### Grid mode
+
+Adaptive grid of cards, about 180 pt wide.
+
+- **Thumbnail** (16:9, rounded): video poster frame or embedded audio artwork;
+  otherwise a generic placeholder (music note for audio, film for video). Duration
+  badge bottom-right. A play glyph appears on hover; the playing item shows a speaker
+  badge; queued items show a small queue badge.
+- **Click the thumbnail → play now** (see "Queue" for what that does to the queue).
+- **Click the caption → select**, which opens the tag panel. ⌘/⇧-click anywhere on the
+  card extends the selection. Esc clears it.
+- **Caption**: title (one line), then up to three tag pills coloured by category and
+  "+N" for the rest. Clicking "+N" selects the card (opening the panel).
+- Can be dragged onto Queue or a saved playlist to add it.
+- Context menu: Play Now, Add to Queue, Add to Playlist ▸, Show in Finder,
+  Remove from Catalogue.
+
+### List mode
+
+Sortable table: Title, Tags (pills), Duration, Date Added. Row click selects (opens
+the tag panel), double-click plays now. Same dragging and context menu.
+
+## Tag panel (right side)
+
+What "select" means: **selecting media opens this panel, and the panel edits the
+tags of everything selected.**
+
+- Header: thumbnail and title for one item; "N items selected" for several.
+- **Tags**
+  - Filter field at the top (filters tag names across all categories).
+  - One block per category, in sidebar order, collapsible (shares the sidebar's
+    collapsed state). Header: name and **＋** (new tag in that category, assigned to
+    the selection immediately).
+  - Tags are **toggle chips in a wrapping flow**, coloured by category: applied tags
+    first, then the rest alphabetically. Chips size to their text, so short and long
+    names both fit without truncation. A category with more than about 20 unapplied
+    tags shows the first rows and "Show all N".
+  - Chip states: **on** (every selected item has it), **off** (none), **mixed** (some
+    — shown with a dash; one click sets it on all, a second removes it from all).
+  - Changes apply immediately; there is no Save button.
+- **Metadata**, below the tags, as a **two-column grid** (label left, value right):
+  Title, File name, Kind, Duration, Date added, Location (with Show in Finder). With
+  several items selected: Items, Total duration.
+- The panel opens on the first selection and stays open (so the grid reflows once,
+  not on every click). It closes with its toolbar button or Esc with nothing selected.
+
+## Queue
+
+The queue is the single, always-present, ordered list of what is playing and what is
+next. It is saved with the catalogue and survives relaunch.
+
+**Adding**
+
+"Add" always means *append to the queue*. Adding never takes anything out.
+
+- **Add a tag** → appends every item that has that tag *now*, in title order. It is a
+  snapshot, not a live link.
+- **Add media** (a card, a row, a multi-selection) → appends them.
+- Two ways to add, always both available:
+  - **Add to Queue** in the context menu, the toolbar (**Add All to Queue** for
+    everything shown) and by shortcut;
+  - **dragging** the tag or media onto the sidebar Queue row, the Queue page, or the
+    player bar.
+- No list holds an item twice. An item already in the queue is skipped, and the status
+  bar reports "Added 14, 3 already in queue".
+- Adding several tags gives their union. For media that has *both* of two tags,
+  select the two tags (Home narrows) and use Add All to Queue.
+
+**Playing**
+
+- **Play now** (thumbnail click, double-click): if the item is in the queue, jump to
+  it; otherwise insert it right after the current item and jump to it. The rest of the
+  queue is kept.
+- Nothing ever replaces the queue. The only way to discard it is the **Clear**
+  button on the Queue page (to play just one tag: Clear, then add the tag).
+- When the last item ends, playback stops; the queue stays as it is.
+
+**Queue page** (quick link, or the queue button in the player bar)
+
+- Ordered list: thumbnail, title, tags, duration. The playing row is highlighted.
+- Drag to reorder; Delete or the context menu removes an item; double-click jumps.
+- Toolbar: **Save as Playlist…**, **Clear**.
+- Empty state explains: "Add a tag or media to start a queue."
+
+**Shuffle and repeat** change the play order only; the queue list keeps its order.
+
+## Tags page
+
+For managing categories and bulk-editing tags.
+
+- One block per category: name, colour swatch, its tags as pills with counts.
+- Categories: create, rename, recolour, reorder, delete (tags are kept, uncategorised).
+- Tags: create, rename, delete; pills are multi-selectable for **bulk** Move to
+  Category, Merge (all media gets the surviving tag) and Delete.
+- A pill can be dragged onto Queue to add the tag, or onto another category to move it.
+- Clicking a pill's count shows Home filtered by that tag.
+
+## Playlists page
+
+Saved playlists are rare, so they live behind one quick link.
+
+- List of saved playlists: name, item count, total duration.
+- Opening one shows its ordered items (reorder, remove).
+- Actions: Add to Queue, Rename, Delete.
+- Like the queue, a saved playlist holds each item once.
+- A playlist is created by **Save as Playlist…** on the Queue page, or empty from here.
+
+## Player bar
+
+Previous, play/pause, next; title; scrubber with elapsed/total; shuffle; repeat
+(off / all / one); volume; queue button with count. Previous restarts the item when
+more than 3 s in. Dragging a tag or media onto the bar adds it to the queue.
+
+## Keyboard
+
+Every action below has a shortcut that the user can change in **Settings ▸ Keyboard**.
+
+| Action | Default |
+|---|---|
+| Play / Pause | Space |
+| Rewind 10 s | ← |
+| Fast-forward 10 s | → |
+| Next item | ⌘→ |
+| Previous item | ⌘← |
+| Volume up / down | ⌘↑ / ⌘↓ |
+| Mute | ⌘M is taken by Minimise; default unassigned |
+| Add selection to Queue | ⌘↩ |
+| Show Queue | ⌘U |
+| Show / hide tag panel | ⌥⌘I |
+| Find (focus search) | ⌘F |
+| Import media | ⌘O |
+
+**Player focus** — the rule for keys without ⌘, as in VLC and QuickTime:
+
+- Space and ← / → act on playback only while **the player has focus and something is
+  loaded** (playing or paused). Otherwise they keep their normal meaning: arrows move
+  the selection or the caret, Space types a space.
+- The player is the video surface plus the player bar. It takes focus when the user
+  **starts playback** (thumbnail click, double-click, play button) or **clicks it**.
+  It loses focus when the user clicks or tabs anywhere else — the grid, the sidebar,
+  the tag panel, a text field.
+- Focus is visible: a focus ring on the video surface, or on the player bar when the
+  item is audio.
+- Seeking clamps to the start and end of the item; it never skips to another item.
+- Shortcuts with ⌘ (next, previous, volume, add to queue, …) work wherever focus is.
+
+Other rules:
+
+- Fixed, not configurable: Esc (clear selection / close), Delete (remove), ⌘A, ⌘Q,
+  ⌘W, ⌘, and the other system-standard shortcuts.
+- Menus and tooltips always show the current binding, not the default.
+- A rebound shortcut follows the same rule: without ⌘ or ⌃ it needs player focus.
+
+**Settings ▸ Keyboard**
+
+- Table of actions with their current shortcut. Click a shortcut to record a new one;
+  Esc cancels; Delete clears it (the action stays available from menus).
+- A shortcut already used by another action, or by a fixed/system shortcut, is refused
+  with a message naming the conflict — never silently reassigned.
+- **Skip interval**: 5, 10 (default), 15 or 30 seconds, used by rewind/fast-forward.
+- **Restore Defaults** resets everything on the pane.
+
+---
+
+## Decisions taken
+
+| Topic | Decision |
+|---|---|
+| Selecting | Caption click (or row click) selects and opens the tag panel; tagging happens there, in bulk. |
+| Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
+| Tags quick link | Management page: categories, and bulk move / merge / delete of tags. |
+| Many tags per category | Collapsible sections in the sidebar and the panel. |
+| Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
+| Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
+| Several tags selected | Home narrows to media with all of them. No Any/All switch. |
+| Duplicates | No list holds an item twice (queue and saved playlists). Repeats are deferred. |
+| Persistence | The queue survives relaunch. |
+| Mixed state | Dash chip; first click applies to all selected. |
+| Audio / Video filters | Removed. |
+| Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |
+
+## Open points
+
+1. **Pausing after clicking away.** With the VLC-style rule, once the user clicks a
+   caption to tag something, Space no longer pauses until they click the player
+   again. That is the price of arrows and Space behaving normally in the grid.
+   *Suggested mitigations, both cheap:* the keyboard's media keys (⏯ ⏭ ⏮) always
+   control playback regardless of focus, and a configurable ⌘-shortcut for Play/Pause
+   is offered (unassigned by default).
+
+2. **Audio has no picture to focus.** For audio the focus target is the player bar,
+   which is a thin strip. The focus ring must be obvious, or users will not know why
+   Space sometimes works.
