@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import MediaCatalogueKit
 
@@ -175,17 +176,33 @@ import Testing
 
     // MARK: Playlists
 
-    @Test func playlistKeepsInsertionOrderAndAllowsRepeats() throws {
+    @Test func playlistKeepsInsertionOrderAndSkipsItemsAlreadyPresent() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
         let bravo = catalogue.addItem("Bravo")
         let playlist = try catalogue.store.createPlaylist(named: "Mix")
 
-        catalogue.store.add([bravo, alpha], to: playlist)
-        catalogue.store.add([bravo], to: playlist)
+        let first = catalogue.store.add([bravo, alpha, bravo], to: playlist)
+        let second = catalogue.store.add([bravo], to: playlist)
 
-        #expect(playlist.orderedItems.map(\.title) == ["Bravo", "Alpha", "Bravo"])
-        #expect(playlist.orderedEntries.map(\.position) == [0, 1, 2])
+        #expect(first == AddResult(added: [bravo.id, alpha.id], skipped: 1))
+        #expect(second == AddResult(added: [], skipped: 1))
+        #expect(playlist.orderedItems.map(\.title) == ["Bravo", "Alpha"])
+        #expect(playlist.orderedEntries.map(\.position) == [0, 1])
+    }
+
+    @Test func insertingPlacesTheItemAfterTheAnchorOrAtTheEnd() throws {
+        let catalogue = try TestCatalogue()
+        let (a, b, c, d) = (catalogue.addItem("A"), catalogue.addItem("B"), catalogue.addItem("C"), catalogue.addItem("D"))
+        let playlist = try catalogue.store.createPlaylist(named: "Mix")
+        catalogue.store.add([a, b], to: playlist)
+
+        #expect(catalogue.store.insert(c, after: a, in: playlist))
+        #expect(catalogue.store.insert(d, after: nil, in: playlist))
+        #expect(!catalogue.store.insert(a, after: d, in: playlist))
+
+        #expect(playlist.orderedItems.map(\.title) == ["A", "C", "B", "D"])
+        #expect(playlist.orderedEntries.map(\.position) == [0, 1, 2, 3])
     }
 
     @Test func removingEntriesClosesTheGaps() throws {
@@ -240,5 +257,125 @@ import Testing
         #expect(throws: CatalogueError.emptyName) {
             try catalogue.store.createPlaylist(named: "")
         }
+    }
+
+    // MARK: The queue
+
+    @Test func thereIsExactlyOneQueueAndItIsNotListed() throws {
+        let catalogue = try TestCatalogue()
+        let queue = catalogue.store.queue()
+        try catalogue.store.createPlaylist(named: "Evening")
+
+        #expect(catalogue.store.queue().id == queue.id)
+        #expect(queue.isQueue)
+        #expect(catalogue.store.playlists().map(\.name) == ["Evening"])
+    }
+
+    @Test func theQueueCannotBeRenamedOrDeleted() throws {
+        let catalogue = try TestCatalogue()
+        let queue = catalogue.store.queue()
+
+        #expect(throws: CatalogueError.queueIsFixed) { try catalogue.store.rename(queue, to: "Mine") }
+        catalogue.store.delete(queue)
+
+        #expect(catalogue.store.queue().id == queue.id)
+        #expect(queue.name == "Queue")
+    }
+
+    @Test func extraQueuesAreFoldedIntoTheOldest() throws {
+        let catalogue = try TestCatalogue()
+        let (a, b) = (catalogue.addItem("A"), catalogue.addItem("B"))
+        let oldest = catalogue.store.queue()
+        catalogue.store.add([a], to: oldest)
+        let stray = Playlist(name: "Queue", dateCreated: .now.addingTimeInterval(10), isQueue: true)
+        catalogue.container.mainContext.insert(stray)
+        catalogue.store.add([a, b], to: stray)
+
+        let queue = catalogue.store.queue()
+
+        #expect(queue.id == oldest.id)
+        #expect(queue.orderedItems.map(\.title) == ["A", "B"])
+        #expect(catalogue.store.playlists().isEmpty)
+    }
+
+    @Test func theQueueAndItsPlaybackStateSurviveANewContext() throws {
+        let catalogue = try TestCatalogue()
+        let (a, b) = (catalogue.addItem("A"), catalogue.addItem("B"))
+        let queue = catalogue.store.queue()
+        catalogue.store.add([b, a], to: queue)
+        queue.currentItemID = a.id
+        queue.orderedEntries[1].resumePosition = 12
+        try catalogue.container.mainContext.save()
+
+        let fresh = CatalogueStore(context: ModelContext(catalogue.container))
+        let reloaded = fresh.queue()
+
+        #expect(reloaded.id == queue.id)
+        #expect(reloaded.orderedItems.map(\.title) == ["B", "A"])
+        #expect(reloaded.currentItemID == a.id)
+        #expect(reloaded.orderedEntries.map(\.resumePosition) == [0, 12])
+    }
+
+    // MARK: Bulk tag edits
+
+    @Test func mergingKeepsAllMediaOnTheSurvivingTag() throws {
+        let catalogue = try TestCatalogue()
+        let (a, b, c) = (catalogue.addItem("A"), catalogue.addItem("B"), catalogue.addItem("C"))
+        let jazz = try catalogue.store.createTag(named: "Jazz")
+        let jaz = try catalogue.store.createTag(named: "Jaz")
+        let bebop = try catalogue.store.createTag(named: "Bebop")
+        catalogue.store.setTag(jazz, assigned: true, on: [a])
+        catalogue.store.setTag(jaz, assigned: true, on: [a, b])
+        catalogue.store.setTag(bebop, assigned: true, on: [c])
+
+        try catalogue.store.merge([jazz, jaz, bebop], into: jazz)
+
+        #expect(catalogue.store.tags().map(\.name) == ["Jazz"])
+        #expect(Set(jazz.items.map(\.title)) == ["A", "B", "C"])
+        #expect(a.tags.count == 1)
+        #expect(catalogue.store.items().count == 3)
+    }
+
+    @Test func mergingATagIntoOnlyItselfIsRefused() throws {
+        let catalogue = try TestCatalogue()
+        let jazz = try catalogue.store.createTag(named: "Jazz")
+        #expect(throws: CatalogueError.cannotMergeIntoItself) { try catalogue.store.merge([jazz], into: jazz) }
+    }
+
+    @Test func movingSeveralTagsIsAllOrNothing() throws {
+        let catalogue = try TestCatalogue()
+        let actor = try catalogue.store.createCategory(named: "Actor")
+        let producer = try catalogue.store.createCategory(named: "Producer")
+        let clint = try catalogue.store.createTag(named: "Clint", in: producer)
+        let meryl = try catalogue.store.createTag(named: "Meryl")
+        let other = try catalogue.store.createTag(named: "Other")
+        try catalogue.store.createTag(named: "Clint", in: actor)
+
+        #expect(throws: CatalogueError.duplicateTag("Clint")) { try catalogue.store.move([meryl, clint], to: actor) }
+        #expect(meryl.category == nil)
+
+        try catalogue.store.move([meryl, other], to: actor)
+        #expect(meryl.category?.id == actor.id)
+        #expect(other.category?.id == actor.id)
+    }
+
+    @Test func movingTwoTagsOfTheSameNameIntoOneCategoryIsRefused() throws {
+        let catalogue = try TestCatalogue()
+        let actor = try catalogue.store.createCategory(named: "Actor")
+        let producer = try catalogue.store.createCategory(named: "Producer")
+        let a = try catalogue.store.createTag(named: "Clint", in: actor)
+        let b = try catalogue.store.createTag(named: "Clint", in: producer)
+        let genre = try catalogue.store.createCategory(named: "Genre")
+
+        #expect(throws: CatalogueError.duplicateTag("Clint")) { try catalogue.store.move([a, b], to: genre) }
+    }
+
+    @Test(arguments: [
+        (0, 0, "Nothing to add"), (0, 1, "Already in queue"), (0, 3, "All 3 already in queue"),
+        (2, 0, "Added 2"), (14, 3, "Added 14, 3 already in queue"),
+    ])
+    func addSummaryReadsNaturally(added: Int, skipped: Int, text: String) {
+        let result = AddResult(added: (0..<added).map { _ in UUID() }, skipped: skipped)
+        #expect(result.summary() == text)
     }
 }

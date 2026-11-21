@@ -124,19 +124,33 @@ public final class Tag {
     public var color: TagColor { category?.color ?? .gray }
 }
 
+/// An ordered list of media. Exactly one playlist is the queue (`isQueue`); the rest are saved playlists.
 @Model
 public final class Playlist {
     public var id: UUID
     public var name: String
     public var dateCreated: Date
+    /// The one play queue. It is created by the store, never renamed or deleted, and hidden from `playlists()`.
+    public var isQueue: Bool = false
+    /// Queue only: the item playback is on (or resumes at). Persisted so playback resumes after relaunch.
+    public var currentItemID: UUID?
 
     @Relationship(deleteRule: .cascade, inverse: \PlaylistEntry.playlist)
     public var entries: [PlaylistEntry] = []
 
-    public init(id: UUID = UUID(), name: String, dateCreated: Date = .now) {
+    public init(id: UUID = UUID(), name: String, dateCreated: Date = .now, isQueue: Bool = false) {
         self.id = id
         self.name = name
         self.dateCreated = dateCreated
+        self.isQueue = isQueue
+    }
+
+    public func contains(_ item: MediaItem) -> Bool {
+        entries.contains { $0.item?.id == item.id }
+    }
+
+    public var totalDuration: TimeInterval {
+        orderedItems.reduce(0) { $0 + max($1.duration, 0) }
     }
 
     public var orderedEntries: [PlaylistEntry] {
@@ -148,11 +162,14 @@ public final class Playlist {
     }
 }
 
-/// One slot in a playlist. Entries, not items, carry the order, so an item may repeat.
+/// One slot in a playlist. Entries carry the order; no playlist holds the same item twice.
 @Model
 public final class PlaylistEntry {
     public var id: UUID
     public var position: Int
+    /// Queue only: where playback of this item was stopped, in seconds. It lives as long as the entry,
+    /// so it is forgotten when the item leaves the queue. 0 means "from the start".
+    public var resumePosition: TimeInterval = 0
     public var item: MediaItem?
     public var playlist: Playlist?
 
