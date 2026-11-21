@@ -207,6 +207,7 @@ private struct MediaCard: View {
             .onTapGesture(perform: onThumbnail)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Play \(item.title)")
+            .accessibilityValue(item.thumbnail == nil ? "placeholder" : "artwork")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { onThumbnail() }
             .accessibilityIdentifier("thumb-\(item.title)")

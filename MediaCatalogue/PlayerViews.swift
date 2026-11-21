@@ -6,6 +6,7 @@ import SwiftUI
 struct PlayerBar: View {
     @Environment(AppModel.self) private var model
     @State private var scrubPosition: Double?
+    @State private var isScrubbing = false
     @State private var isTargeted = false
 
     var body: some View {
@@ -54,10 +55,14 @@ struct PlayerBar: View {
                         Slider(
                             value: Binding(
                                 get: { scrubPosition ?? playback.currentTime },
-                                set: { scrubPosition = $0 }
+                                set: { value in
+                                    // While dragging, only preview; other changes (VoiceOver, scripting) seek now.
+                                    if isScrubbing { scrubPosition = value } else { playback.seek(to: value) }
+                                }
                             ),
                             in: 0...max(playback.duration, 0.1)
                         ) { editing in
+                            isScrubbing = editing
                             if !editing, let position = scrubPosition {
                                 playback.seek(to: position)
                                 scrubPosition = nil

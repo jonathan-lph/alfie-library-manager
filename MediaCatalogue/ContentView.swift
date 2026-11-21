@@ -8,6 +8,7 @@ struct ContentView: View {
     @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query(sort: \TagCategory.position) private var categories: [TagCategory]
+    @Query(filter: #Predicate<Playlist> { !$0.isQueue }, sort: \Playlist.dateCreated) private var playlists: [Playlist]
 
     var body: some View {
         @Bindable var model = model
@@ -113,14 +114,18 @@ struct ContentView: View {
                 VideoSurface(player: model.engine.player)
                     .frame(minHeight: 180, idealHeight: 320, maxHeight: 420)
                     .background(.black)
+                    // AVPlayerView without controls is not exposed to accessibility on its own.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
+                    .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("video-surface")
                 Divider()
             }
             Group {
                 switch page {
                 case .queue: QueuePage()
-                case .tags: ContentUnavailableView("Tags", systemImage: "tag")
-                case .playlists: ContentUnavailableView("Playlists", systemImage: "music.note.list")
+                case .tags: TagsPage(categories: categories, tags: tags)
+                case .playlists: PlaylistsPage(playlists: playlists)
                 case .home, .tag: home
                 }
             }
