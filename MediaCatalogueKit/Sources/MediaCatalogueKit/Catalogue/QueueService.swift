@@ -1,0 +1,166 @@
+import Foundation
+import Observation
+
+/// The one persistent queue: what is playing and what comes next.
+///
+/// Every edit returns what changed and then tells `onChange` the queue's new item order, so the player can
+/// follow. Nothing here replaces the queue; only `clear()` empties it.
+@MainActor
+@Observable
+public final class QueueService {
+    @ObservationIgnored public let store: CatalogueStore
+    /// Called after every change with the queue's item IDs in order. The playback controller listens here.
+    @ObservationIgnored public var onChange: (([UUID]) -> Void)?
+
+    /// Bumped on every change, so views observing the service refresh.
+    public private(set) var revision = 0
+
+    public init(store: CatalogueStore) {
+        self.store = store
+    }
+
+    public var playlist: Playlist { store.queue() }
+
+    public var items: [MediaItem] {
+        _ = revision
+        return playlist.orderedItems
+    }
+
+    public var entries: [PlaylistEntry] {
+        _ = revision
+        return playlist.orderedEntries
+    }
+
+    public var itemIDs: [UUID] { items.map(\.id) }
+    public var count: Int { items.count }
+    public var isEmpty: Bool { count == 0 }
+
+    public func contains(_ item: MediaItem) -> Bool { playlist.contains(item) }
+
+    public func contains(itemID: UUID) -> Bool {
+        playlist.entries.contains { $0.item?.id == itemID }
+    }
+
+    public func item(withID id: UUID) -> MediaItem? {
+        playlist.entries.first { $0.item?.id == id }?.item
+    }
+
+    // MARK: Adding
+
+    /// Appends `items` in order, skipping those already queued.
+    @discardableResult
+    public func enqueue(items: [MediaItem]) -> AddResult {
+        let result = store.add(items, to: playlist)
+        if !result.added.isEmpty { changed() }
+        return result
+    }
+
+    /// Appends the tag's items as they are now, in title order. A snapshot: later tagging changes nothing.
+    @discardableResult
+    public func enqueue(tag: Tag) -> AddResult {
+        enqueue(items: Self.titleOrder(tag.items))
+    }
+
+    /// Appends a saved playlist's items in its order.
+    @discardableResult
+    public func enqueue(playlist saved: Playlist) -> AddResult {
+        enqueue(items: saved.orderedItems)
+    }
+
+    /// Inserts `item` right after `anchor`, or at the end when `anchor` is nil or not queued.
+    /// Returns false (and changes nothing) if it was already queued.
+    @discardableResult
+    public func insert(_ item: MediaItem, after anchor: MediaItem?) -> Bool {
+        let inserted = store.insert(item, after: anchor, in: playlist)
+        if inserted { changed() }
+        return inserted
+    }
+
+    // MARK: Editing
+
+    public func remove(entries: [PlaylistEntry]) {
+        guard !entries.isEmpty else { return }
+        let removedIDs = Set(entries.compactMap { $0.item?.id })
+        if let current = playlist.currentItemID, removedIDs.contains(current) {
+            playlist.currentItemID = nil
+        }
+        store.remove(entries, from: playlist)
+        changed()
+    }
+
+    public func remove(items: [MediaItem]) {
+        let ids = Set(items.map(\.id))
+        remove(entries: playlist.entries.filter { $0.item.map { ids.contains($0.id) } ?? false })
+    }
+
+    /// Same semantics as `Array.move(fromOffsets:toOffset:)`.
+    public func move(fromOffsets offsets: IndexSet, toOffset destination: Int) {
+        store.moveEntries(in: playlist, fromOffsets: offsets, toOffset: destination)
+        changed()
+    }
+
+    public func clear() {
+        let all = playlist.entries
+        playlist.currentItemID = nil
+        store.remove(all, from: playlist)
+        changed()
+    }
+
+    /// Copies the queue into a new saved playlist. The two are independent afterwards.
+    @discardableResult
+    public func saveAsPlaylist(named name: String) throws -> Playlist {
+        let saved = try store.createPlaylist(named: name)
+        store.add(playlist.orderedItems, to: saved)
+        return saved
+    }
+
+    /// Call after media left the catalogue (their entries go with them), so listeners re-sync.
+    public func catalogueDidChange() {
+        if let current = playlist.currentItemID, !contains(itemID: current) {
+            playlist.currentItemID = nil
+        }
+        changed()
+    }
+
+    // MARK: Playback state (persisted with the queue)
+
+    /// The item playback is on, or resumes at after a stop or relaunch.
+    public var currentItemID: UUID? {
+        get {
+            _ = revision
+            return playlist.currentItemID
+        }
+        set {
+            guard playlist.currentItemID != newValue else { return }
+            playlist.currentItemID = newValue
+            try? store.context.save()
+        }
+    }
+
+    /// Where playback of `itemID` was stopped; 0 if never, or if the item is not queued.
+    public func resumePosition(for itemID: UUID) -> TimeInterval {
+        playlist.entries.first { $0.item?.id == itemID }?.resumePosition ?? 0
+    }
+
+    public func setResumePosition(_ seconds: TimeInterval, for itemID: UUID) {
+        guard let entry = playlist.entries.first(where: { $0.item?.id == itemID }) else { return }
+        let value = seconds.isFinite ? max(seconds, 0) : 0
+        guard entry.resumePosition != value else { return }
+        entry.resumePosition = value
+        try? store.context.save()
+    }
+
+    // MARK: Private
+
+    private func changed() {
+        revision += 1
+        onChange?(playlist.orderedItems.map(\.id))
+    }
+
+    static func titleOrder(_ items: [MediaItem]) -> [MediaItem] {
+        items.sorted {
+            let order = $0.title.localizedStandardCompare($1.title)
+            return order == .orderedSame ? $0.dateAdded < $1.dateAdded : order == .orderedAscending
+        }
+    }
+}
