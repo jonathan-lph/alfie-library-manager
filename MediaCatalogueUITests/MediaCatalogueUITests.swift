@@ -105,6 +105,39 @@ final class MediaCatalogueUITests: XCTestCase {
         XCTAssertEqual(result, .completed, "“\(element.label)” does not contain “\(text)”", file: file, line: line)
     }
 
+    var nowPlaying: XCUIElement { element("now-playing-title") }
+
+    func waitFor(nowPlaying title: String, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(label: title, of: nowPlaying, file: file, line: line)
+    }
+
+    func showQueuePage() {
+        element("sidebar-queue").click()
+        waitFor(element("queue-list"))
+    }
+
+    /// Queue: Alpha, Bravo, Charlie (from Chill and Focus) then Delta through its context menu.
+    func buildFourItemQueue() {
+        addTagToQueue("Chill")
+        addTagToQueue("Focus")
+        waitFor(queueCount: 3)
+        let delta = element("card-Delta")
+        waitFor(delta)
+        delta.rightClick()
+        app.menuItems["Add to Queue"].firstMatch.click()
+        waitFor(queueCount: 4)
+    }
+
+    func queueRowTitlesInOrder() -> [String] {
+        let rows = app.windows.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'queue-row-'")).allElementsBoundByIndex
+        return rows.sorted { $0.frame.minY < $1.frame.minY }
+            .map { String($0.identifier.dropFirst("queue-row-".count)) }
+            .reduce(into: [String]()) { if $0.last != $1 { $0.append($1) } }
+    }
+
+    func playPause() -> XCUIElement { element("player-play-pause") }
+
     /// The sidebar merges a section header into one element; its ＋ sits at the trailing end.
     func clickCategoryAdd(_ category: String) {
         let header = element("category-add-\(category)")
@@ -226,5 +259,128 @@ final class MediaCatalogueUITests: XCTestCase {
         addTagToQueue("Focus")
         waitFor(queueCount: 3)
         waitFor(label: "Added 1, 1 already in queue", of: app.staticTexts["status-message"])
+    }
+
+    /// 7 (second half). Clear, then drag Chill onto Queue: badge 2.
+    func test07b_dragATagOntoTheQueue() {
+        launch()
+        addTagToQueue("Chill")
+        waitFor(queueCount: 2)
+        showQueuePage()
+        element("queue-clear").click()
+        waitFor(queueCount: 0)
+        // click(forDuration:thenDragTo:) starts a real drag session; press(forDuration:thenDragTo:) does not.
+        sidebarTag("Chill").click(forDuration: 0.8, thenDragTo: element("sidebar-queue"))
+        waitFor(queueCount: 2)
+    }
+
+    /// 8. Add Delta through its context menu; the Queue page lists four items in order.
+    func test08_queuePageListsItemsInOrder() {
+        launch()
+        buildFourItemQueue()
+        showQueuePage()
+        waitFor(element("queue-row-Delta"))
+        XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
+    }
+
+    /// WP5 check: the queue can be reordered by dragging on the Queue page.
+    func test08b_queueCanBeReordered() {
+        launch()
+        buildFourItemQueue()
+        showQueuePage()
+        let delta = element("queue-row-Delta"), alpha = element("queue-row-Alpha")
+        waitFor(delta)
+        delta.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click(
+            forDuration: 0.8,
+            thenDragTo: alpha.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)),
+            withVelocity: .slow,
+            thenHoldForDuration: 0.5
+        )
+        for _ in 0..<10 where queueRowTitlesInOrder().last == "Delta" { usleep(300_000) }
+        // Exactly where the drop lands depends on the insertion indicator; what matters is that Delta moved
+        // up and nothing was lost or duplicated.
+        let order = queueRowTitlesInOrder()
+        XCTAssertNotEqual(order.last, "Delta", "order is \(order)")
+        XCTAssertEqual(order.sorted(), ["Alpha", "Bravo", "Charlie", "Delta"])
+        XCTAssertEqual(order.filter { $0 != "Delta" }, ["Alpha", "Bravo", "Charlie"])
+    }
+
+    /// 9. Click Charlie's thumbnail while Alpha plays: Charlie plays, the queue still has four.
+    func test09_playNowJumpsWithinTheQueue() {
+        launch()
+        buildFourItemQueue()
+        element("thumb-Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+        element("thumb-Charlie").click()
+        waitFor(nowPlaying: "Charlie")
+        waitFor(queueCount: 4)
+    }
+
+    /// 10. Remove the playing item on the Queue page: the next one plays.
+    func test10_removingThePlayingItemPlaysTheNext() {
+        launch()
+        buildFourItemQueue()
+        element("thumb-Charlie").click()
+        waitFor(nowPlaying: "Charlie")
+        showQueuePage()
+        let row = element("queue-row-Charlie")
+        waitFor(row)
+        row.rightClick()
+        app.menuItems["Remove from Queue"].firstMatch.click()
+        waitFor(nowPlaying: "Delta")
+        waitFor(queueCount: 3)
+    }
+
+    /// 11. Save as Playlist "Evening", Clear (badge 0), then Add to Queue from "Evening": four items.
+    /// Adding "Evening" again adds none.
+    func test11_saveClearAndRefillFromAPlaylist() {
+        launch()
+        buildFourItemQueue()
+        showQueuePage()
+        element("queue-save").click()
+        enterName("Evening")
+        element("queue-clear").click()
+        waitFor(queueCount: 0)
+        element("sidebar-playlists").click()
+        let add = element("playlist-add-Evening")
+        waitFor(add)
+        add.click()
+        waitFor(queueCount: 4)
+        add.click()
+        waitFor(label: "All 4 already in queue", of: app.staticTexts["status-message"])
+        waitFor(queueCount: 4)
+        showQueuePage()
+        XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
+    }
+
+    /// 13. Delta shows a thumbnail and the video surface appears when it plays.
+    func test13_videoHasAThumbnailAndASurface() {
+        launch(tagged: false)
+        let thumb = element("thumb-Delta")
+        waitFor(thumb)
+        waitFor(label: "artwork", of: thumb)
+        XCTAssertFalse(element("video-surface").exists)
+        thumb.click()
+        waitFor(nowPlaying: "Delta")
+        waitFor(element("video-surface"))
+    }
+
+    /// 14. Transport: Next advances, Pause toggles, the last item ends with the queue intact.
+    func test14_transport() {
+        launch()
+        addTagToQueue("Chill")
+        waitFor(queueCount: 2)
+        element("thumb-Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+        element("player-next").click()
+        waitFor(nowPlaying: "Bravo")
+        waitFor(label: "Pause", of: playPause())
+        playPause().click()
+        waitFor(label: "Play", of: playPause())
+        playPause().click()
+        waitFor(label: "Pause", of: playPause())
+        element("player-scrubber").adjust(toNormalizedSliderPosition: 0.95)
+        waitFor(nowPlaying: "Not Playing")
+        waitFor(queueCount: 2)
     }
 }
