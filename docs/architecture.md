@@ -164,10 +164,12 @@ classDiagram
         String name
         Date dateCreated
         Bool isQueue
+        UUID? currentItemID
     }
     class PlaylistEntry {
         UUID id
         Int position
+        TimeInterval resumePosition
     }
     MediaItem "*" -- "*" Tag : tagged with
     TagCategory "0..1" o-- "*" Tag : groups
@@ -193,6 +195,11 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
 - Saving the queue copies its entries into a new playlist; the two are independent
   afterwards.
 - Merging tags moves every item to the surviving tag, then deletes the others.
+- **Resume markers (queue only).** Each queue entry remembers where its item was stopped
+  (`resumePosition`), and the queue remembers its current item (`currentItemID`); both persist.
+  Starting an item resumes at its marker; an item that plays to its end is reset to the start; the
+  marker is forgotten when the entry leaves the queue. When the last item ends, the current item is
+  cleared, so Play starts again from the top. Saved playlists carry no markers.
 
 ## Key flows
 
@@ -229,7 +236,8 @@ sequenceDiagram
 ```
 
 **Play now.** Thumbnail click or double-click → `PlaybackController.playNow(item)`:
-jump to the item if queued, else `QueueService.insert(item, after: current)` and jump.
+jump to the item if queued, else `QueueService.insert(item, after: current)` and jump. With nothing
+loaded, the item is appended to the end of the queue. Either way it starts at its resume marker.
 The rest of the queue is untouched. Nothing replaces the queue; only *Clear* empties it.
 
 **Save a playlist.** Queue page → *Save as Playlist…* → `QueueService.saveAsPlaylist`.

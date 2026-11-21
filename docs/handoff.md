@@ -14,60 +14,51 @@ says what exists, what state it is in, and what is left to build.
 | `Config/MediaCatalogue.entitlements` | Sandbox, user-selected read-only files, app-scoped bookmarks |
 | `docs/` | Design documents |
 
-## Current state — read this before touching anything
+## Current state
 
-**1. `MediaCatalogueKit` is green but behind the design.**
-`cd MediaCatalogueKit && swift test` → 69 tests pass. It has tag categories,
-per-category tag uniqueness, thumbnails captured at import, file-name search, and
-`SidebarItem` as `home`, `tags`, `playlists`, `tag(id)`. It does **not** yet have the
-queue model, tag merge, key bindings, seek-by-interval, or `SidebarItem.queue` (WP2).
-One existing rule is now wrong: `CatalogueStore.add(_:to:)` allows the same item
-twice in a playlist, and the test `playlistKeepsInsertionOrderAndAllowsRepeats`
-asserts it. Both must change to "skips items already present".
+All seven work packages below are built. Summary of where things stand and what to know:
 
-**2. The app target does NOT compile against the current kit.**
-The views in `MediaCatalogue/` were written and verified against an earlier kit
-(sidebar with Library/Tags/Playlists sections, table-only home, inspector). Known
-breakages:
+- **Kit:** `cd MediaCatalogueKit && swift test` runs 127 unit tests, all green. The queue, play-now,
+  resume markers, tag merge and bulk move, category reordering, key bindings and seek-by-interval
+  are in, each with tests.
+- **Project:** `xcodebuild -scheme MediaCatalogue -destination 'platform=macOS,arch=arm64' test`
+  runs the kit tests and the XCUITest suite. The kit package is referenced as a folder in the
+  project (as well as a local package) so the scheme can run its test target.
+- **E2E:** `MediaCatalogueUITests` covers scenarios 1–11 and 13–19 below, plus checks for each
+  work package's "done when" (three-item chip toggle, queue reordering).
+- **Product decisions taken during the build** (see ux-spec "Decisions taken"): play-now with
+  nothing loaded appends the item; every queue entry has a persisted resume marker and the queue a
+  persisted current item.
 
-- `SidebarItem.all / .audio / .video / .playlist(id)` no longer exist.
-- `Tag.color` is read-only (colour lives on `TagCategory`);
-  `CatalogueStore.setColor(_:for:)` takes a category.
-- `CatalogueStore.createTag(named:)` takes `in: TagCategory?`, not a colour.
+Things that cost time and are easy to break again:
 
-Reusable as they are, or nearly: `PlayerBar`, `VideoSurface`, `MediaTableView` (list
-mode), `PlaylistDetailView` (basis for the Queue page), `NamePromptSheet`, `TagChips`,
-`AppearanceMode` and settings, the import paths in `ContentView`. `InspectorView` is
-superseded by the tag panel. The hard-coded shortcuts in `AppCommands` (⌘P for
-play/pause and so on) are superseded by the configurable bindings.
-
-**3. The Xcode project has never been built.** `xcodebuild` on the authoring machine
-fails to load its plug-ins until `sudo xcodebuild -runFirstLaunch` is run (needs an
-admin password). So `project.pbxproj` and the scheme are unverified, and no XCUITest
-has ever run. Fix that first; expect to correct the project file.
-
-**4. What was verified on the earlier UI** (through a temporary SwiftPM harness, app
-signed with the sandbox entitlements): import and seeding, table view, sidebar
-multi-tag selection with Any/All, toolbar Play with real `AVPlayer` progress, the
-name sheet, inspector with multi-selection, light and dark appearance. Not verified:
-double-click on a table row, context menus, drag reordering, video playback,
-drag-and-drop import, the file importer.
-
-**5. `MediaCatalogueUITests/MediaCatalogueUITests.swift`** is a hierarchy-dump probe,
-not a test suite. Replace it.
+- **XCUITest launch arguments:** pass only flag-style arguments (`-ui-testing`). A `-key value` pair
+  stops the window from opening under XCUITest. UI-test runs keep the view mode, appearance
+  (`ui-testing` defaults suite) and key bindings (in memory) away from the user's preferences.
+- **Queries:** look elements up inside `app.windows.firstMatch`; queries rooted at the app miss
+  sheet contents. SwiftUI static text is reported in `value`, not `label`.
+- **Sidebar section headers** are merged into one accessibility element, so the category ＋ is
+  clicked by position (and offered to VoiceOver as a named action).
+- **Grid ⌘/⇧-click:** SwiftUI tap gestures in the grid never receive modified clicks, so a local event
+  monitor (`ModifierClickRouter` in `MediaGridView.swift`) handles them from the cards' frames.
+  Opening the tag panel reflows the grid, so tests wait briefly after the first selection.
+- **Dragging in tests:** use `click(forDuration:thenDragTo:)`; `press(forDuration:thenDragTo:)` does
+  not start a drag session.
+- **Bare-key shortcuts in menus** (Space, ←, →) are shown in the item title, not as key equivalents:
+  as key equivalents AppKit would fire them before text fields and the grid see the key.
 
 ## Work packages
 
 Do them in order; each ends with the listed check. Behaviour goes into the kit with
 unit tests *before* the views that use it.
 
-### WP1 — Toolchain and project
+### WP1 — Toolchain and project ✅
 - Run `sudo xcodebuild -runFirstLaunch` (human step).
 - Make `xcodebuild -scheme MediaCatalogue build` reach compilation; fix
   `project.pbxproj` as needed.
 - **Done when:** `xcodebuild test` runs the kit's unit tests from the scheme.
 
-### WP2 — Kit: queue, play-now, tag merge, key bindings
+### WP2 — Kit: queue, play-now, tag merge, key bindings ✅
 - `Playlist.isQueue`; the store guarantees exactly one queue and hides it from
   `playlists()`. It cannot be renamed or deleted.
 - `QueueService` (main actor), all returning what changed:
@@ -101,7 +92,7 @@ unit tests *before* the views that use it.
   no list accepts a duplicate, binding defaults, binding conflicts refused, bindings
   round-trip through `Codable`, `seek(by:)` clamps at both ends.
 
-### WP3 — App model and sidebar (ux-spec "Sidebar")
+### WP3 — App model and sidebar (ux-spec "Sidebar") ✅
 - `AppModel`: selection defaults to `[.home]`; view mode (`@AppStorage`), open
   playlist, prompts for category and `newTag(categoryID:assignTo:)`; owns
   `QueueService`.
@@ -115,7 +106,7 @@ unit tests *before* the views that use it.
 - Remove the Any/All toolbar switch and `AppModel.matchMode`; Home always uses
   `TagFilter(mode: .all)`. (`Mode.any` may stay in the kit; the UI does not use it.)
 
-### WP4 — Home grid and tag panel (ux-spec "Home", "Tag panel")
+### WP4 — Home grid and tag panel (ux-spec "Home", "Tag panel") ✅
 - `MediaGridView` (`LazyVGrid`): thumbnail from `MediaItem.thumbnail` or placeholder,
   thumbnail click = play now, caption click = select, ⌘/⇧-click extends, pills with
   "+N", badges for playing and queued, draggable.
@@ -126,7 +117,7 @@ unit tests *before* the views that use it.
 - **Done when:** grid and list show the same items for any search and tag filter, and
   a chip toggled with three items selected changes all three.
 
-### WP5 — Queue, Tags and Playlists pages
+### WP5 — Queue, Tags and Playlists pages ✅
 - Queue page: reorder, remove, jump, Save as Playlist…, Clear, empty state; accepts
   dragged tags and media. Player bar: queue button with count; accepts the same.
 - Tags page: category management, multi-select pills, bulk Move / Merge / Delete,
@@ -135,7 +126,7 @@ unit tests *before* the views that use it.
 - **Done when:** a queue built from two tags and one single item can be reordered,
   played through, saved, cleared, and refilled from the saved playlist.
 
-### WP6 — Keyboard (ux-spec "Keyboard")
+### WP6 — Keyboard (ux-spec "Keyboard") ✅
 - `ShortcutRouter`: one local key-down monitor (`NSEvent.addLocalMonitorForEvents`).
   SwiftUI `.keyboardShortcut` alone cannot do this: bare keys such as Space must yield
   to text fields, and bindings change at run time.
@@ -154,7 +145,7 @@ unit tests *before* the views that use it.
   normal grid behaviour after clicking a caption, and a rebound shortcut takes effect
   without relaunch.
 
-### WP7 — E2E tests (XCUITest)
+### WP7 — E2E tests (XCUITest) ✅
 - Seed in `-ui-testing` mode (in-memory store): Alpha, Bravo, Charlie (`SilentWAV`,
   30 s) and Delta (`TestVideo`). `UITEST_SCENARIO=tagged` adds category Mood with
   Chill on Alpha and Bravo, Focus on Bravo and Charlie.

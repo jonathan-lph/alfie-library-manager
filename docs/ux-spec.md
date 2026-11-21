@@ -243,6 +243,8 @@ Other rules:
 | Mixed state | Dash chip; first click applies to all selected. |
 | Audio / Video filters | Removed. |
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |
+| Play now with nothing loaded | The item is appended to the end of the queue and played. |
+| Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch. An item played to its end starts over next time. |
 
 ## Open points
 
