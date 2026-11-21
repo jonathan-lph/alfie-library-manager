@@ -65,8 +65,8 @@ struct ContentView: View {
                 .toolbar { toolbar }
                 .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search titles, files and tags")
                 .inspector(isPresented: $model.showTagPanel) {
-                    InspectorView(items: selectedItems, tags: tags)
-                        .inspectorColumnWidth(min: 240, ideal: 280, max: 380)
+                    TagPanel(items: selectedItems, categories: categories, tags: tags)
+                        .inspectorColumnWidth(min: 240, ideal: 290, max: 400)
                 }
         }
     }
@@ -154,7 +154,10 @@ struct ContentView: View {
                 ContentUnavailableView.search(text: model.searchText)
             }
         } else {
-            MediaTableView(items: visible)
+            switch model.viewMode {
+            case .grid: MediaGridView(items: visible)
+            case .list: MediaTableView(items: visible)
+            }
         }
     }
 
@@ -162,6 +165,15 @@ struct ContentView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             if page == .home {
+                Picker("View", selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })) {
+                    ForEach(HomeViewMode.allCases) { mode in
+                        Label(mode.label, systemImage: mode.symbol).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .help("Show media as a grid or a list")
+                .accessibilityIdentifier("view-mode")
+
                 Button {
                     model.addToQueue(visibleItems)
                 } label: {
