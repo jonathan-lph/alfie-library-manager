@@ -77,33 +77,45 @@ public final class BookmarkMediaLocator: MediaLocator {
     }
 }
 
-/// Now-playing state and transport. Owns the queue and drives the engine.
+/// Now-playing state and transport. Plays the queue (`QueueService`) and follows its edits.
+///
+/// Every queued item remembers where it was stopped (its resume marker); starting it again resumes there.
+/// An item that plays to its end is reset to the start. When the last item ends, playback stops and the
+/// queue is left as it is.
 @MainActor
 @Observable
 public final class PlaybackController {
-    public private(set) var queue = PlaybackQueue()
+    /// Play-order cursor over the queue's item IDs.
+    public private(set) var cursor = PlaybackQueue()
     public private(set) var currentItem: MediaItem?
     public private(set) var isPlaying = false
     public private(set) var currentTime: TimeInterval = 0
     public private(set) var duration: TimeInterval = 0
     public private(set) var volume: Float = 1
+    public private(set) var isMuted = false
     public private(set) var isShuffled = false
     public private(set) var repeatMode: RepeatMode = .off
     /// The most recent playback problem, for the UI to show and clear.
     public var errorMessage: String?
 
+    @ObservationIgnored public let queue: QueueService
     @ObservationIgnored private let engine: any PlayerEngine
     @ObservationIgnored private let locator: any MediaLocator
-    @ObservationIgnored private var itemsByID: [UUID: MediaItem] = [:]
     @ObservationIgnored private var openURL: URL?
 
     /// Pressing "previous" later than this into an item restarts it instead of going back.
     public static let restartThreshold: TimeInterval = 3
+    /// A resume marker this close to the end counts as finished, so the item starts over.
+    public static let resumeTailMargin: TimeInterval = 1
+    public static let volumeStep: Float = 0.1
 
-    public init(engine: any PlayerEngine, locator: any MediaLocator) {
+    public init(engine: any PlayerEngine, locator: any MediaLocator, queue: QueueService) {
         self.engine = engine
         self.locator = locator
+        self.queue = queue
         self.volume = engine.volume
+        cursor = PlaybackQueue(ids: queue.itemIDs)
+        cursor.deselect()
         engine.onProgress = { [weak self] time, duration in
             guard let self else { return }
             self.currentTime = time
@@ -117,35 +129,66 @@ public final class PlaybackController {
             self.errorMessage = message
             self.itemEnded(userInitiated: true)
         }
+        queue.onChange = { [weak self] ids in
+            self?.queueDidChange(ids: ids)
+        }
     }
 
+    /// Something is loaded (playing or paused).
     public var hasItem: Bool { currentItem != nil }
 
     // MARK: Starting
 
-    /// Queues `items` in order and starts at `startAt` (or the first item).
-    public func play(_ items: [MediaItem], startAt: MediaItem? = nil) {
-        guard !items.isEmpty else { return }
-        itemsByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        // With shuffle on and no explicit start, begin on a random item.
-        let start = startAt ?? (isShuffled ? items.randomElement() : nil)
-        queue = PlaybackQueue(ids: items.map(\.id), startAt: start?.id, repeatMode: repeatMode)
-        if isShuffled {
-            queue.setShuffled(true)
+    /// Resumes, or starts the queue at its current item (or the first; a random one when shuffled).
+    public func play() {
+        if hasItem {
+            if !isPlaying { resume() }
+            return
         }
-        startCurrent()
+        let ids = queue.itemIDs
+        guard !ids.isEmpty else { return }
+        cursor.sync(ids: ids)
+        let start = queue.currentItemID.flatMap { ids.contains($0) ? $0 : nil }
+            ?? (isShuffled ? cursor.order.first : ids.first)
+        guard let start, cursor.select(start) else { return }
+        startCurrent(autoplay: true)
+    }
+
+    /// Plays `item` now: jumps to it if queued, else inserts it after the current item (at the end when
+    /// nothing is loaded) and jumps to it. The rest of the queue is kept.
+    public func playNow(_ item: MediaItem) {
+        if !queue.contains(item) {
+            queue.insert(item, after: currentItem)
+        }
+        jump(to: item)
+    }
+
+    /// Starts a queued item (at its resume marker). Does nothing if it is not queued.
+    public func jump(to item: MediaItem) {
+        guard queue.contains(item) else { return }
+        rememberPosition()
+        cursor.sync(ids: queue.itemIDs)
+        guard cursor.select(item.id) else { return }
+        startCurrent(autoplay: true)
     }
 
     // MARK: Transport
 
     public func togglePlayPause() {
-        guard hasItem else { return }
-        if isPlaying {
-            engine.pause()
+        if !hasItem {
+            play()
+        } else if isPlaying {
+            pause()
         } else {
-            engine.play()
+            resume()
         }
-        isPlaying.toggle()
+    }
+
+    public func pause() {
+        guard hasItem, isPlaying else { return }
+        engine.pause()
+        isPlaying = false
+        rememberPosition()
     }
 
     public func next() {
@@ -154,12 +197,16 @@ public final class PlaybackController {
     }
 
     public func previous() {
-        guard hasItem else { return }
+        guard let item = currentItem else { return }
         if currentTime > Self.restartThreshold {
             seek(to: 0)
+            return
+        }
+        rememberPosition()
+        if cursor.goBack() == item.id {
+            seek(to: 0)
         } else {
-            queue.goBack()
-            startCurrent()
+            startCurrent(autoplay: isPlaying)
         }
     }
 
@@ -170,82 +217,129 @@ public final class PlaybackController {
         currentTime = target
     }
 
+    /// Relative seek (rewind with a negative interval). Clamped to the item; never changes item.
+    public func seek(by seconds: TimeInterval) {
+        guard hasItem else { return }
+        seek(to: currentTime + seconds)
+    }
+
+    /// Unloads the item, keeping its resume marker and the queue's current item.
     public func stop() {
-        engine.unload()
-        closeOpenURL()
-        queue = PlaybackQueue(repeatMode: repeatMode)
-        itemsByID = [:]
-        currentItem = nil
-        isPlaying = false
-        currentTime = 0
-        duration = 0
+        rememberPosition()
+        unload()
     }
 
     public func setVolume(_ value: Float) {
         volume = min(max(value, 0), 1)
+        isMuted = false
         engine.volume = volume
+    }
+
+    public func adjustVolume(by delta: Float) {
+        setVolume(volume + delta)
+    }
+
+    public func toggleMute() {
+        isMuted.toggle()
+        engine.volume = isMuted ? 0 : volume
     }
 
     public func toggleShuffle() {
         isShuffled.toggle()
-        queue.setShuffled(isShuffled)
+        cursor.setShuffled(isShuffled)
     }
 
     public func cycleRepeatMode() {
         let modes = RepeatMode.allCases
         repeatMode = modes[(modes.firstIndex(of: repeatMode)! + 1) % modes.count]
-        queue.repeatMode = repeatMode
+        cursor.repeatMode = repeatMode
     }
 
-    /// Call when items leave the catalogue so they stop playing and leave the queue.
-    public func remove(itemIDs: Set<UUID>) {
-        let wasCurrent = currentItem.map { itemIDs.contains($0.id) } ?? false
-        for id in itemIDs {
-            queue.remove(id)
-            itemsByID[id] = nil
-        }
-        guard wasCurrent else { return }
-        if queue.current != nil {
-            startCurrent()
+    /// Stores the current item's position as its resume marker (call before the app quits).
+    public func rememberPosition() {
+        guard let item = currentItem else { return }
+        queue.setResumePosition(currentTime, for: item.id)
+    }
+
+    // MARK: Following the queue
+
+    /// Re-syncs the play order after a queue edit. The current item keeps playing; if it was removed, the
+    /// following item takes over (keeping play/pause), or playback stops.
+    public func queueDidChange(ids: [UUID]) {
+        let loadedID = currentItem?.id
+        cursor.sync(ids: ids)
+        guard let loadedID, cursor.current != loadedID else { return }
+        if cursor.current != nil {
+            startCurrent(autoplay: isPlaying)
         } else {
-            stop()
+            unload()
         }
     }
 
     // MARK: Private
 
+    private func resume() {
+        engine.play()
+        isPlaying = true
+    }
+
     private func itemEnded(userInitiated: Bool) {
-        if queue.advance(userInitiated: userInitiated) != nil {
-            startCurrent()
+        if let item = currentItem {
+            queue.setResumePosition(userInitiated ? currentTime : 0, for: item.id)
+        }
+        if cursor.advance(userInitiated: userInitiated) != nil {
+            startCurrent(autoplay: true)
         } else {
-            stop()
+            finishQueue()
         }
     }
 
-    /// Plays the queue's current item, skipping over items whose files cannot be opened.
-    private func startCurrent() {
+    /// The end of the queue: nothing is current any more, the queue itself is untouched.
+    private func finishQueue() {
+        queue.currentItemID = nil
+        cursor.deselect()
+        unload()
+    }
+
+    /// Loads the cursor's current item at its resume marker, skipping items whose files cannot be opened.
+    private func startCurrent(autoplay: Bool) {
         var attempts = 0
-        while let id = queue.current, attempts < queue.count {
+        while let id = cursor.current, attempts < cursor.count {
             attempts += 1
-            if let item = itemsByID[id] {
+            if let item = queue.item(withID: id) {
                 do {
                     let url = try locator.open(item)
                     closeOpenURL()
                     openURL = url
                     currentItem = item
-                    currentTime = 0
                     duration = item.duration
+                    currentTime = 0
+                    queue.currentItemID = id
                     engine.load(url)
-                    engine.play()
-                    isPlaying = true
+                    let marker = queue.resumePosition(for: id)
+                    if marker > 0, duration <= 0 || marker < duration - Self.resumeTailMargin {
+                        engine.seek(to: marker)
+                        currentTime = marker
+                    }
+                    if autoplay { engine.play() }
+                    isPlaying = autoplay
                     return
                 } catch {
                     errorMessage = error.localizedDescription
                 }
             }
-            if queue.advance(userInitiated: true) == nil { break }
+            if cursor.advance(userInitiated: true) == nil { break }
         }
-        stop()
+        finishQueue()
+    }
+
+    private func unload() {
+        engine.unload()
+        closeOpenURL()
+        currentItem = nil
+        isPlaying = false
+        currentTime = 0
+        duration = 0
     }
 
     private func closeOpenURL() {

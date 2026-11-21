@@ -77,6 +77,47 @@ import Testing
         atEnd.remove(ids[3])
         #expect(atEnd.current == nil)
     }
+
+    @Test func syncKeepsTheCurrentItemAcrossEdits() {
+        var queue = PlaybackQueue(ids: ids, startAt: ids[1])
+        let extra = UUID()
+        queue.sync(ids: [ids[3], ids[1], extra])
+        #expect(queue.current == ids[1])
+        #expect(queue.order == [ids[3], ids[1], extra])
+    }
+
+    @Test func syncMovesToTheFollowingItemWhenTheCurrentOneGoes() {
+        var queue = PlaybackQueue(ids: ids, startAt: ids[1])
+        queue.sync(ids: [ids[0], ids[3]])
+        #expect(queue.current == ids[3])
+
+        var last = PlaybackQueue(ids: ids, startAt: ids[3])
+        last.sync(ids: [ids[0]])
+        #expect(last.current == nil)
+    }
+
+    @Test func syncKeepsShuffleAndRepeat() {
+        var queue = PlaybackQueue(ids: ids, startAt: ids[0], repeatMode: .all)
+        var generator = SeededGenerator(seed: 3)
+        queue.setShuffled(true, using: &generator)
+        let playOrder = queue.order
+        let extra = UUID()
+
+        queue.sync(ids: ids + [extra], using: &generator)
+
+        #expect(queue.isShuffled)
+        #expect(queue.repeatMode == .all)
+        #expect(queue.order == playOrder + [extra])
+        #expect(queue.original == ids + [extra])
+        #expect(queue.current == ids[0])
+    }
+
+    @Test func syncWithNothingCurrentSelectsNothing() {
+        var queue = PlaybackQueue(ids: ids)
+        queue.deselect()
+        queue.sync(ids: ids.reversed())
+        #expect(queue.current == nil)
+    }
 }
 
 @MainActor
@@ -84,34 +125,91 @@ import Testing
     let catalogue: TestCatalogue
     let engine = FakeEngine()
     let locator = FakeLocator()
+    let queue: QueueService
     let controller: PlaybackController
     let items: [MediaItem]
 
     init() throws {
         let catalogue = try TestCatalogue()
         self.catalogue = catalogue
-        controller = PlaybackController(engine: engine, locator: locator)
+        queue = QueueService(store: catalogue.store)
+        controller = PlaybackController(engine: engine, locator: locator, queue: queue)
         items = ["Alpha", "Bravo", "Charlie"].map { catalogue.addItem($0, duration: 100) }
     }
 
-    @Test func playingAListStartsAtTheChosenItem() {
-        controller.play(items, startAt: items[1])
+    /// Queues the three items and starts at `start`.
+    func playQueue(startingAt start: Int = 0) {
+        queue.enqueue(items: items)
+        controller.jump(to: items[start])
+    }
+
+    var queuedTitles: [String] { queue.items.map(\.title) }
+
+    // MARK: Starting
+
+    @Test func jumpingStartsTheChosenQueuedItem() {
+        playQueue(startingAt: 1)
 
         #expect(controller.currentItem?.title == "Bravo")
         #expect(controller.isPlaying)
         #expect(controller.duration == 100)
         #expect(engine.isPlaying)
         #expect(engine.loaded.map(\.lastPathComponent) == ["Bravo.mp3"])
+        #expect(queue.currentItemID == items[1].id)
     }
 
-    @Test func playingNothingDoesNothing() {
-        controller.play([])
+    @Test func playWithAnEmptyQueueDoesNothing() {
+        controller.play()
+        controller.togglePlayPause()
         #expect(controller.currentItem == nil)
         #expect(engine.loaded.isEmpty)
     }
 
-    @Test func itemsPlayInOrderAndPlaybackStopsAfterTheLast() {
-        controller.play(items)
+    @Test func playStartsAtTheQueuesCurrentItemOrTheFirst() {
+        queue.enqueue(items: items)
+        controller.play()
+        #expect(controller.currentItem?.title == "Alpha")
+
+        controller.stop()
+        queue.currentItemID = items[2].id
+        controller.play()
+        #expect(controller.currentItem?.title == "Charlie")
+    }
+
+    @Test func playNowJumpsToAQueuedItemWithoutChangingTheQueue() {
+        playQueue()
+        controller.playNow(items[2])
+
+        #expect(controller.currentItem?.title == "Charlie")
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
+    }
+
+    @Test func playNowInsertsAnUnqueuedItemAfterTheCurrentOne() {
+        let delta = catalogue.addItem("Delta", duration: 100)
+        playQueue()
+
+        controller.playNow(delta)
+
+        #expect(controller.currentItem?.title == "Delta")
+        #expect(queuedTitles == ["Alpha", "Delta", "Bravo", "Charlie"])
+        controller.next()
+        #expect(controller.currentItem?.title == "Bravo")
+    }
+
+    @Test func playNowWithNothingLoadedAppendsTheItem() {
+        let delta = catalogue.addItem("Delta", duration: 100)
+        queue.enqueue(items: items)
+
+        controller.playNow(delta)
+
+        #expect(controller.currentItem?.title == "Delta")
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie", "Delta"])
+    }
+
+    // MARK: Moving through the queue
+
+    @Test func itemsPlayInOrderAndTheEndStopsWithTheQueueIntact() {
+        playQueue()
         engine.finishItem()
         #expect(controller.currentItem?.title == "Bravo")
         engine.finishItem()
@@ -121,10 +219,19 @@ import Testing
         #expect(controller.currentItem == nil)
         #expect(!controller.isPlaying)
         #expect(engine.unloadCount == 1)
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
+        #expect(queue.currentItemID == nil)
+    }
+
+    @Test func afterTheEndPlayStartsOverFromTheTop() {
+        playQueue(startingAt: 2)
+        engine.finishItem()
+        controller.play()
+        #expect(controller.currentItem?.title == "Alpha")
     }
 
     @Test func pauseAndResume() {
-        controller.play(items)
+        playQueue()
         controller.togglePlayPause()
         #expect(!controller.isPlaying)
         #expect(!engine.isPlaying)
@@ -134,7 +241,7 @@ import Testing
     }
 
     @Test func nextAndPreviousMoveThroughTheQueue() {
-        controller.play(items)
+        playQueue()
         controller.next()
         #expect(controller.currentItem?.title == "Bravo")
         controller.previous()
@@ -142,7 +249,7 @@ import Testing
     }
 
     @Test func previousRestartsTheItemOnceItHasBeenPlayingAWhile() {
-        controller.play(items, startAt: items[1])
+        playQueue(startingAt: 1)
         engine.progress(to: 10, of: 100)
 
         controller.previous()
@@ -152,23 +259,136 @@ import Testing
         #expect(controller.currentTime == 0)
     }
 
+    @Test func previousOnTheFirstItemRestartsIt() {
+        playQueue()
+        engine.progress(to: 2, of: 100)
+        controller.previous()
+        #expect(controller.currentItem?.title == "Alpha")
+        #expect(engine.seeks == [0])
+    }
+
+    // MARK: Resume markers
+
+    @Test func anItemLeftMidwayResumesWhereItWasStopped() {
+        playQueue()
+        engine.progress(to: 40, of: 100)
+        controller.next()
+        #expect(queue.resumePosition(for: items[0].id) == 40)
+
+        controller.jump(to: items[0])
+
+        #expect(engine.seeks == [40])
+        #expect(controller.currentTime == 40)
+    }
+
+    @Test func anItemThatPlayedToTheEndStartsOver() {
+        playQueue()
+        engine.progress(to: 100, of: 100)
+        engine.finishItem()
+        #expect(queue.resumePosition(for: items[0].id) == 0)
+
+        controller.jump(to: items[0])
+        #expect(engine.seeks.isEmpty)
+    }
+
+    @Test func pausingStoresTheMarkerAndPlayAfterRelaunchResumesThere() throws {
+        playQueue(startingAt: 1)
+        engine.progress(to: 25, of: 100)
+        controller.pause()
+
+        // A new controller and service over the same store stand in for a relaunch.
+        let engine2 = FakeEngine()
+        let relaunched = PlaybackController(
+            engine: engine2, locator: FakeLocator(), queue: QueueService(store: catalogue.store)
+        )
+        relaunched.play()
+
+        #expect(relaunched.currentItem?.title == "Bravo")
+        #expect(engine2.seeks == [25])
+    }
+
+    // MARK: Following queue edits
+
+    @Test func removingThePlayingItemPlaysTheNextOne() {
+        playQueue()
+        queue.remove(items: [items[0]])
+        #expect(controller.currentItem?.title == "Bravo")
+        #expect(controller.isPlaying)
+
+        queue.remove(items: [items[1], items[2]])
+        #expect(controller.currentItem == nil)
+        #expect(!controller.isPlaying)
+    }
+
+    @Test func removingThePausedItemLoadsTheNextOnePaused() {
+        playQueue()
+        controller.pause()
+        queue.remove(items: [items[0]])
+        #expect(controller.currentItem?.title == "Bravo")
+        #expect(!controller.isPlaying)
+    }
+
+    @Test func reorderingKeepsTheCurrentItemAndChangesWhatComesNext() {
+        playQueue()
+        queue.move(fromOffsets: [2], toOffset: 1)
+        #expect(controller.currentItem?.title == "Alpha")
+        controller.next()
+        #expect(controller.currentItem?.title == "Charlie")
+    }
+
+    @Test func clearingStopsPlayback() {
+        playQueue()
+        queue.clear()
+        #expect(controller.currentItem == nil)
+        #expect(queue.isEmpty)
+    }
+
+    @Test func itemsAddedWhilePlayingAreReachable() {
+        let delta = catalogue.addItem("Delta", duration: 100)
+        playQueue(startingAt: 2)
+        queue.enqueue(items: [delta])
+        engine.finishItem()
+        #expect(controller.currentItem?.title == "Delta")
+    }
+
+    // MARK: Seeking
+
     @Test func seekIsClampedToTheItem() {
-        controller.play(items)
+        playQueue()
         controller.seek(to: 500)
         controller.seek(to: -5)
         #expect(engine.seeks == [100, 0])
     }
 
+    @Test func seekByIsRelativeAndClampedAtBothEnds() {
+        playQueue()
+        engine.progress(to: 30, of: 100)
+        controller.seek(by: 10)
+        #expect(controller.currentTime == 40)
+        controller.seek(by: -100)
+        #expect(controller.currentTime == 0)
+        controller.seek(by: 500)
+        #expect(controller.currentTime == 100)
+        #expect(controller.currentItem?.title == "Alpha")
+    }
+
+    @Test func seekByWithNothingLoadedDoesNothing() {
+        controller.seek(by: 10)
+        #expect(engine.seeks.isEmpty)
+    }
+
     @Test func progressUpdatesTimeAndDuration() {
-        controller.play(items)
+        playQueue()
         engine.progress(to: 12.5, of: 98)
         #expect(controller.currentTime == 12.5)
         #expect(controller.duration == 98)
     }
 
+    // MARK: Errors, repeat, shuffle
+
     @Test func missingFilesAreSkippedAndReported() {
         locator.missingTitles = ["Alpha", "Bravo"]
-        controller.play(items)
+        playQueue()
 
         #expect(controller.currentItem?.title == "Charlie")
         #expect(controller.errorMessage?.contains("Bravo") == true)
@@ -179,7 +399,7 @@ import Testing
         controller.cycleRepeatMode()
         #expect(controller.repeatMode == .all)
 
-        controller.play(items)
+        playQueue()
 
         #expect(controller.currentItem == nil)
         #expect(!controller.isPlaying)
@@ -188,7 +408,7 @@ import Testing
 
     @Test func repeatAllLoopsBackToTheFirstItem() {
         controller.cycleRepeatMode()
-        controller.play(items, startAt: items[2])
+        playQueue(startingAt: 2)
         engine.finishItem()
         #expect(controller.currentItem?.title == "Alpha")
     }
@@ -197,51 +417,56 @@ import Testing
         controller.cycleRepeatMode()
         controller.cycleRepeatMode()
         #expect(controller.repeatMode == .one)
-        controller.play(items)
+        playQueue()
         engine.finishItem()
         #expect(controller.currentItem?.title == "Alpha")
         #expect(engine.loaded.count == 2)
     }
 
-    @Test func shufflePlaysEveryItemExactlyOnce() {
+    @Test func shufflePlaysEveryItemExactlyOnceAndKeepsTheQueueOrder() {
         controller.toggleShuffle()
-        controller.play(items)
+        queue.enqueue(items: items)
+        controller.play()
         var played: [String] = []
         while let title = controller.currentItem?.title {
             played.append(title)
             engine.finishItem()
         }
         #expect(played.sorted() == ["Alpha", "Bravo", "Charlie"])
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
     }
 
     @Test func engineFailureSkipsToTheNextItem() {
-        controller.play(items)
+        playQueue()
         engine.onFailed?("Unsupported format")
         #expect(controller.currentItem?.title == "Bravo")
         #expect(controller.errorMessage == "Unsupported format")
     }
 
-    @Test func removingThePlayingItemMovesOn() {
-        controller.play(items)
-        controller.remove(itemIDs: [items[0].id])
-        #expect(controller.currentItem?.title == "Bravo")
-
-        controller.remove(itemIDs: [items[1].id, items[2].id])
-        #expect(controller.currentItem == nil)
-    }
-
     @Test func filesAreReleasedWhenPlaybackMovesOn() {
-        controller.play(items)
+        playQueue()
         controller.next()
         #expect(locator.closed.map(\.lastPathComponent) == ["Alpha.mp3"])
         controller.stop()
         #expect(locator.closed.map(\.lastPathComponent) == ["Alpha.mp3", "Bravo.mp3"])
     }
 
+    // MARK: Volume
+
     @Test func volumeIsClampedAndForwarded() {
         controller.setVolume(1.7)
         #expect(controller.volume == 1)
         controller.setVolume(0.3)
         #expect(engine.volume == 0.3)
+    }
+
+    @Test func volumeStepsAndMute() {
+        controller.setVolume(0.5)
+        controller.adjustVolume(by: PlaybackController.volumeStep)
+        #expect(abs(controller.volume - 0.6) < 0.0001)
+        controller.toggleMute()
+        #expect(engine.volume == 0)
+        controller.toggleMute()
+        #expect(abs(engine.volume - 0.6) < 0.0001)
     }
 }

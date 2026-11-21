@@ -89,6 +89,49 @@ public struct PlaybackQueue: Equatable, Sendable {
         setShuffled(shuffled, using: &generator)
     }
 
+    /// Makes `id` current. Returns false if it is not in the queue.
+    @discardableResult
+    public mutating func select(_ id: UUID) -> Bool {
+        guard let position = order.firstIndex(of: id) else { return false }
+        index = position
+        return true
+    }
+
+    /// Forgets the current item without changing the order.
+    public mutating func deselect() {
+        index = nil
+    }
+
+    /// Follows an edited queue (`ids` in queued order), keeping shuffle and repeat. The current item stays
+    /// current; if it was removed, the item that followed it becomes current, or none if nothing did.
+    /// While shuffled, kept items keep their play order and new items are shuffled in after them.
+    public mutating func sync(ids: [UUID], using generator: inout some RandomNumberGenerator) {
+        let oldOrder = order
+        let oldIndex = index
+        let playing = current
+        let kept = Set(ids)
+        original = ids
+        if isShuffled {
+            let known = Set(oldOrder)
+            order = oldOrder.filter(kept.contains) + ids.filter { !known.contains($0) }.shuffled(using: &generator)
+        } else {
+            order = ids
+        }
+        if let playing, let position = order.firstIndex(of: playing) {
+            index = position
+        } else if let oldIndex, oldIndex + 1 < oldOrder.count,
+                  let following = oldOrder[(oldIndex + 1)...].first(where: kept.contains) {
+            index = order.firstIndex(of: following)
+        } else {
+            index = nil
+        }
+    }
+
+    public mutating func sync(ids: [UUID]) {
+        var generator = SystemRandomNumberGenerator()
+        sync(ids: ids, using: &generator)
+    }
+
     /// Removes every occurrence of `id`. If it was current, the following item becomes current.
     public mutating func remove(_ id: UUID) {
         original.removeAll { $0 == id }
