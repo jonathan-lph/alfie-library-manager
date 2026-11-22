@@ -183,7 +183,7 @@ final class ShortcutRouter {
     private func handle(_ chord: KeyChord, isTextEditing: Bool, isMainWindow: Bool) -> Bool {
         if model.keyboard.recordingAction != nil { return false }
         if model.isWatchingVideo, isMainWindow, chord == KeyChord(.escape) {
-            model.stopWatching()
+            model.leaveVideo()
             return true
         }
         if chord == KeyChord(.tab) || chord == KeyChord(.tab, .shift) {

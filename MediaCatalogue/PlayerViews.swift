@@ -130,7 +130,7 @@ struct PlayerBar: View {
                     }
 
                     Button {
-                        model.stopWatching()
+                        model.leaveVideo()
                         model.show(.queue)
                     } label: {
                         Label("\(model.queue.count)", systemImage: "list.bullet.below.rectangle")

@@ -80,8 +80,6 @@ final class AppModel {
     var showTagPanel = false
     /// A video is playing in the full-window video screen (macOS full screen outside UI tests).
     private(set) var isWatchingVideo = false
-    /// The video the user left the video screen on, so it is not reopened until another item plays.
-    @ObservationIgnored private var dismissedVideoID: UUID?
     /// Whether the app put the window into full screen, so it only takes it out again in that case.
     @ObservationIgnored private var enteredFullScreen = false
     var viewMode: HomeViewMode {
@@ -210,15 +208,19 @@ final class AppModel {
         return store.items().map(\.id).filter(selection.contains)
     }
 
+    /// A Play button on an item: plays it, shows the Queue page, and puts a video in full screen.
     func playNow(_ item: MediaItem) {
         playback.playNow(item)
         playerHasFocus = playback.hasItem
+        show(.queue)
+        if item.kind == .video { watchVideo() }
     }
 
     /// Jumps to a queued item (Queue page double-click) and gives the player focus.
     func jump(to item: MediaItem) {
         playback.jump(to: item)
         playerHasFocus = playback.hasItem
+        if item.kind == .video { watchVideo() }
     }
 
     /// The play button: starts or toggles playback and gives the player focus.
@@ -229,38 +231,41 @@ final class AppModel {
 
     // MARK: Video screen
 
-    /// Called when the current item or play state changes. A video that starts playing opens the video
-    /// screen on the Queue page; anything else playing closes it.
+    /// Called when the current item changes. Full screen is entered only by the user (a Play button or the
+    /// bar's full-screen button); it ends by itself when playback moves to audio or stops.
     func playbackDidChange() {
-        guard let item = playback.currentItem, item.kind == .video else {
-            stopWatching()
-            return
-        }
-        if !isWatchingVideo, playback.isPlaying, item.id != dismissedVideoID {
-            watchVideo()
-        }
+        if playback.currentItem?.kind != .video { stopWatching() }
     }
 
     /// The player bar's full-screen button.
     func toggleWatching() {
-        if isWatchingVideo { stopWatching() } else if playback.currentItem?.kind == .video { watchVideo() }
+        if isWatchingVideo { leaveVideo() } else if playback.currentItem?.kind == .video { watchVideo() }
     }
 
     func watchVideo() {
         if sidebarSelection != [.queue] { show(.queue) }
         isWatchingVideo = true
-        dismissedVideoID = nil
         playerHasFocus = true
-        // UI tests keep the window as it is: full-screen transitions move it to another Space.
-        guard !isUITesting, let window = mainWindow, !window.styleMask.contains(.fullScreen) else { return }
+        mainWindow?.toolbar?.isVisible = false
+        // UI tests keep the window as it is (full-screen transitions move it to another Space), unless a test
+        // asks for real full screen with UITEST_REAL_FULL_SCREEN.
+        guard !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil,
+              let window = mainWindow, !window.styleMask.contains(.fullScreen) else { return }
         enteredFullScreen = true
         window.toggleFullScreen(nil)
+    }
+
+    /// The user leaves the video (Esc, the bar's buttons, or leaving full screen): it pauses.
+    func leaveVideo() {
+        guard isWatchingVideo else { return }
+        playback.pause()
+        stopWatching()
     }
 
     func stopWatching() {
         guard isWatchingVideo else { return }
         isWatchingVideo = false
-        dismissedVideoID = playback.currentItem?.id
+        mainWindow?.toolbar?.isVisible = true
         if enteredFullScreen {
             enteredFullScreen = false
             if let window = mainWindow, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
@@ -270,7 +275,7 @@ final class AppModel {
     private func windowDidExitFullScreen() {
         guard enteredFullScreen else { return }
         enteredFullScreen = false
-        stopWatching()
+        leaveVideo()
     }
 
     private var mainWindow: NSWindow? {
