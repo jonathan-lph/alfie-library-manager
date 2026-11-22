@@ -157,8 +157,37 @@ final class MediaCatalogueUITests: XCTestCase {
         XCTAssertTrue(condition(), description, file: file, line: line)
     }
 
+    /// Hovers a card and clicks its Play button.
+    func play(_ title: String) {
+        hoverButton("play", title).click()
+    }
+
+    /// A card's hover button (`play` or `enqueue`), after moving the pointer over the card.
+    func hoverButton(_ kind: String, _ title: String) -> XCUIElement {
+        let card = element("card-\(title)")
+        waitFor(card)
+        card.hover()
+        let button = element("\(kind)-\(title)")
+        waitFor(button)
+        return button
+    }
+
+    /// Moves the pointer off the panel and back onto a row.
+    func hoverRow(_ identifier: String) {
+        element("panel-title").hover()
+        let row = element(identifier)
+        waitFor(row)
+        row.hover()
+    }
+
+    /// Clicks a row's hover button by position. XCUITest jumps the pointer rather than moving it, so the row
+    /// may not see the hover and the button can still be drawn clear, which XCUITest treats as not hittable.
+    func clickHoverButton(_ button: XCUIElement) {
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+    }
+
     func startPlaying(_ title: String) {
-        element("thumb-\(title)").click()
+        play(title)
         waitFor(nowPlaying: title)
         waitFor(label: "Pause", of: playPause())
     }
@@ -183,11 +212,11 @@ final class MediaCatalogueUITests: XCTestCase {
         waitFor(element("item-count"))
     }
 
-    /// The sidebar merges a section header into one element; its ＋ sits at the trailing end.
+    /// The sidebar merges a section header into one element; its ＋ sits just before the trailing chevron.
     func clickCategoryAdd(_ category: String) {
         let header = element("category-add-\(category)")
         waitFor(header)
-        header.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -6, dy: 0)).click()
+        header.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -28, dy: 0)).click()
     }
 
     func addTagToQueue(_ name: String) {
@@ -350,13 +379,13 @@ final class MediaCatalogueUITests: XCTestCase {
         XCTAssertEqual(order.filter { $0 != "Delta" }, ["Alpha", "Bravo", "Charlie"])
     }
 
-    /// 9. Click Charlie's thumbnail while Alpha plays: Charlie plays, the queue still has four.
+    /// 9. Play Charlie while Alpha plays: Charlie plays, the queue still has four.
     func test09_playNowJumpsWithinTheQueue() {
         launch()
         buildFourItemQueue()
-        element("thumb-Alpha").click()
+        play("Alpha")
         waitFor(nowPlaying: "Alpha")
-        element("thumb-Charlie").click()
+        play("Charlie")
         waitFor(nowPlaying: "Charlie")
         waitFor(queueCount: 4)
     }
@@ -365,7 +394,7 @@ final class MediaCatalogueUITests: XCTestCase {
     func test10_removingThePlayingItemPlaysTheNext() {
         launch()
         buildFourItemQueue()
-        element("thumb-Charlie").click()
+        play("Charlie")
         waitFor(nowPlaying: "Charlie")
         showQueuePage()
         let row = element("queue-row-Charlie")
@@ -373,6 +402,9 @@ final class MediaCatalogueUITests: XCTestCase {
         row.rightClick()
         app.menuItems["Remove from Queue"].firstMatch.click()
         waitFor(nowPlaying: "Delta")
+        // Delta is a video, so it fills the window; Esc returns to the queue.
+        waitFor(element("video-screen"))
+        press(.escape)
         waitFor(queueCount: 3)
     }
 
@@ -398,16 +430,37 @@ final class MediaCatalogueUITests: XCTestCase {
         XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
     }
 
-    /// 13. Delta shows a thumbnail and the video surface appears when it plays.
-    func test13_videoHasAThumbnailAndASurface() {
+    /// 13. Delta shows a thumbnail and no video on Home. Playing it switches to the Queue page and fills the
+    /// window with the video; Esc returns to the queue list while it keeps playing; the bar's button reopens it.
+    func test13_videoPlaysFullScreen() {
         launch(tagged: false)
         let thumb = element("thumb-Delta")
         waitFor(thumb)
         waitFor(label: "artwork", of: thumb)
         XCTAssertFalse(element("video-surface").exists)
-        thumb.click()
+        play("Delta")
         waitFor(nowPlaying: "Delta")
+        waitFor(element("video-screen"))
         waitFor(element("video-surface"))
+        XCTAssertFalse(element("sidebar").exists)
+        press(.escape)
+        waitFor(element("queue-list"))
+        XCTAssertFalse(element("video-surface").exists)
+        waitFor(label: "Pause", of: playPause())
+        element("player-watch").click()
+        waitFor(element("video-surface"))
+    }
+
+    /// 13b. Clicking a thumbnail selects the card and opens the tag panel without playing it.
+    func test13b_thumbnailSelectsAndHoverButtonsAct() {
+        launch()
+        // Off-centre: the middle of the thumbnail is the hover Play button.
+        element("thumb-Alpha").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)).click()
+        waitFor(element("tag-panel"))
+        XCTAssertTrue(element("card-Alpha").isSelected)
+        waitFor(nowPlaying: "Not Playing")
+        hoverButton("enqueue", "Charlie").click()
+        waitFor(queueCount: 1)
     }
 
     /// 14. Transport: Next advances, Pause toggles, the last item ends with the queue intact.
@@ -415,7 +468,7 @@ final class MediaCatalogueUITests: XCTestCase {
         launch()
         addTagToQueue("Chill")
         waitFor(queueCount: 2)
-        element("thumb-Alpha").click()
+        play("Alpha")
         waitFor(nowPlaying: "Alpha")
         element("player-next").click()
         waitFor(nowPlaying: "Bravo")
@@ -531,5 +584,51 @@ final class MediaCatalogueUITests: XCTestCase {
         nowPlaying.click()
         press(.space)
         waitFor(label: "Play", of: playPause())
+    }
+
+    /// 20. Tags page: open Mood, add "Calm" with the field (it appears in the sidebar), then trash it.
+    /// Closing the panel leaves the cards.
+    func test20_tagsPageAddsAndDeletesTags() {
+        launch()
+        element("sidebar-tags").click()
+        let card = element("tags-category-Mood")
+        waitFor(card)
+        card.click()
+        let field = element("panel-new-tag")
+        waitFor(field)
+        field.click()
+        field.typeText("Calm\r")
+        waitFor(sidebarTag("Calm"))
+        waitFor(element("panel-tag-Calm"))
+        hoverRow("panel-tag-Calm")
+        waitFor(element("panel-delete-Calm"))
+        clickHoverButton(element("panel-delete-Calm"))
+        waitUntil("Calm is deleted") { !sidebarTag("Calm").exists }
+        element("panel-close").click()
+        waitUntil("the panel closes") { !element("category-panel").exists }
+        XCTAssertTrue(card.exists)
+    }
+
+    /// 21. Playlists page: a saved playlist opens its items in the side panel; trash removes one.
+    func test21_playlistPanelShowsAndRemovesItems() {
+        launch()
+        addTagToQueue("Chill")
+        waitFor(queueCount: 2)
+        showQueuePage()
+        element("queue-save").click()
+        enterName("Evening")
+        element("sidebar-playlists").click()
+        let card = element("playlist-Evening")
+        waitFor(card)
+        card.click()
+        waitFor(element("playlist-detail"))
+        waitFor(element("panel-item-Alpha"))
+        waitFor(element("panel-item-Bravo"))
+        hoverRow("panel-item-Alpha")
+        waitFor(element("panel-remove-Alpha"))
+        clickHoverButton(element("panel-remove-Alpha"))
+        waitUntil("Alpha is removed") { !element("panel-item-Alpha").exists }
+        XCTAssertTrue(element("panel-item-Bravo").exists)
+        XCTAssertFalse(element("tag-panel").exists)
     }
 }
