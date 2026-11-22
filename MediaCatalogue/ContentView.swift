@@ -13,18 +13,20 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
 
-        Group {
+        // The normal layout stays in place under the video, so leaving full screen finds the toolbar, sidebar
+        // and page exactly as they were.
+        ZStack {
+            VStack(spacing: 0) {
+                splitView
+                if !model.isWatchingVideo { PlayerBar() }
+            }
+            .accessibilityHidden(model.isWatchingVideo)
             if model.isWatchingVideo {
                 VideoScreen()
-            } else {
-                VStack(spacing: 0) {
-                    splitView
-                    PlayerBar()
-                }
+                    .ignoresSafeArea()
             }
         }
         .onChange(of: model.playback.currentItem?.id) { _, _ in model.playbackDidChange() }
-        .onChange(of: model.playback.isPlaying) { _, _ in model.playbackDidChange() }
         .fileImporter(
             isPresented: $model.isImporting,
             allowedContentTypes: [.audio, .movie, .video, .folder],
@@ -114,7 +116,9 @@ struct ContentView: View {
     /// The page, then the side panel when the page has one open. The panel is part of the detail column,
     /// so opening it narrows the page and leaves the sidebar where it is.
     private var detail: some View {
-        HStack(spacing: 0) {
+        // The panel slides in over the page's right edge with its divider. The page itself resizes in one step,
+        // unanimated, so its cards reflow once instead of zooming through every intermediate width.
+        ZStack(alignment: .trailing) {
             VStack(spacing: 0) {
                 Group {
                     switch page {
@@ -129,16 +133,25 @@ struct ContentView: View {
                 StatusBar(count: statusCount, message: model.statusMessage)
             }
             .frame(minWidth: 360)
+            .padding(.trailing, hasSidePanel ? Self.panelWidth : 0)
+            .animation(nil, value: hasSidePanel)
             if hasSidePanel {
-                Divider()
                 sidePanel
-                    .frame(width: 300)
+                    .frame(width: Self.panelWidth)
                     .frame(maxHeight: .infinity)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .overlay(alignment: .leading) {
+                        Rectangle().fill(.separator).frame(width: 1)
+                    }
+                    .transition(.move(edge: .trailing))
             }
         }
-        .animation(.easeOut(duration: 0.18), value: hasSidePanel)
+        .clipped()
+        .animation(.easeOut(duration: 0.22), value: hasSidePanel)
     }
+
+    private static let panelWidth: CGFloat = 300
+
 
     /// Media count for Home and Queue; the card pages have their counts on the cards.
     private var statusCount: Int? {
