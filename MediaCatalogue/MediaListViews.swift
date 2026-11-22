@@ -2,7 +2,8 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// Home in list mode: a sortable table. Click selects (opening the tag panel), double-click plays now.
+/// Home in list mode: a sortable table. Click selects (opening the tag panel); each row's buttons play it
+/// or add it to the queue.
 struct MediaTableView: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
@@ -14,6 +15,10 @@ struct MediaTableView: View {
         let sorted = items.sorted(using: sortOrder)
 
         Table(of: MediaItem.self, selection: $model.selection, sortOrder: $sortOrder) {
+            TableColumn("") { item in
+                RowActions(item: item)
+            }
+            .width(52)
             TableColumn("Title", value: \.title, comparator: .localizedStandard) { item in
                 MediaTitleLabel(item: item)
                     .accessibilityIdentifier("row-\(item.title)")
@@ -43,10 +48,6 @@ struct MediaTableView: View {
             if !chosen.isEmpty {
                 MediaMenu(items: chosen)
             }
-        } primaryAction: { ids in
-            if let first = sorted.first(where: { ids.contains($0.id) }) {
-                model.playNow(first)
-            }
         }
         .onDeleteCommand {
             model.delete(sorted.filter { model.selection.contains($0.id) })
@@ -55,6 +56,33 @@ struct MediaTableView: View {
             if !selection.isEmpty { model.showTagPanel = true }
         }
         .accessibilityIdentifier("media-table")
+    }
+}
+
+/// Play and Add to Queue for one table row.
+private struct RowActions: View {
+    @Environment(AppModel.self) private var model
+    let item: MediaItem
+
+    var body: some View {
+        let isQueued = model.queue.contains(itemID: item.id)
+        HStack(spacing: 6) {
+            Button { model.playNow(item) } label: {
+                Image(systemName: "play.fill")
+            }
+            .help("Play")
+            .accessibilityLabel("Play \(item.title)")
+            .accessibilityIdentifier("play-\(item.title)")
+            Button { model.addToQueue([item]) } label: {
+                Image(systemName: isQueued ? "checkmark" : "plus")
+            }
+            .disabled(isQueued)
+            .help(isQueued ? "In Queue" : "Add to Queue")
+            .accessibilityLabel(isQueued ? "\(item.title) is in the queue" : "Add \(item.title) to Queue")
+            .accessibilityIdentifier("enqueue-\(item.title)")
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
     }
 }
 

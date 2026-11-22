@@ -2,7 +2,8 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// Home in grid mode. Thumbnail click plays now; caption click selects (opening the tag panel);
+/// Home in grid mode. A click on a card selects it (opening the tag panel); its hover buttons play it or add
+/// it to the queue;
 /// ⌘/⇧-click anywhere on a card extends the selection; arrows move it; Esc clears it.
 struct MediaGridView: View {
     @Environment(AppModel.self) private var model
@@ -27,8 +28,7 @@ struct MediaGridView: View {
                         MediaCard(
                             item: item,
                             isSelected: model.selection.contains(item.id),
-                            onThumbnail: { model.playNow(item) },
-                            onCaption: { select(item, .replace) }
+                            onSelect: { select(item, .replace) }
                         )
                         .id(item.id)
                         .background(GeometryReader { geometry in
@@ -146,13 +146,12 @@ struct MediaGridView: View {
     }
 }
 
-/// One card: thumbnail (play now) above a caption (select).
+/// One card: thumbnail above a caption; a click anywhere selects. Hovering shows Play and Add to Queue.
 private struct MediaCard: View {
     @Environment(AppModel.self) private var model
     let item: MediaItem
     let isSelected: Bool
-    let onThumbnail: () -> Void
-    let onCaption: () -> Void
+    let onSelect: () -> Void
 
     @State private var isHovering = false
 
@@ -164,10 +163,10 @@ private struct MediaCard: View {
             thumbnail(isPlaying: isPlaying, isQueued: isQueued)
             Caption(item: item)
                 .contentShape(Rectangle())
-                .onTapGesture(perform: onCaption)
+                .onTapGesture(perform: onSelect)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction { onCaption() }
+                .accessibilityAction { onSelect() }
                 .accessibilityIdentifier("caption-\(item.title)")
         }
         .padding(6)
@@ -179,6 +178,7 @@ private struct MediaCard: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
         )
+        .onHover { isHovering = $0 }
         .draggable(CatalogueDrag.media(model.dragIDs(for: item))) {
             Thumbnail(item: item).frame(width: 120)
         }
@@ -201,16 +201,52 @@ private struct MediaCard: View {
                 }
                 .padding(5)
             }
-            .overlay { playGlyph }
             .contentShape(Rectangle())
-            .onHover { isHovering = $0 }
-            .onTapGesture(perform: onThumbnail)
+            .onTapGesture(perform: onSelect)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Play \(item.title)")
+            .accessibilityLabel(item.title)
             .accessibilityValue(item.thumbnail == nil ? "placeholder" : "artwork")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onThumbnail() }
+            .accessibilityAction { onSelect() }
+            .accessibilityAction(named: "Play") { model.playNow(item) }
+            .accessibilityAction(named: "Add to Queue") { model.addToQueue([item]) }
             .accessibilityIdentifier("thumb-\(item.title)")
+            .overlay { hoverButtons(isQueued: isQueued) }
+    }
+
+    /// Play in the middle, Add to Queue in the top-right corner. Shown while the pointer is over the card.
+    @ViewBuilder
+    private func hoverButtons(isQueued: Bool) -> some View {
+        if isHovering {
+            ZStack(alignment: .topTrailing) {
+                Button { model.playNow(item) } label: {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 34))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, .black.opacity(0.45))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .help("Play")
+                .accessibilityLabel("Play \(item.title)")
+                .accessibilityIdentifier("play-\(item.title)")
+
+                Button { model.addToQueue([item]) } label: {
+                    Image(systemName: isQueued ? "checkmark" : "plus")
+                        .font(.caption.weight(.bold))
+                        .frame(width: 22, height: 22)
+                        .background(.regularMaterial, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isQueued)
+                .padding(5)
+                .help(isQueued ? "In Queue" : "Add to Queue")
+                .accessibilityLabel(isQueued ? "\(item.title) is in the queue" : "Add \(item.title) to Queue")
+                .accessibilityIdentifier("enqueue-\(item.title)")
+            }
+        }
     }
 
     private var durationBadge: some View {
@@ -221,17 +257,6 @@ private struct MediaCard: View {
             .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 4))
             .foregroundStyle(.white)
             .padding(5)
-    }
-
-    @ViewBuilder
-    private var playGlyph: some View {
-        if isHovering {
-            Image(systemName: "play.circle.fill")
-                .font(.system(size: 34))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, .black.opacity(0.45))
-                .accessibilityHidden(true)
-        }
     }
 
     /// The context menu acts on the selection when the card is part of it, else on this card.
