@@ -14,14 +14,16 @@ struct MediaGridView: View {
     @State private var columnCount = 1
     @State private var router = ModifierClickRouter()
 
-    private static let cardWidth: CGFloat = 180
+    /// Cards keep one width; a narrower page shows fewer columns instead of smaller cards.
+    private static let cardWidth: CGFloat = 200
     private static let spacing: CGFloat = 16
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: Self.cardWidth, maximum: 240), spacing: Self.spacing)],
+                    columns: [GridItem(.adaptive(minimum: Self.cardWidth, maximum: Self.cardWidth), spacing: Self.spacing)],
+                    alignment: .leading,
                     spacing: Self.spacing
                 ) {
                     ForEach(items) { item in
