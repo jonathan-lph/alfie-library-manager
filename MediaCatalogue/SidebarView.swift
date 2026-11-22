@@ -14,14 +14,17 @@ struct SidebarView: View {
         )) {
             Section {
                 Label("Home", systemImage: "house")
+                    .navRowSize()
                     .tag(SidebarItem.home)
                     .accessibilityIdentifier("sidebar-home")
                 QueueLink()
                     .tag(SidebarItem.queue)
                 Label("Tags", systemImage: "tag")
+                    .navRowSize()
                     .tag(SidebarItem.tags)
                     .accessibilityIdentifier("sidebar-tags")
                 Label("Playlists", systemImage: "music.note.list")
+                    .navRowSize()
                     .tag(SidebarItem.playlists)
                     .accessibilityIdentifier("sidebar-playlists")
             }
@@ -36,6 +39,8 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        // The sidebar gives every row one height; small rows suit the tags, and the quick links are padded
+        // back to the regular size (NavRow).
         .environment(\.sidebarRowSize, .small)
         .accessibilityIdentifier("sidebar")
         .safeAreaInset(edge: .bottom) {
@@ -105,6 +110,13 @@ struct SidebarView: View {
     }
 }
 
+private extension View {
+    /// A quick link at the regular sidebar size, inside a list set to small rows for the tags.
+    func navRowSize() -> some View {
+        font(.body).imageScale(.large).padding(.vertical, 2)
+    }
+}
+
 /// The Queue quick link: count badge, and accepts dragged tags and media.
 private struct QueueLink: View {
     @Environment(AppModel.self) private var model
@@ -114,6 +126,7 @@ private struct QueueLink: View {
         HStack {
             Label("Queue", systemImage: "list.bullet.below.rectangle")
                 .accessibilityIdentifier("sidebar-queue")
+                .navRowSize()
             Spacer()
             // Drawn like a badge, but as its own element so tests and VoiceOver can read it.
             Text("\(model.queue.count)")
@@ -187,9 +200,12 @@ struct CategoryMenu: View {
             set: { model.store.setColor($0, for: category) }
         )) {
             ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
-                Label(color.rawValue.capitalized, systemImage: "circle.fill")
-                    .tint(color.color)
-                    .tag(color)
+                Label {
+                    Text(color.rawValue.capitalized)
+                } icon: {
+                    Image(nsImage: color.swatch)
+                }
+                .tag(color)
             }
         }
         Divider()
