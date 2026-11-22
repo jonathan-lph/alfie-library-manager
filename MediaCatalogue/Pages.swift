@@ -147,17 +147,6 @@ struct TagsPage: View {
                 }
             }
         }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    model.prompt(.newCategory)
-                } label: {
-                    Label("New Category", systemImage: "folder.badge.plus")
-                }
-                .help("New Category")
-                .accessibilityIdentifier("tags-new-category")
-            }
-        }
         .accessibilityIdentifier("tags-page")
     }
 }
@@ -444,17 +433,6 @@ struct PlaylistsPage: View {
                     }
                 }
                 .accessibilityIdentifier("playlists-list")
-            }
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    model.prompt(.newPlaylist(adding: []))
-                } label: {
-                    Label("New Playlist", systemImage: "plus")
-                }
-                .help("New Playlist")
-                .accessibilityIdentifier("playlists-new")
             }
         }
     }

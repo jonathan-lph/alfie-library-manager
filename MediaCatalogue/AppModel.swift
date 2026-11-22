@@ -68,6 +68,8 @@ final class AppModel {
 
     private(set) var sidebarSelection: Set<SidebarItem> = [.home]
     var searchText = ""
+    /// The toolbar's search field, for Find (⌘F).
+    @ObservationIgnored weak var searchField: NSSearchField?
     /// Selected media IDs on Home.
     var selection: Set<UUID> = []
     /// Selected entry IDs on the Queue page or in an open playlist.
@@ -318,10 +320,8 @@ final class AppModel {
     /// Puts the caret in the toolbar search field.
     func focusSearch() {
         playerHasFocus = false
-        guard let window = NSApp.mainWindow,
-              let field = window.toolbar?.items.lazy.compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first
-        else { return }
-        window.makeFirstResponder(field)
+        guard let field = searchField else { return }
+        field.window?.makeFirstResponder(field)
     }
 
     private func report(_ result: AddResult) {

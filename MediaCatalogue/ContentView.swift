@@ -74,7 +74,6 @@ struct ContentView: View {
             detail
                 .navigationTitle(title)
                 .toolbar { toolbar }
-                .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search titles, files and tags")
         }
     }
 
@@ -247,32 +246,114 @@ struct ContentView: View {
                 .accessibilityIdentifier("view-mode")
 
                 Button {
-                    model.addToQueue(visibleItems)
+                    model.isImporting = true
                 } label: {
-                    Label("Add All to Queue", systemImage: "text.badge.plus")
+                    Label("Import", systemImage: "tray.and.arrow.down")
                 }
-                .help("Add everything shown to the queue")
-                .disabled(visibleItems.isEmpty)
-                .accessibilityIdentifier("add-all-to-queue")
+                .help("Import media files or folders")
+                .accessibilityIdentifier("import")
             }
+            // Every page's buttons are declared here, so the search field's group always comes after them.
+            pageButtons
+        }
+        // A fixed-width field rather than `.searchable`, whose toolbar item collapses to an icon while the
+        // sidebar animates and expands again after.
+        // Its own glass group, apart from the page's buttons.
+        if #available(macOS 26, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+        }
+        // It may narrow (never below 140 pt) so the toolbar never runs out of room and shows its overflow
+        // chevron mid-animation.
+        ToolbarItem(placement: .primaryAction) {
+            ToolbarSearchField(text: Binding(get: { model.searchText }, set: { model.searchText = $0 }),
+                               prompt: "Search titles, files and tags")
+                .frame(minWidth: 140, idealWidth: 220, maxWidth: 220)
+        }
+    }
+}
+
+/// The toolbar's search field: an `NSSearchField` that keeps its width.
+private struct ToolbarSearchField: NSViewRepresentable {
+    @Environment(AppModel.self) private var model
+    @Binding var text: String
+    let prompt: String
+
+    func makeNSView(context: Context) -> NSSearchField {
+        let field = NSSearchField()
+        field.placeholderString = prompt
+        field.sendsSearchStringImmediately = true
+        field.delegate = context.coordinator
+        // The clear button reports through the action rather than a text change.
+        field.target = context.coordinator
+        field.action = #selector(Coordinator.searchChanged(_:))
+        field.setAccessibilityIdentifier("search")
+        model.searchField = field
+        return field
+    }
+
+    func updateNSView(_ field: NSSearchField, context: Context) {
+        context.coordinator.text = $text
+        if field.stringValue != text { field.stringValue = text }
+        model.searchField = field
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    final class Coordinator: NSObject, NSSearchFieldDelegate {
+        var text: Binding<String>
+        init(text: Binding<String>) { self.text = text }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSSearchField else { return }
+            text.wrappedValue = field.stringValue
+        }
+
+        @objc func searchChanged(_ field: NSSearchField) {
+            if text.wrappedValue != field.stringValue { text.wrappedValue = field.stringValue }
+        }
+    }
+}
+
+extension ContentView {
+    @ViewBuilder
+    private var pageButtons: some View {
+        switch page {
+        case .queue:
+            let isEmpty = model.queue.entries.isEmpty
+            Button {
+                model.prompt(.saveQueue)
+            } label: {
+                Label("Save as Playlist…", systemImage: "square.and.arrow.down")
+            }
+            .disabled(isEmpty)
+            .accessibilityIdentifier("queue-save")
 
             Button {
-                model.isImporting = true
+                model.entrySelection = []
+                model.queue.clear()
             } label: {
-                Label("Import", systemImage: "plus")
+                Label("Clear", systemImage: "trash")
             }
-            .help("Import media files or folders")
-            .accessibilityIdentifier("import")
-
-            if page == .home {
-                Button {
-                    model.showTagPanel.toggle()
-                } label: {
-                    Label("Tag Panel", systemImage: "sidebar.trailing")
-                }
-                .help("Show or hide the tag panel")
-                .accessibilityIdentifier("toggle-tag-panel")
+            .disabled(isEmpty)
+            .accessibilityIdentifier("queue-clear")
+        case .tags:
+            Button {
+                model.prompt(.newCategory)
+            } label: {
+                Label("New Category", systemImage: "folder.badge.plus")
             }
+            .help("New Category")
+            .accessibilityIdentifier("tags-new-category")
+        case .playlists:
+            Button {
+                model.prompt(.newPlaylist(adding: []))
+            } label: {
+                Label("New Playlist", systemImage: "text.badge.plus")
+            }
+            .help("New Playlist")
+            .accessibilityIdentifier("playlists-new")
+        case .home, .tag:
+            EmptyView()
         }
     }
 }
