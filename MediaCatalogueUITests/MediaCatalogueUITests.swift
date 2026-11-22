@@ -219,11 +219,14 @@ final class MediaCatalogueUITests: XCTestCase {
         waitFor(element("item-count"))
     }
 
-    /// The sidebar merges a section header into one element; its ＋ sits just before the trailing chevron.
+    func categoryHeader(_ category: String) -> XCUIElement { element("category-header-\(category)") }
+
+    /// New tags in a category come from its sidebar header's context menu.
     func clickCategoryAdd(_ category: String) {
-        let header = element("category-add-\(category)")
+        let header = categoryHeader(category)
         waitFor(header)
-        header.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -28, dy: 0)).click()
+        header.rightClick()
+        app.menuItems["New Tag in \(category)…"].firstMatch.click()
     }
 
     func addTagToQueue(_ name: String) {
@@ -319,13 +322,19 @@ final class MediaCatalogueUITests: XCTestCase {
         XCTAssertFalse(element("match-mode").exists)
     }
 
-    /// 3. Create a category, add a tag with its ＋; it appears in the sidebar and the panel.
+    /// 3. Create a category, add a tag from its header menu; it appears in the sidebar and the panel. Clicking
+    /// the header collapses and expands it.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
         element("new-category").click()
         enterName("Genre")
         clickCategoryAdd("Genre")
         enterName("Jazz")
+        waitFor(sidebarTag("Jazz"))
+        categoryHeader("Genre").click()
+        waitFor(value: "collapsed", of: categoryHeader("Genre"))
+        XCTAssertFalse(sidebarTag("Jazz").exists)
+        categoryHeader("Genre").click()
         waitFor(sidebarTag("Jazz"))
         select("Alpha")
         waitFor(value: "off", of: chip("Jazz"))
@@ -469,8 +478,22 @@ final class MediaCatalogueUITests: XCTestCase {
         waitFor(element("tag-panel"))
         XCTAssertTrue(element("card-Alpha").isSelected)
         waitFor(nowPlaying: "Not Playing")
+        // Clicking the selected card again closes the panel; so does a click on empty space.
+        caption("Alpha").click()
+        waitUntil("the panel closes on reclick") { !element("tag-panel").exists }
+        select("Alpha")
+        let grid = element("media-grid")
+        grid.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.97)).click()
+        waitUntil("the panel closes on empty space") { !element("tag-panel").exists }
         hoverButton("enqueue", "Charlie").click()
         waitFor(queueCount: 1)
+        // Double-click plays, in the grid and in the list.
+        element("caption-Bravo").doubleClick()
+        waitFor(nowPlaying: "Bravo")
+        showHome()
+        setViewMode("List")
+        element("row-Charlie").doubleClick()
+        waitFor(nowPlaying: "Charlie")
     }
 
     /// 14. Transport: Next advances, Pause toggles, the last item ends with the queue intact.
