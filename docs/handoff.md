@@ -1,4 +1,4 @@
-# Media Catalogue — builder handoff
+# Alfie — builder handoff
 
 Read [architecture.md](architecture.md) and [ux-spec.md](ux-spec.md) first. This file
 says what exists, what state it is in, and what is left to build.
@@ -8,10 +8,10 @@ says what exists, what state it is in, and what is left to build.
 | Path | What it is |
 |---|---|
 | `MediaCatalogueKit/` | Swift package: domain model and all behaviour, with unit tests |
-| `MediaCatalogue/` | App target sources (SwiftUI) |
-| `MediaCatalogueUITests/` | XCUITest target (placeholder only) |
-| `MediaCatalogue.xcodeproj/` | Hand-written project, file-system-synchronised groups, shared scheme `MediaCatalogue` |
-| `Config/MediaCatalogue.entitlements` | Sandbox, user-selected read-only files, app-scoped bookmarks |
+| `Alfie/` | App target sources (SwiftUI) |
+| `AlfieUITests/` | XCUITest target (placeholder only) |
+| `Alfie.xcodeproj/` | Hand-written project, file-system-synchronised groups, shared scheme `Alfie` |
+| `Config/Alfie.entitlements` | Sandbox, user-selected read-only files, app-scoped bookmarks |
 | `docs/` | Design documents |
 
 ## Current state
@@ -21,10 +21,10 @@ All seven work packages below are built. Summary of where things stand and what 
 - **Kit:** `cd MediaCatalogueKit && swift test` runs 127 unit tests, all green. The queue, play-now,
   resume markers, tag merge and bulk move, category reordering, key bindings and seek-by-interval
   are in, each with tests.
-- **Project:** `xcodebuild -scheme MediaCatalogue -destination 'platform=macOS,arch=arm64' test`
+- **Project:** `xcodebuild -scheme Alfie -destination 'platform=macOS,arch=arm64' test`
   runs the kit tests and the XCUITest suite. The kit package is referenced as a folder in the
   project (as well as a local package) so the scheme can run its test target.
-- **E2E:** `MediaCatalogueUITests` covers scenarios 1–11 and 13–19 below, plus checks for each
+- **E2E:** `AlfieUITests` covers scenarios 1–11 and 13–19 below, plus checks for each
   work package's "done when" (three-item chip toggle, queue reordering).
 - **Product decisions taken during the build** (see ux-spec "Decisions taken"): play-now with
   nothing loaded appends the item; every queue entry has a persisted resume marker and the queue a
@@ -54,7 +54,7 @@ unit tests *before* the views that use it.
 
 ### WP1 — Toolchain and project ✅
 - Run `sudo xcodebuild -runFirstLaunch` (human step).
-- Make `xcodebuild -scheme MediaCatalogue build` reach compilation; fix
+- Make `xcodebuild -scheme Alfie build` reach compilation; fix
   `project.pbxproj` as needed.
 - **Done when:** `xcodebuild test` runs the kit's unit tests from the scheme.
 

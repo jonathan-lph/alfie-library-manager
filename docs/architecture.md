@@ -1,4 +1,4 @@
-# Media Catalogue — Architecture (C4)
+# Alfie — Architecture (C4)
 
 A native macOS app that catalogues audio and video files **by reference** (files stay
 where they are), lets the user tag them with categorised tags, build an ad-hoc play queue from tags
@@ -17,11 +17,11 @@ Companion documents:
 
 ```mermaid
 C4Context
-    title System context — Media Catalogue
+    title System context — Alfie
 
     Person(user, "Media owner", "Has audio and video files on their Mac and wants to organise and play them.")
 
-    System(app, "Media Catalogue", "Native macOS app: catalogue of linked media, categorised tags, a play queue, saved playlists, built-in player.")
+    System(app, "Alfie", "Native macOS app: catalogue of linked media, categorised tags, a play queue, saved playlists, built-in player.")
 
     System_Ext(fs, "File system", "Local and external volumes holding the user's media files. Files are linked, never copied.")
     System_Ext(macos, "macOS media services", "AVFoundation decoding, audio/video output, system appearance (light/dark).")
@@ -38,12 +38,12 @@ desktop app.
 
 ```mermaid
 C4Container
-    title Containers — Media Catalogue
+    title Containers — Alfie
 
     Person(user, "Media owner")
 
-    System_Boundary(sys, "Media Catalogue") {
-        Container(ui, "MediaCatalogue.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. Native window: sidebar, home grid/list, Queue, Tags and Playlists pages, tag panel, player bar, settings.")
+    System_Boundary(sys, "Alfie") {
+        Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. Native window: sidebar, home grid/list, Queue, Tags and Playlists pages, tag panel, player bar, settings.")
         Container(kit, "MediaCatalogueKit", "Swift package, linked in-process", "Domain model and all behaviour: catalogue, tag categories, tagging, the queue, playlists, import, thumbnails, playback. No UI code.")
         ContainerDb(db, "Catalogue store", "SwiftData on SQLite", "Media records (title, kind, duration, bookmark, thumbnail), tag categories, tags, the queue, saved playlists. Lives in the app's sandbox container.")
         ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override, home view mode (grid / list), keyboard bindings, skip interval.")
@@ -77,9 +77,9 @@ Why this split:
 
 ```mermaid
 C4Component
-    title Components — MediaCatalogue.app + MediaCatalogueKit
+    title Components — Alfie.app + MediaCatalogueKit
 
-    Container_Boundary(ui, "MediaCatalogue.app (SwiftUI)") {
+    Container_Boundary(ui, "Alfie.app (SwiftUI)") {
         Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: sidebar selection, search, view mode, media selection, open playlist, prompts.")
         Component(sidebar, "SidebarView", "SwiftUI", "Quick links (Home, Queue, Tags, Playlists) and one section per tag category. Tags and media can be dragged onto Queue to add them.")
         Component(home, "HomeView", "SwiftUI", "Search plus grid (MediaGridView) or list (MediaTableView) of media.")
@@ -257,7 +257,7 @@ the current shortcut.
 | Level | Tooling | Covers |
 |---|---|---|
 | Unit | Swift Testing, `swift test` in `MediaCatalogueKit` | Tag filter, query, store (incl. categories, merge), queue service, play-order cursor, importer, thumbnails, playback controller, key bindings, selection rules |
-| E2E | XCUITest, `MediaCatalogueUITests` | Real app, real `AVPlayer`: browse grid/list, search, bulk-tag in the panel, build a queue from tags and items, play now, save a playlist, transport, keyboard shortcuts |
+| E2E | XCUITest, `AlfieUITests` | Real app, real `AVPlayer`: browse grid/list, search, bulk-tag in the panel, build a queue from tags and items, play now, save a playlist, transport, keyboard shortcuts |
 
 In E2E runs the app is launched with `-ui-testing`: it uses an in-memory store and
 imports generated media (`SilentWAV`, `TestVideo`) through the real import pipeline,

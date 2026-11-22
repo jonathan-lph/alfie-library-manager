@@ -1,4 +1,4 @@
-# Media Catalogue — UX specification
+# Alfie — UX specification
 
 Native macOS design throughout: SwiftUI system controls, SF Symbols, system colours
 and materials, so light and dark mode come for free. An appearance override

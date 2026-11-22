@@ -1,4 +1,4 @@
-# Media Catalogue
+# Alfie
 
 A native macOS app for cataloguing your audio and video files. Files are linked by
 reference and never copied or moved. You organise them with tags grouped into
@@ -6,10 +6,11 @@ categories (Genre, Actor, Mood…), build a play queue from tags or single items
 queues as playlists, and play everything in the built-in player, with full-screen video.
 
 - SwiftUI, SwiftData and AVFoundation; macOS 14 or later.
-- `MediaCatalogue/`: the app (views, app model, player).
+- `Alfie/`: the app (views, app model, player).
 - `MediaCatalogueKit/`: a Swift package with the model, catalogue store, queue and
   query logic, plus its unit tests.
-- `MediaCatalogueUITests/`: end-to-end XCUITests.
+- `AlfieUITests/`: end-to-end XCUITests.
+- `icon.png`: the source artwork for the app icon (see "App icon" below).
 - `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md) and
   [handoff notes](docs/handoff.md).
 
@@ -17,16 +18,16 @@ queues as playlists, and play everything in the built-in player, with full-scree
 
 You need Xcode 26 or later (the macOS 26 SDK; the app still runs on macOS 14).
 
-Open the project and run the **MediaCatalogue** scheme (⌘R):
+Open the project and run the **Alfie** scheme (⌘R):
 
 ```bash
-open MediaCatalogue.xcodeproj
+open Alfie.xcodeproj
 ```
 
 To build from the command line:
 
 ```bash
-xcodebuild -project MediaCatalogue.xcodeproj -scheme MediaCatalogue -destination 'platform=macOS,arch=arm64' -derivedDataPath dd build
+xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd build
 ```
 
 To launch that build with sample data, run it in UI-test mode. This generates a few
@@ -34,7 +35,7 @@ media files, and `UITEST_SCENARIO=tagged` also adds sample tags. It never touche
 real catalogue or settings.
 
 ```bash
-open -n dd/Build/Products/Debug/MediaCatalogue.app --env UITEST_SCENARIO=tagged --args -ui-testing
+open -n dd/Build/Products/Debug/Alfie.app --env UITEST_SCENARIO=tagged --args -ui-testing
 ```
 
 ### Tests
@@ -49,8 +50,50 @@ Run the full suite, unit tests plus end-to-end UI tests. It takes several minute
 drives the mouse and keyboard, so leave the Mac alone while it runs.
 
 ```bash
-xcodebuild -project MediaCatalogue.xcodeproj -scheme MediaCatalogue -destination 'platform=macOS,arch=arm64' -derivedDataPath dd test
+xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd test
 ```
+
+The project, scheme and app target are all called Alfie, and the bundle ID is
+`dev.alfie.Alfie`. Only the internal Swift package keeps the name `MediaCatalogueKit`.
+
+### App icon
+
+`Alfie/Assets.xcassets/AppIcon.appiconset` is generated from `icon.png`: the
+artwork is drawn on a cream rounded-square tile that follows Apple's macOS icon grid.
+If you change `icon.png`, regenerate the PNG sizes in that folder (16 to 1024 px).
+
+## Sharing to your own Macs
+
+You don't need a paid developer account to run Alfie on your other Macs. Each needs
+macOS 14 or later, and the build runs on both Apple silicon and Intel.
+
+1. Build a Release copy:
+
+   ```bash
+   xcodebuild -project Alfie.xcodeproj -scheme Alfie -configuration Release -destination 'generic/platform=macOS' -derivedDataPath dd build
+   ```
+
+2. Zip it:
+
+   ```bash
+   ditto -c -k --keepParent dd/Build/Products/Release/Alfie.app ~/Desktop/Alfie.zip
+   ```
+
+3. Send the zip over AirDrop, a USB drive or a shared folder.
+4. On the other Mac, unzip it and drag **Alfie.app** into Applications.
+5. The first time you open it, macOS blocks it because it isn't from an identified
+   developer. Either try to open it once and then click **Open Anyway** in System
+   Settings ▸ Privacy & Security, or remove the download flag:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Alfie.app
+   ```
+
+To update, rebuild, send the new zip, replace the app, and allow it again.
+
+Each Mac keeps its own catalogue: tags, playlists and the queue start empty, and the
+media files themselves aren't copied, so import them on that Mac. If the other Mac has
+Xcode 26, you can also clone the repo there and build it, which avoids the block.
 
 ## Building for distribution
 
@@ -62,12 +105,12 @@ To share it outside the Mac App Store, sign it with a Developer ID and notarise 
 This needs a paid Apple Developer account.
 
 1. In the target's Signing & Capabilities, set your team and turn on **Hardened
-   Runtime**. The app sandbox entitlements in `Config/MediaCatalogue.entitlements`
+   Runtime**. The app sandbox entitlements in `Config/Alfie.entitlements`
    stay as they are.
 2. Archive a Release build:
 
    ```bash
-   xcodebuild -project MediaCatalogue.xcodeproj -scheme MediaCatalogue -configuration Release -destination 'generic/platform=macOS' -archivePath build/MediaCatalogue.xcarchive archive
+   xcodebuild -project Alfie.xcodeproj -scheme Alfie -configuration Release -destination 'generic/platform=macOS' -archivePath build/Alfie.xcarchive archive
    ```
 
 3. Export it for Developer ID distribution. In Xcode: Window ▸ Organizer ▸ Distribute
@@ -76,7 +119,7 @@ This needs a paid Apple Developer account.
 4. Zip the exported `.app` (or put it in a `.dmg`) and share that:
 
    ```bash
-   ditto -c -k --keepParent build/export/MediaCatalogue.app build/MediaCatalogue.zip
+   ditto -c -k --keepParent build/export/Alfie.app build/Alfie.zip
    ```
 
 For the Mac App Store, choose App Store Connect in step 3 instead. The app is already
