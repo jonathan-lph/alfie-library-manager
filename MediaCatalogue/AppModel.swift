@@ -72,9 +72,18 @@ final class AppModel {
     var selection: Set<UUID> = []
     /// Selected entry IDs on the Queue page or in an open playlist.
     var entrySelection: Set<UUID> = []
-    /// The saved playlist opened from the Playlists page, if any.
+    /// The saved playlist opened from the Playlists page, if any. Its items show in the side panel.
     var openPlaylistID: UUID?
+    /// The category opened on the Tags page (`sectionKey`), if any. Its tags show in the side panel.
+    var openCategoryKey: String?
+    /// The tag panel on Home.
     var showTagPanel = false
+    /// A video is playing in the full-window video screen (macOS full screen outside UI tests).
+    private(set) var isWatchingVideo = false
+    /// The video the user left the video screen on, so it is not reopened until another item plays.
+    @ObservationIgnored private var dismissedVideoID: UUID?
+    /// Whether the app put the window into full screen, so it only takes it out again in that case.
+    @ObservationIgnored private var enteredFullScreen = false
     var viewMode: HomeViewMode {
         didSet {
             // UI-test runs neither read nor change the user's preference.
@@ -117,6 +126,11 @@ final class AppModel {
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didExitFullScreenNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.windowDidExitFullScreen() }
+        }
     }
 
     // MARK: Sidebar
@@ -128,6 +142,7 @@ final class AppModel {
         selection = []
         entrySelection = []
         openPlaylistID = nil
+        openCategoryKey = nil
     }
 
     func show(_ item: SidebarItem) {
@@ -210,6 +225,67 @@ final class AppModel {
     func playButton() {
         playback.togglePlayPause()
         playerHasFocus = playback.hasItem
+    }
+
+    // MARK: Video screen
+
+    /// Called when the current item or play state changes. A video that starts playing opens the video
+    /// screen on the Queue page; anything else playing closes it.
+    func playbackDidChange() {
+        guard let item = playback.currentItem, item.kind == .video else {
+            stopWatching()
+            return
+        }
+        if !isWatchingVideo, playback.isPlaying, item.id != dismissedVideoID {
+            watchVideo()
+        }
+    }
+
+    /// The player bar's full-screen button.
+    func toggleWatching() {
+        if isWatchingVideo { stopWatching() } else if playback.currentItem?.kind == .video { watchVideo() }
+    }
+
+    func watchVideo() {
+        if sidebarSelection != [.queue] { show(.queue) }
+        isWatchingVideo = true
+        dismissedVideoID = nil
+        playerHasFocus = true
+        // UI tests keep the window as it is: full-screen transitions move it to another Space.
+        guard !isUITesting, let window = mainWindow, !window.styleMask.contains(.fullScreen) else { return }
+        enteredFullScreen = true
+        window.toggleFullScreen(nil)
+    }
+
+    func stopWatching() {
+        guard isWatchingVideo else { return }
+        isWatchingVideo = false
+        dismissedVideoID = playback.currentItem?.id
+        if enteredFullScreen {
+            enteredFullScreen = false
+            if let window = mainWindow, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+        }
+    }
+
+    private func windowDidExitFullScreen() {
+        guard enteredFullScreen else { return }
+        enteredFullScreen = false
+        stopWatching()
+    }
+
+    private var mainWindow: NSWindow? {
+        NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible && $0.canBecomeMain && $0.identifier?.rawValue != "com_apple_SwiftUI_Settings_window" }
+    }
+
+    // MARK: Side panels
+
+    func toggleCategory(_ category: TagCategory?) {
+        let key = Self.sectionKey(category)
+        openCategoryKey = openCategoryKey == key ? nil : key
+    }
+
+    func togglePlaylist(_ playlist: Playlist) {
+        openPlaylistID = openPlaylistID == playlist.id ? nil : playlist.id
     }
 
     // MARK: Shortcuts
@@ -320,6 +396,7 @@ final class AppModel {
     }
 
     func delete(_ category: TagCategory) {
+        if openCategoryKey == Self.sectionKey(category) { openCategoryKey = nil }
         collapsedSections.remove(Self.sectionKey(category))
         store.delete(category)
     }

@@ -119,7 +119,20 @@ struct PlayerBar: View {
                     .accessibilityLabel("Volume")
                     .accessibilityIdentifier("player-volume")
 
-                    Button { model.show(.queue) } label: {
+                    if playback.currentItem?.kind == .video {
+                        Button { model.toggleWatching() } label: {
+                            Image(systemName: model.isWatchingVideo
+                                ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        }
+                        .help(model.isWatchingVideo ? "Exit Full Screen" : "Watch Full Screen")
+                        .accessibilityLabel(model.isWatchingVideo ? "Exit Full Screen" : "Watch Full Screen")
+                        .accessibilityIdentifier("player-watch")
+                    }
+
+                    Button {
+                        model.stopWatching()
+                        model.show(.queue)
+                    } label: {
                         Label("\(model.queue.count)", systemImage: "list.bullet.below.rectangle")
                             .labelStyle(.titleAndIcon)
                             .monospacedDigit()
@@ -141,6 +154,30 @@ struct PlayerBar: View {
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             model.addToQueue(payloads)
         } isTargeted: { isTargeted = $0 }
+    }
+}
+
+/// A playing video fills the window, with the player bar beneath it. Esc or the bar's button leaves it.
+struct VideoScreen: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VideoSurface(player: model.engine.player)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.black)
+                // AVPlayerView without controls is not exposed to accessibility on its own.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
+                .accessibilityAddTraits(.isImage)
+                .accessibilityIdentifier("video-surface")
+                .playerFocusRing(model.playerHasFocus, cornerRadius: 0)
+                .reportsPlayerFrame("video")
+            PlayerBar()
+        }
+        .background(.black)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("video-screen")
     }
 }
 
