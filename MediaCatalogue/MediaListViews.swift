@@ -48,12 +48,18 @@ struct MediaTableView: View {
             if !chosen.isEmpty {
                 MediaMenu(items: chosen)
             }
+        } primaryAction: { ids in
+            // Double-click plays the row (the first one, if several are selected).
+            if let first = sorted.first(where: { ids.contains($0.id) }) {
+                model.playNow(first)
+            }
         }
         .onDeleteCommand {
             model.delete(sorted.filter { model.selection.contains($0.id) })
         }
         .onChange(of: model.selection) { _, selection in
-            if !selection.isEmpty { model.showTagPanel = true }
+            // Selecting opens the tag panel; clicking empty space clears the selection and closes it.
+            model.showTagPanel = !selection.isEmpty
         }
         .accessibilityIdentifier("media-table")
     }
@@ -135,26 +141,6 @@ struct QueuePage: View {
         }
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             model.addToQueue(payloads)
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button {
-                    model.prompt(.saveQueue)
-                } label: {
-                    Label("Save as Playlist…", systemImage: "square.and.arrow.down")
-                }
-                .disabled(entries.isEmpty)
-                .accessibilityIdentifier("queue-save")
-
-                Button {
-                    model.entrySelection = []
-                    model.queue.clear()
-                } label: {
-                    Label("Clear", systemImage: "trash")
-                }
-                .disabled(entries.isEmpty)
-                .accessibilityIdentifier("queue-clear")
-            }
         }
         .accessibilityIdentifier("queue-list")
     }

@@ -44,6 +44,9 @@ struct MediaGridView: View {
                         .onChange(of: geometry.size.width) { _, width in updateColumns(width) }
                 })
             }
+            // A click on empty space clears the selection and closes the tag panel.
+            .contentShape(Rectangle())
+            .onTapGesture { closePanel() }
             .focusable()
             .focusEffectDisabled()
             .focused($isFocused)
@@ -107,10 +110,20 @@ struct MediaGridView: View {
             }
             anchorID = item.id
         case .replace:
+            // Clicking the one selected card again deselects it and closes the panel.
+            if model.selection == [item.id] && model.showTagPanel {
+                closePanel()
+                return
+            }
             model.selection = [item.id]
             anchorID = item.id
         }
         if !model.selection.isEmpty { model.showTagPanel = true }
+    }
+
+    private func closePanel() {
+        model.selection = []
+        model.showTagPanel = false
     }
 
     // MARK: Keyboard
@@ -165,7 +178,8 @@ private struct MediaCard: View {
             thumbnail(isPlaying: isPlaying, isQueued: isQueued)
             Caption(item: item)
                 .contentShape(Rectangle())
-                .onTapGesture(perform: onSelect)
+                .onTapGesture(count: 2) { model.playNow(item) }
+                .simultaneousGesture(TapGesture().onEnded(onSelect))
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { onSelect() }
@@ -204,7 +218,9 @@ private struct MediaCard: View {
                 .padding(5)
             }
             .contentShape(Rectangle())
-            .onTapGesture(perform: onSelect)
+            // A click selects at once; a double-click also plays.
+            .onTapGesture(count: 2) { model.playNow(item) }
+            .simultaneousGesture(TapGesture().onEnded(onSelect))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.title)
             .accessibilityValue(item.thumbnail == nil ? "placeholder" : "artwork")
