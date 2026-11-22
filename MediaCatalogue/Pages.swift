@@ -1,64 +1,148 @@
 import MediaCatalogueKit
 import SwiftUI
 
+// MARK: - Shared pieces
+
+/// A side panel's title row with a close button.
+struct PanelHeader<Actions: View>: View {
+    let title: String
+    let subtitle: String
+    let close: () -> Void
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("panel-title")
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            actions
+            Button(action: close) {
+                Image(systemName: "xmark")
+            }
+            .buttonStyle(.borderless)
+            .help("Close")
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("panel-close")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+}
+
+/// A card on the Tags or Playlists page: title, a count line, and an optional trailing control.
+/// A click opens it in the side panel; the open card is outlined.
+struct PageCard<Trailing: View>: View {
+    let title: String
+    let subtitle: String
+    let isOpen: Bool
+    var isTargeted = false
+    let open: () -> Void
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            trailing
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10).fill(
+                isTargeted || isOpen ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quinary)
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10).strokeBorder(isOpen ? Color.accentColor : .clear, lineWidth: 2)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .onTapGesture(perform: open)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, open)
+    }
+}
+
+/// The adaptive grid both card pages use.
+private struct CardGrid<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 320), spacing: 14)], spacing: 14) {
+                content
+            }
+            .padding(20)
+        }
+    }
+}
+
+/// A trash button for a panel row, visible while the row is hovered.
+private struct RowTrashButton: View {
+    let isVisible: Bool
+    let label: String
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        // Always present, so VoiceOver can reach it (list cells do not pick up buttons added later), but drawn
+        // only while the row is hovered. A pointer on the button is on the row, so it is never clicked unseen.
+        Button(action: action) {
+            Image(systemName: "trash")
+                .foregroundStyle(isVisible ? AnyShapeStyle(.secondary) : AnyShapeStyle(.clear))
+        }
+        .buttonStyle(.borderless)
+        .help(label)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 // MARK: - Tags page
 
-/// Manage categories and bulk-edit tags: select pills, then Move, Merge or Delete them together.
+/// Categories as cards with their tag counts. A click opens the category's tags in the side panel.
+/// Tags dragged onto a card move into that category.
 struct TagsPage: View {
     @Environment(AppModel.self) private var model
     let categories: [TagCategory]
     let tags: [Tag]
 
-    @State private var selectedTagIDs: Set<UUID> = []
-    @State private var confirmation: Confirmation?
-
-    enum Confirmation: Identifiable {
-        case merge(into: Tag), delete
-        var id: String {
-            switch self {
-            case .merge(let tag): return "merge-\(tag.id)"
-            case .delete: return "delete"
-            }
-        }
-    }
-
     var body: some View {
-        let selected = tags.filter { selectedTagIDs.contains($0.id) }
-
-        VStack(spacing: 0) {
-            if !selected.isEmpty {
-                bulkBar(selected)
-                Divider()
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if categories.isEmpty && tags.isEmpty {
-                        ContentUnavailableView(
-                            "No Tags Yet",
-                            systemImage: "tag",
-                            description: Text("Create a category such as Genre or Actor, then add tags to it.")
-                        )
-                        .frame(maxWidth: .infinity)
-                    }
+        let uncategorised = tags.filter { $0.category == nil }
+        Group {
+            if categories.isEmpty && tags.isEmpty {
+                ContentUnavailableView {
+                    Label("No Tags Yet", systemImage: "tag")
+                } description: {
+                    Text("Create a category such as Genre or Actor, then add tags to it.")
+                } actions: {
+                    Button("New Category…") { model.prompt(.newCategory) }
+                }
+            } else {
+                CardGrid {
                     ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
-                        CategoryBlock(
-                            category: category,
-                            tags: category.sortedTags,
-                            position: index,
-                            categoryCount: categories.count,
-                            categories: categories,
-                            selection: $selectedTagIDs
-                        )
+                        CategoryCard(category: category, count: category.tags.count, position: index,
+                                     categoryCount: categories.count)
                     }
-                    let uncategorised = tags.filter { $0.category == nil }
                     if !uncategorised.isEmpty {
-                        CategoryBlock(
-                            category: nil, tags: uncategorised, position: 0, categoryCount: 0,
-                            categories: categories, selection: $selectedTagIDs
-                        )
+                        CategoryCard(category: nil, count: uncategorised.count, position: 0, categoryCount: 0)
                     }
                 }
-                .padding(20)
             }
         }
         .toolbar {
@@ -68,186 +152,34 @@ struct TagsPage: View {
                 } label: {
                     Label("New Category", systemImage: "folder.badge.plus")
                 }
+                .help("New Category")
                 .accessibilityIdentifier("tags-new-category")
-            }
-        }
-        .onChange(of: tags.map(\.id)) { _, ids in
-            selectedTagIDs.formIntersection(ids)
-        }
-        .confirmationDialog(
-            confirmationTitle(selected),
-            isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
-            presenting: confirmation
-        ) { action in
-            switch action {
-            case .merge(let target):
-                Button("Merge") { merge(selected, into: target) }
-            case .delete:
-                Button("Delete \(selected.count == 1 ? "Tag" : "\(selected.count) Tags")", role: .destructive) {
-                    for tag in selected { model.delete(tag) }
-                    selectedTagIDs = []
-                }
-            }
-        } message: { action in
-            switch action {
-            case .merge(let target):
-                Text("Every item with these tags will be tagged “\(target.name)”. The other tags are deleted.")
-            case .delete:
-                Text("Media keeps its files and its other tags.")
             }
         }
         .accessibilityIdentifier("tags-page")
     }
-
-    private func bulkBar(_ selected: [Tag]) -> some View {
-        HStack(spacing: 12) {
-            Text("\(selected.count) selected")
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("tags-selection-count")
-            Menu("Move to") {
-                ForEach(categories) { category in
-                    Button(category.name) { move(selected, to: category) }
-                }
-                Divider()
-                Button("Uncategorised") { move(selected, to: nil) }
-            }
-            .fixedSize()
-            .accessibilityIdentifier("tags-bulk-move")
-            Menu("Merge into") {
-                ForEach(selected) { tag in
-                    Button(tag.category.map { "\(tag.name) (\($0.name))" } ?? tag.name) {
-                        confirmation = .merge(into: tag)
-                    }
-                }
-            }
-            .fixedSize()
-            .disabled(selected.count < 2)
-            .accessibilityIdentifier("tags-bulk-merge")
-            Button("Delete…", role: .destructive) { confirmation = .delete }
-                .accessibilityIdentifier("tags-bulk-delete")
-            Spacer()
-            Button("Deselect") { selectedTagIDs = [] }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(.bar)
-    }
-
-    private func confirmationTitle(_ selected: [Tag]) -> String {
-        switch confirmation {
-        case .merge(let target): return "Merge \(selected.count) tags into “\(target.name)”?"
-        case .delete: return selected.count == 1 ? "Delete “\(selected[0].name)”?" : "Delete \(selected.count) tags?"
-        case nil: return ""
-        }
-    }
-
-    private func move(_ selected: [Tag], to category: TagCategory?) {
-        do {
-            try model.store.move(selected, to: category)
-        } catch {
-            model.errorMessage = error.localizedDescription
-        }
-    }
-
-    private func merge(_ selected: [Tag], into target: Tag) {
-        do {
-            try model.store.merge(selected, into: target)
-            selectedTagIDs = [target.id]
-            model.statusMessage = "Merged into “\(target.name)”"
-        } catch {
-            model.errorMessage = error.localizedDescription
-        }
-    }
 }
 
-/// One category: header with colour, actions and ＋, then its tags as selectable pills.
-/// Tags dragged onto the block move into this category.
-private struct CategoryBlock: View {
+private struct CategoryCard: View {
     @Environment(AppModel.self) private var model
     let category: TagCategory?
-    let tags: [Tag]
+    let count: Int
     let position: Int
     let categoryCount: Int
-    let categories: [TagCategory]
-    @Binding var selection: Set<UUID>
 
     @State private var isTargeted = false
 
     var body: some View {
         let name = category?.name ?? "Uncategorised"
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                if let category {
-                    Menu {
-                        Picker("Colour", selection: Binding(
-                            get: { category.color },
-                            set: { model.store.setColor($0, for: category) }
-                        )) {
-                            ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
-                                Text(color.rawValue.capitalized).tag(color)
-                            }
-                        }
-                        .pickerStyle(.inline)
-                    } label: {
-                        Circle().fill(category.color.color).frame(width: 12, height: 12)
-                    }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .help("Colour")
-                    .accessibilityLabel("Colour of \(name)")
-                } else {
-                    Circle().fill(TagColor.gray.color).frame(width: 12, height: 12)
-                }
-                Text(name).font(.title3.weight(.semibold))
-                Text("\(tags.count)").foregroundStyle(.secondary)
-                Spacer()
-                Button {
-                    model.prompt(.newTag(categoryID: category?.id, assignTo: []))
-                } label: {
-                    Label("New Tag", systemImage: "plus")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("tags-add-\(name)")
-                if let category {
-                    Menu {
-                        Button("Rename…") { model.prompt(.renameCategory(category.id), initialText: category.name) }
-                        Button("Move Up") { model.store.moveCategories(fromOffsets: [position], toOffset: position - 1) }
-                            .disabled(position == 0)
-                        Button("Move Down") { model.store.moveCategories(fromOffsets: [position], toOffset: position + 2) }
-                            .disabled(position >= categoryCount - 1)
-                        Divider()
-                        Button("Delete Category", role: .destructive) { model.delete(category) }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .accessibilityLabel("\(name) actions")
-                    .accessibilityIdentifier("tags-menu-\(name)")
-                }
-            }
-
-            if tags.isEmpty {
-                Text("No tags. Use ＋ or drag a tag here.")
-                    .font(.callout)
-                    .foregroundStyle(.tertiary)
-            } else {
-                FlowLayout(spacing: 6) {
-                    ForEach(tags) { tag in
-                        TagPill(tag: tag, isSelected: selection.contains(tag.id), categories: categories) {
-                            if selection.contains(tag.id) { selection.remove(tag.id) } else { selection.insert(tag.id) }
-                        }
-                    }
-                }
-            }
+        PageCard(
+            title: name,
+            subtitle: "\(count) \(count == 1 ? "tag" : "tags")",
+            isOpen: model.openCategoryKey == AppModel.sectionKey(category),
+            isTargeted: isTargeted,
+            open: { model.toggleCategory(category) }
+        ) {
+            EmptyView()
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(isTargeted ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quinary))
-        )
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             let moving = payloads.compactMap(\.tagID).compactMap(model.tag(withID:))
             guard !moving.isEmpty else { return false }
@@ -259,73 +191,199 @@ private struct CategoryBlock: View {
                 return false
             }
         } isTargeted: { isTargeted = $0 }
-        .accessibilityElement(children: .contain)
+        .contextMenu {
+            if let category {
+                Button("Rename…") { model.prompt(.renameCategory(category.id), initialText: category.name) }
+                Picker("Colour", selection: Binding(
+                    get: { category.color },
+                    set: { model.store.setColor($0, for: category) }
+                )) {
+                    ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
+                        Text(color.rawValue.capitalized).tag(color)
+                    }
+                }
+                Button("Move Up") { model.store.moveCategories(fromOffsets: [position], toOffset: position - 1) }
+                    .disabled(position == 0)
+                Button("Move Down") { model.store.moveCategories(fromOffsets: [position], toOffset: position + 2) }
+                    .disabled(position >= categoryCount - 1)
+                Divider()
+                Button("Delete Category", role: .destructive) { model.delete(category) }
+            }
+        }
         .accessibilityIdentifier("tags-category-\(name)")
     }
 }
 
-/// A selectable tag with its item count. The count shows Home filtered by the tag.
-private struct TagPill: View {
+/// One category's tags. The field at the top adds a tag on Return; a row's trash button deletes it.
+struct CategoryTagsPanel: View {
     @Environment(AppModel.self) private var model
-    let tag: Tag
-    let isSelected: Bool
+    let category: TagCategory?
+    let tags: [Tag]
     let categories: [TagCategory]
-    let toggle: () -> Void
+
+    @State private var newName = ""
+    @State private var error: String?
+    @State private var confirmation: Confirmation?
+    @FocusState private var fieldFocused: Bool
+
+    enum Confirmation: Identifiable {
+        case delete(Tag), merge(Tag, into: Tag)
+        var id: String {
+            switch self {
+            case .delete(let tag): return "delete-\(tag.id)"
+            case .merge(let tag, let target): return "merge-\(tag.id)-\(target.id)"
+            }
+        }
+    }
 
     var body: some View {
-        let color = tag.color.color
-        HStack(spacing: 0) {
-            Button(action: toggle) {
-                Text(tag.name)
-                    .padding(.leading, 10)
-                    .padding(.trailing, 6)
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
+        let name = category?.name ?? "Uncategorised"
+        VStack(spacing: 0) {
+            PanelHeader(title: name, subtitle: "\(tags.count) \(tags.count == 1 ? "tag" : "tags")",
+                        close: { model.openCategoryKey = nil }) { EmptyView() }
+            VStack(alignment: .leading, spacing: 4) {
+                TextField("Add a tag", text: $newName)
+                    .textFieldStyle(.roundedBorder)
+                    .focused($fieldFocused)
+                    .onSubmit(add)
+                    .onChange(of: newName) { _, _ in error = nil }
+                    .accessibilityIdentifier("panel-new-tag")
+                if let error {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("panel-new-tag-error")
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(tag.name)
-            .accessibilityValue(isSelected ? "selected" : "")
-            .accessibilityIdentifier("tags-pill-\(tag.name)")
-
-            Button {
-                model.show(.tag(tag.id))
-            } label: {
-                Text("\(tag.items.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .padding(.trailing, 10)
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
+            .padding(.horizontal, 14)
+            .padding(.bottom, 10)
+            Divider()
+            if tags.isEmpty {
+                ContentUnavailableView("No Tags", systemImage: "tag",
+                                       description: Text("Type a name above and press Return."))
+            } else {
+                List {
+                    ForEach(tags) { tag in
+                        TagListRow(tag: tag, siblings: tags, categories: categories, confirm: { confirmation = $0 })
+                    }
+                }
+                .listStyle(.inset)
+                .accessibilityIdentifier("panel-tag-list")
             }
-            .buttonStyle(.plain)
-            .help("Show media tagged “\(tag.name)”")
-            .accessibilityLabel("Show \(tag.items.count) items tagged \(tag.name)")
-            .accessibilityIdentifier("tags-count-\(tag.name)")
         }
-        .background(Capsule().fill(color.opacity(isSelected ? 0.45 : 0.15)))
-        .overlay(Capsule().strokeBorder(isSelected ? Color.accentColor : color.opacity(0.5), lineWidth: isSelected ? 2 : 1))
-        .fixedSize()
+        .confirmationDialog(
+            confirmationTitle,
+            isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
+            presenting: confirmation
+        ) { action in
+            switch action {
+            case .delete(let tag):
+                Button("Delete Tag", role: .destructive) { model.delete(tag) }
+            case .merge(let tag, let target):
+                Button("Merge") { merge(tag, into: target) }
+            }
+        } message: { action in
+            switch action {
+            case .delete(let tag):
+                Text("\(tag.items.count) \(tag.items.count == 1 ? "item loses" : "items lose") this tag. "
+                     + "Media keeps its files and its other tags.")
+            case .merge(_, let target):
+                Text("Every item with this tag will be tagged “\(target.name)” instead.")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("category-panel")
+    }
+
+    private var confirmationTitle: String {
+        switch confirmation {
+        case .delete(let tag): return "Delete “\(tag.name)”?"
+        case .merge(let tag, let target): return "Merge “\(tag.name)” into “\(target.name)”?"
+        case nil: return ""
+        }
+    }
+
+    private func add() {
+        let name = newName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        do {
+            _ = try model.store.createTag(named: name, in: category)
+            newName = ""
+        } catch {
+            self.error = error.localizedDescription
+        }
+        fieldFocused = true
+    }
+
+    private func merge(_ tag: Tag, into target: Tag) {
+        do {
+            try model.store.merge([tag, target], into: target)
+            model.statusMessage = "Merged into “\(target.name)”"
+        } catch {
+            model.errorMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct TagListRow: View {
+    @Environment(AppModel.self) private var model
+    let tag: Tag
+    let siblings: [Tag]
+    let categories: [TagCategory]
+    let confirm: (CategoryTagsPanel.Confirmation) -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(tag.name)
+                .lineLimit(1)
+            Spacer()
+            Text("\(tag.items.count)")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("\(tag.items.count) items")
+            RowTrashButton(isVisible: isHovering, label: "Delete \(tag.name)", identifier: "panel-delete-\(tag.name)") {
+                // Unused tags go at once; a tag on media asks first, since removing it is not undoable.
+                if tag.items.isEmpty { model.delete(tag) } else { confirm(.delete(tag)) }
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
         .draggable(CatalogueDrag.tag(tag.id)) {
-            Label(tag.name, systemImage: "tag.fill")
+            Label(tag.name, systemImage: "tag")
                 .padding(6)
                 .background(.regularMaterial, in: Capsule())
         }
-        .contextMenu { TagMenu(tag: tag, categories: categories) }
+        .contextMenu {
+            Button("Show Media") { model.show(.tag(tag.id)) }
+                .disabled(tag.items.isEmpty)
+            TagMenu(tag: tag, categories: categories)
+            let others = siblings.filter { $0.id != tag.id }
+            if !others.isEmpty {
+                Menu("Merge Into") {
+                    ForEach(others) { target in
+                        Button(target.name) { confirm(.merge(tag, into: target)) }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("panel-tag-\(tag.name)")
     }
 }
 
 // MARK: - Playlists page
 
-/// Saved playlists only (the queue is not listed). Open one to edit it; add it back to the queue.
+/// Saved playlists as cards (the queue is not listed). A click opens the playlist's items in the side panel.
 struct PlaylistsPage: View {
     @Environment(AppModel.self) private var model
     let playlists: [Playlist]
 
     var body: some View {
         Group {
-            if let id = model.openPlaylistID, let playlist = playlists.first(where: { $0.id == id }) {
-                PlaylistDetailView(playlist: playlist)
-            } else if playlists.isEmpty {
+            if playlists.isEmpty {
                 ContentUnavailableView {
                     Label("No Playlists", systemImage: "music.note.list")
                 } description: {
@@ -334,12 +392,11 @@ struct PlaylistsPage: View {
                     Button("New Playlist…") { model.prompt(.newPlaylist(adding: [])) }
                 }
             } else {
-                List {
+                CardGrid {
                     ForEach(playlists) { playlist in
-                        PlaylistRow(playlist: playlist)
+                        PlaylistCard(playlist: playlist)
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
                 .accessibilityIdentifier("playlists-list")
             }
         }
@@ -350,38 +407,36 @@ struct PlaylistsPage: View {
                 } label: {
                     Label("New Playlist", systemImage: "plus")
                 }
+                .help("New Playlist")
                 .accessibilityIdentifier("playlists-new")
             }
         }
     }
 }
 
-private struct PlaylistRow: View {
+private struct PlaylistCard: View {
     @Environment(AppModel.self) private var model
     let playlist: Playlist
     @State private var isTargeted = false
 
     var body: some View {
         let count = playlist.entries.count
-        HStack(spacing: 10) {
-            Image(systemName: "music.note.list").foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(playlist.name).font(.body.weight(.medium))
-                Text("\(count) \(count == 1 ? "item" : "items") · \(DurationFormatter.string(from: playlist.totalDuration))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        PageCard(
+            title: playlist.name,
+            subtitle: "\(count) \(count == 1 ? "item" : "items") · \(DurationFormatter.string(from: playlist.totalDuration))",
+            isOpen: model.openPlaylistID == playlist.id,
+            isTargeted: isTargeted,
+            open: { model.togglePlaylist(playlist) }
+        ) {
+            Button { model.addToQueue(playlist) } label: {
+                Image(systemName: "text.badge.plus")
             }
-            Spacer()
-            Button("Add to Queue") { model.addToQueue(playlist) }
-                .disabled(count == 0)
-                .accessibilityIdentifier("playlist-add-\(playlist.name)")
-            Button("Open") { model.openPlaylistID = playlist.id }
-                .accessibilityIdentifier("playlist-open-\(playlist.name)")
+            .buttonStyle(.borderless)
+            .disabled(count == 0)
+            .help("Add to Queue")
+            .accessibilityLabel("Add \(playlist.name) to Queue")
+            .accessibilityIdentifier("playlist-add-\(playlist.name)")
         }
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { model.openPlaylistID = playlist.id }
-        .listRowBackground(isTargeted ? Color.accentColor.opacity(0.2) : nil)
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             let ids = payloads.flatMap { payload -> [UUID] in
                 if case .media(let ids) = payload { return ids }
@@ -393,43 +448,47 @@ private struct PlaylistRow: View {
             return true
         } isTargeted: { isTargeted = $0 }
         .contextMenu {
-            Button("Open") { model.openPlaylistID = playlist.id }
             Button("Add to Queue") { model.addToQueue(playlist) }
+                .disabled(count == 0)
             Divider()
             Button("Rename…") { model.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
             Button("Delete Playlist", role: .destructive) { model.delete(playlist) }
         }
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("playlist-\(playlist.name)")
     }
 }
 
-/// A saved playlist's items: reorder, remove; double-click plays now.
-struct PlaylistDetailView: View {
+/// A saved playlist's items: drag to reorder, trash to remove, double-click to play now.
+struct PlaylistItemsPanel: View {
     @Environment(AppModel.self) private var model
     let playlist: Playlist
 
     var body: some View {
         @Bindable var model = model
         let entries = playlist.orderedEntries
+        let count = entries.count
 
         VStack(spacing: 0) {
-            HStack {
-                Button {
-                    model.openPlaylistID = nil
+            PanelHeader(
+                title: playlist.name,
+                subtitle: "\(count) \(count == 1 ? "item" : "items") · \(DurationFormatter.string(from: playlist.totalDuration))",
+                close: { model.openPlaylistID = nil }
+            ) {
+                Menu {
+                    Button("Add to Queue") { model.addToQueue(playlist) }
+                        .disabled(entries.isEmpty)
+                    Button("Rename…") { model.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
+                    Divider()
+                    Button("Delete Playlist", role: .destructive) { model.delete(playlist) }
                 } label: {
-                    Label("Playlists", systemImage: "chevron.left")
+                    Image(systemName: "ellipsis.circle")
                 }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("playlist-back")
-                Text(playlist.name).font(.headline)
-                Spacer()
-                Button("Add to Queue") { model.addToQueue(playlist) }
-                    .disabled(entries.isEmpty)
-                Button("Rename…") { model.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("\(playlist.name) actions")
+                .accessibilityIdentifier("panel-playlist-menu")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
             Divider()
             if entries.isEmpty {
                 ContentUnavailableView(
@@ -441,7 +500,7 @@ struct PlaylistDetailView: View {
                 List(selection: $model.entrySelection) {
                     ForEach(entries) { entry in
                         if let item = entry.item {
-                            QueueRow(item: item, isCurrent: model.playback.currentItem?.id == item.id)
+                            PlaylistItemRow(item: item) { remove([entry]) }
                                 .tag(entry.id)
                         }
                     }
@@ -449,7 +508,7 @@ struct PlaylistDetailView: View {
                         model.store.moveEntries(in: playlist, fromOffsets: offsets, toOffset: destination)
                     }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                .listStyle(.inset)
                 .contextMenu(forSelectionType: UUID.self) { ids in
                     let chosen = entries.filter { ids.contains($0.id) }
                     if let first = chosen.first?.item {
@@ -477,11 +536,39 @@ struct PlaylistDetailView: View {
             model.store.add(model.items(withIDs: ids), to: playlist)
             return true
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("playlist-detail")
     }
 
     private func remove(_ entries: [PlaylistEntry]) {
         model.entrySelection.subtract(entries.map(\.id))
         model.store.remove(entries, from: playlist)
+    }
+}
+
+private struct PlaylistItemRow: View {
+    @Environment(AppModel.self) private var model
+    let item: MediaItem
+    let remove: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Thumbnail(item: item)
+                .frame(width: 48)
+            MediaTitleLabel(item: item)
+            Spacer(minLength: 4)
+            Text(DurationFormatter.string(from: item.duration))
+                .font(.callout)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            RowTrashButton(isVisible: isHovering, label: "Remove \(item.title)", identifier: "panel-remove-\(item.title)",
+                           action: remove)
+        }
+        .padding(.vertical, 2)
+        .onHover { isHovering = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("panel-item-\(item.title)")
     }
 }

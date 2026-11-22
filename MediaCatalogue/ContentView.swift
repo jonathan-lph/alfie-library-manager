@@ -13,10 +13,18 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
 
-        VStack(spacing: 0) {
-            splitView
-            PlayerBar()
+        Group {
+            if model.isWatchingVideo {
+                VideoScreen()
+            } else {
+                VStack(spacing: 0) {
+                    splitView
+                    PlayerBar()
+                }
+            }
         }
+        .onChange(of: model.playback.currentItem?.id) { _, _ in model.playbackDidChange() }
+        .onChange(of: model.playback.isPlaying) { _, _ in model.playbackDidChange() }
         .fileImporter(
             isPresented: $model.isImporting,
             allowedContentTypes: [.audio, .movie, .video, .folder],
@@ -65,10 +73,6 @@ struct ContentView: View {
                 .navigationTitle(title)
                 .toolbar { toolbar }
                 .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search titles, files and tags")
-                .inspector(isPresented: $model.showTagPanel) {
-                    TagPanel(items: selectedItems, categories: categories, tags: tags)
-                        .inspectorColumnWidth(min: 240, ideal: 290, max: 400)
-                }
         }
     }
 
@@ -107,33 +111,81 @@ struct ContentView: View {
 
     // MARK: Views
 
-    @ViewBuilder
+    /// The page, then the side panel when the page has one open. The panel is part of the detail column,
+    /// so opening it narrows the page and leaves the sidebar where it is.
     private var detail: some View {
-        VStack(spacing: 0) {
-            if model.playback.currentItem?.kind == .video {
-                VideoSurface(player: model.engine.player)
-                    .frame(minHeight: 180, idealHeight: 320, maxHeight: 420)
-                    .background(.black)
-                    // AVPlayerView without controls is not exposed to accessibility on its own.
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityIdentifier("video-surface")
-                    .playerFocusRing(model.playerHasFocus, cornerRadius: 0)
-                    .reportsPlayerFrame("video")
-                Divider()
-            }
-            Group {
-                switch page {
-                case .queue: QueuePage()
-                case .tags: TagsPage(categories: categories, tags: tags)
-                case .playlists: PlaylistsPage(playlists: playlists)
-                case .home, .tag: home
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Group {
+                    switch page {
+                    case .queue: QueuePage()
+                    case .tags: TagsPage(categories: categories, tags: tags)
+                    case .playlists: PlaylistsPage(playlists: playlists)
+                    case .home, .tag: home
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
+                StatusBar(count: statusCount, message: model.statusMessage)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            StatusBar(count: page == .queue ? model.queue.count : visibleItems.count, message: model.statusMessage)
+            .frame(minWidth: 360)
+            if hasSidePanel {
+                Divider()
+                sidePanel
+                    .frame(width: 300)
+                    .frame(maxHeight: .infinity)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.18), value: hasSidePanel)
+    }
+
+    /// Media count for Home and Queue; the card pages have their counts on the cards.
+    private var statusCount: Int? {
+        switch page {
+        case .queue: return model.queue.count
+        case .home, .tag: return visibleItems.count
+        case .tags, .playlists: return nil
+        }
+    }
+
+    private var openCategory: (category: TagCategory?, tags: [Tag])? {
+        guard let key = model.openCategoryKey else { return nil }
+        if key == AppModel.uncategorisedKey {
+            let uncategorised = tags.filter { $0.category == nil }
+            return uncategorised.isEmpty ? nil : (nil, uncategorised)
+        }
+        return categories.first { AppModel.sectionKey($0) == key }.map { ($0, $0.sortedTags) }
+    }
+
+    private var openPlaylist: Playlist? {
+        model.openPlaylistID.flatMap { id in playlists.first { $0.id == id } }
+    }
+
+    private var hasSidePanel: Bool {
+        switch page {
+        case .home, .tag: return model.showTagPanel
+        case .tags: return openCategory != nil
+        case .playlists: return openPlaylist != nil
+        case .queue: return false
+        }
+    }
+
+    @ViewBuilder
+    private var sidePanel: some View {
+        switch page {
+        case .home, .tag:
+            TagPanel(items: selectedItems, categories: categories, tags: tags)
+        case .tags:
+            if let open = openCategory {
+                CategoryTagsPanel(category: open.category, tags: open.tags, categories: categories)
+            }
+        case .playlists:
+            if let playlist = openPlaylist {
+                PlaylistItemsPanel(playlist: playlist)
+            }
+        case .queue:
+            EmptyView()
         }
     }
 
@@ -199,25 +251,29 @@ struct ContentView: View {
             .help("Import media files or folders")
             .accessibilityIdentifier("import")
 
-            Button {
-                model.showTagPanel.toggle()
-            } label: {
-                Label("Tag Panel", systemImage: "sidebar.trailing")
+            if page == .home {
+                Button {
+                    model.showTagPanel.toggle()
+                } label: {
+                    Label("Tag Panel", systemImage: "sidebar.trailing")
+                }
+                .help("Show or hide the tag panel")
+                .accessibilityIdentifier("toggle-tag-panel")
             }
-            .help("Show or hide the tag panel")
-            .accessibilityIdentifier("toggle-tag-panel")
         }
     }
 }
 
 private struct StatusBar: View {
-    let count: Int
+    let count: Int?
     let message: String?
 
     var body: some View {
         HStack {
-            Text("\(count) \(count == 1 ? "item" : "items")")
-                .accessibilityIdentifier("item-count")
+            if let count {
+                Text("\(count) \(count == 1 ? "item" : "items")")
+                    .accessibilityIdentifier("item-count")
+            }
             Spacer()
             if let message {
                 Text(message)
@@ -228,6 +284,7 @@ private struct StatusBar: View {
         }
         .font(.callout)
         .foregroundStyle(.secondary)
+        .frame(minHeight: 18)
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .background(.bar)
