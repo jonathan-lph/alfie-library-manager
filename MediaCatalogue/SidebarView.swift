@@ -36,6 +36,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .environment(\.sidebarRowSize, .small)
         .accessibilityIdentifier("sidebar")
         .safeAreaInset(edge: .bottom) {
             HStack {
@@ -53,34 +54,48 @@ struct SidebarView: View {
         }
     }
 
+    /// A category's tags under a header of name, ＋ and a disclosure chevron. The header is drawn here rather
+    /// than by a collapsible Section, whose hover-only chevron left the ＋ with uneven padding.
     private func categorySection(_ category: TagCategory?, tags: [Tag]) -> some View {
         let name = category?.name ?? "Uncategorised"
-        return Section(isExpanded: Binding(
-            get: { !model.isCollapsed(category) },
-            set: { model.setCollapsed(!$0, category) }
-        )) {
-            ForEach(tags) { tag in
-                TagRow(tag: tag, categories: categories)
+        let isExpanded = !model.isCollapsed(category)
+        let toggle = { withAnimation(.easeOut(duration: 0.15)) { model.setCollapsed(isExpanded, category) } }
+        let addTag = { model.prompt(.newTag(categoryID: category?.id, assignTo: [])) }
+        return Section {
+            if isExpanded {
+                ForEach(tags) { tag in
+                    TagRow(tag: tag, categories: categories)
+                }
             }
         } header: {
-            HStack {
+            HStack(spacing: 4) {
                 Text(name)
                 Spacer()
-                Button {
-                    model.prompt(.newTag(categoryID: category?.id, assignTo: []))
-                } label: {
+                Button(action: addTag) {
                     Image(systemName: "plus")
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
                 .help("New Tag in \(name)")
-                .accessibilityLabel("New Tag in \(name)")
-                .accessibilityIdentifier("category-add-\(name)")
+                Button(action: toggle) {
+                    Image(systemName: "chevron.right")
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 16, height: 16)
+                        .contentShape(Rectangle())
+                }
+                .help(isExpanded ? "Collapse" : "Expand")
             }
-            // Sidebar section headers are merged into one accessibility element, so the ＋ is also offered
-            // as a named action on the header.
-            .accessibilityAction(named: "New Tag in \(name)") {
-                model.prompt(.newTag(categoryID: category?.id, assignTo: []))
-            }
+            .buttonStyle(.borderless)
+            .imageScale(.small)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(name)
+            .accessibilityValue(isExpanded ? "expanded" : "collapsed")
+            // Sidebar section headers are merged into one accessibility element, so the buttons are also
+            // offered as named actions on the header.
+            .accessibilityAction(named: "New Tag in \(name)", addTag)
+            .accessibilityAction(named: isExpanded ? "Collapse" : "Expand", toggle)
+            .accessibilityIdentifier("category-add-\(name)")
             .contextMenu {
                 if let category {
                     CategoryMenu(category: category)
@@ -120,12 +135,7 @@ private struct TagRow: View {
     let categories: [TagCategory]
 
     var body: some View {
-        Label {
-            Text(tag.name)
-        } icon: {
-            Image(systemName: "tag.fill")
-                .foregroundStyle(tag.color.color)
-        }
+        Text(tag.name)
         .badge(tag.items.count)
         .tag(SidebarItem.tag(tag.id))
         .accessibilityIdentifier("sidebar-tag-\(tag.name)")
