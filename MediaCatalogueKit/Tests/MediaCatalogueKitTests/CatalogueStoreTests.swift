@@ -78,6 +78,18 @@ import Testing
         #expect(loose.color == .gray)
     }
 
+    @Test func recolouringACategoryRecoloursEveryTagInIt() throws {
+        let catalogue = try TestCatalogue()
+        let mood = try catalogue.store.createCategory(named: "Mood", color: .blue)
+        let chill = try catalogue.store.createTag(named: "Chill", in: mood)
+        let focus = try catalogue.store.createTag(named: "Focus", in: mood)
+
+        catalogue.store.setColor(.orange, for: mood)
+
+        #expect(chill.color == .orange)
+        #expect(focus.color == .orange)
+    }
+
     @Test func theSameTagNameMayExistInDifferentCategories() throws {
         let catalogue = try TestCatalogue()
         let producer = try catalogue.store.createCategory(named: "Producer")
