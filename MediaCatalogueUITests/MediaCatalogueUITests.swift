@@ -111,6 +111,11 @@ final class MediaCatalogueUITests: XCTestCase {
         waitFor(label: title, of: nowPlaying, file: file, line: line)
     }
 
+    func showHome() {
+        element("sidebar-home").click()
+        waitFor(element("item-count"))
+    }
+
     func showQueuePage() {
         element("sidebar-queue").click()
         waitFor(element("queue-list"))
@@ -166,6 +171,8 @@ final class MediaCatalogueUITests: XCTestCase {
     func hoverButton(_ kind: String, _ title: String) -> XCUIElement {
         let card = element("card-\(title)")
         waitFor(card)
+        // XCUITest jumps the pointer; coming from elsewhere makes sure the card sees it arrive.
+        element("item-count").hover()
         card.hover()
         let button = element("\(kind)-\(title)")
         waitFor(button)
@@ -385,6 +392,9 @@ final class MediaCatalogueUITests: XCTestCase {
         buildFourItemQueue()
         play("Alpha")
         waitFor(nowPlaying: "Alpha")
+        // Play shows the Queue page; go back to Home for the next one.
+        waitFor(element("queue-list"))
+        showHome()
         play("Charlie")
         waitFor(nowPlaying: "Charlie")
         waitFor(queueCount: 4)
@@ -402,9 +412,8 @@ final class MediaCatalogueUITests: XCTestCase {
         row.rightClick()
         app.menuItems["Remove from Queue"].firstMatch.click()
         waitFor(nowPlaying: "Delta")
-        // Delta is a video, so it fills the window; Esc returns to the queue.
-        waitFor(element("video-screen"))
-        press(.escape)
+        // Moving on to a video by itself does not go full screen; only the user's Play does.
+        XCTAssertFalse(element("video-screen").exists)
         waitFor(queueCount: 3)
     }
 
@@ -431,7 +440,7 @@ final class MediaCatalogueUITests: XCTestCase {
     }
 
     /// 13. Delta shows a thumbnail and no video on Home. Playing it switches to the Queue page and fills the
-    /// window with the video; Esc returns to the queue list while it keeps playing; the bar's button reopens it.
+    /// window with the video; Esc returns to the queue list and pauses; the bar's button reopens it.
     func test13_videoPlaysFullScreen() {
         launch(tagged: false)
         let thumb = element("thumb-Delta")
@@ -446,7 +455,8 @@ final class MediaCatalogueUITests: XCTestCase {
         press(.escape)
         waitFor(element("queue-list"))
         XCTAssertFalse(element("video-surface").exists)
-        waitFor(label: "Pause", of: playPause())
+        // Leaving the video pauses it.
+        waitFor(label: "Play", of: playPause())
         element("player-watch").click()
         waitFor(element("video-surface"))
     }
@@ -523,6 +533,7 @@ final class MediaCatalogueUITests: XCTestCase {
     func test17_clickingElsewhereReturnsKeysToTheGrid() {
         launch()
         startPlaying("Alpha")
+        showHome()
         select("Bravo")
         press(.space)
         usleep(500_000)
