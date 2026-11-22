@@ -17,10 +17,10 @@ playlists are the exception, not the main route.
 ```
 ┌────────────┬────────────────────────────────────────────┬──────────────┐
 │ Sidebar    │ Toolbar: title · ＋queue [grid|list] panel   🔍 search     │
-│            ├────────────────────────────────────────────┤ Tag panel    │
-│ Home       │                                            │ (opens on    │
-│ Queue   12 │   Detail: Home grid/list, Queue, Tags page,│  selection)  │
-│ Tags       │   Playlists page, or an open playlist      │              │
+│            ├────────────────────────────────────────────┬──────────────┤
+│ Home       │                                            │ Side panel   │
+│ Queue   12 │   Detail: Home grid/list, Queue, Tags page │ (Home: tags; │
+│ Tags       │   or Playlists page                        │ Tags/Playl.: │
 │ Playlists  │                                            │ PRODUCER   ＋│
 │            │                                            │ [tag] [tag]  │
 │ PRODUCER ＋│                                            │ [tag][tag]   │
@@ -31,7 +31,12 @@ playlists are the exception, not the main route.
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-A video surface appears above the detail content while a video is playing.
+The side panel belongs to the page: on Home it is the tag panel, on the Tags page the
+open category's tags, on the Playlists page the open playlist's items. The Queue page
+has none. The panel sits inside the detail area: opening it narrows the page and never
+moves the sidebar.
+
+A playing video is never shown inside a page; it fills the window (see "Video").
 
 ## Sidebar
 
@@ -43,9 +48,11 @@ A video surface appears above the detail content while a video is playing.
 **Section 2 — tags**, one collapsible section per tag category (e.g. Producer, Actor,
 Genre), in creation order:
 
-- Header: category name and a **＋** button that creates a tag *in that category*.
-- Rows: the category's tags, alphabetical, each with its item count. The tag icon uses
-  the category colour. A row can be dragged onto Queue to add the tag.
+- Header: category name, a **＋** button that creates a tag *in that category*, and a
+  chevron that collapses the section. Both are always shown, so the padding is even.
+- Rows: the category's tags, alphabetical, each with its item count. Rows are text
+  only (no icon) and use the small sidebar row size. A row can be dragged onto Queue
+  to add the tag.
 - Header context menu: Rename, Colour, Delete Category.
 - Tag context menu: Add to Queue, Rename, Move to Category ▸, Delete Tag.
 - An **Uncategorised** section appears only while uncategorised tags exist.
@@ -69,11 +76,13 @@ Adaptive grid of cards, about 180 pt wide.
 
 - **Thumbnail** (16:9, rounded): video poster frame or embedded audio artwork;
   otherwise a generic placeholder (music note for audio, film for video). Duration
-  badge bottom-right. A play glyph appears on hover; the playing item shows a speaker
-  badge; queued items show a small queue badge.
-- **Click the thumbnail → play now** (see "Queue" for what that does to the queue).
-- **Click the caption → select**, which opens the tag panel. ⌘/⇧-click anywhere on the
-  card extends the selection. Esc clears it.
+  badge bottom-right. The playing item shows a speaker badge; queued items show a
+  small queue badge.
+- **Click the card (thumbnail or caption) → select**, which opens the tag panel.
+  ⌘/⇧-click anywhere on the card extends the selection. Esc clears it.
+- **Hover buttons**: a **Play** button in the middle of the thumbnail (play now, see
+  "Queue") and an **Add to Queue** button in its top-right corner (a checkmark once
+  queued), so a batch can be queued before anything plays. Only Play plays.
 - **Caption**: title (one line), then up to three tag pills coloured by category and
   "+N" for the rest. Clicking "+N" selects the card (opening the panel).
 - Can be dragged onto Queue or a saved playlist to add it.
@@ -82,8 +91,9 @@ Adaptive grid of cards, about 180 pt wide.
 
 ### List mode
 
-Sortable table: Title, Tags (pills), Duration, Date Added. Row click selects (opens
-the tag panel), double-click plays now. Same dragging and context menu.
+Sortable table: Play / Add to Queue buttons, Title, Tags (pills), Duration, Date
+Added. Row click selects (opens the tag panel); only the row's Play button plays.
+Same dragging and context menu.
 
 ## Tag panel (right side)
 
@@ -133,7 +143,7 @@ next. It is saved with the catalogue and survives relaunch.
 
 **Playing**
 
-- **Play now** (thumbnail click, double-click): if the item is in the queue, jump to
+- **Play now** (a Play button, or double-click on the Queue page or in a playlist): if the item is in the queue, jump to
   it; otherwise insert it right after the current item and jump to it. The rest of the
   queue is kept.
 - Nothing ever replaces the queue. The only way to discard it is the **Clear**
@@ -149,31 +159,53 @@ next. It is saved with the catalogue and survives relaunch.
 
 **Shuffle and repeat** change the play order only; the queue list keeps its order.
 
+## Video
+
+- When a video starts playing — from any page, or by the queue advancing to it — the
+  app switches to the Queue page and the window enters macOS full screen, showing
+  only the video with the player bar beneath it.
+- Esc, the bar's full-screen button, or leaving full screen returns to the Queue page.
+  The video keeps playing (sound only) until paused; the bar's button reopens it.
+- When playback moves to an audio item or stops, full screen ends by itself.
+- A later iteration may float the controls over the video instead.
+
 ## Tags page
 
-For managing categories and bulk-editing tags.
+For managing categories and their tags.
 
-- One block per category: name, colour swatch, its tags as pills with counts.
-- Categories: create, rename, recolour, reorder, delete (tags are kept, uncategorised).
-- Tags: create, rename, delete; pills are multi-selectable for **bulk** Move to
-  Category, Merge (all media gets the surviving tag) and Delete.
-- A pill can be dragged onto Queue to add the tag, or onto another category to move it.
-- Clicking a pill's count shows Home filtered by that tag.
+- The page shows one **card per category**: name and tag count. An Uncategorised card
+  appears while uncategorised tags exist. Toolbar: **New Category**.
+- **Clicking a card opens the side panel** with that category's tags (click again or ✕
+  to close).
+  - At the top, an always-present **Add a tag** field: type a name, Return adds it and
+    keeps the caret there for the next one.
+  - Rows: name and item count; a **trash** button shows on hover. An unused tag is
+    deleted at once; a tag on media asks first.
+  - Row context menu: Show Media, Add to Queue, Rename, Move to Category ▸, Merge
+    Into ▸ (another tag of the category), Delete.
+  - A row can be dragged onto Queue to add the tag, or onto another category card to
+    move it there.
+- Card context menu: Rename, Colour, Move Up / Down, Delete Category (tags are kept,
+  uncategorised).
 
 ## Playlists page
 
 Saved playlists are rare, so they live behind one quick link.
 
-- List of saved playlists: name, item count, total duration.
-- Opening one shows its ordered items (reorder, remove).
-- Actions: Add to Queue, Rename, Delete.
+- One **card per playlist**: name, item count, total duration, and an Add to Queue
+  button.
+- **Clicking a card opens the side panel** with its ordered items: drag to reorder,
+  trash on hover removes, double-click plays now. Its ⋯ menu: Add to Queue, Rename,
+  Delete.
+- Media dragged onto a card or the panel is added to that playlist.
 - Like the queue, a saved playlist holds each item once.
 - A playlist is created by **Save as Playlist…** on the Queue page, or empty from here.
 
 ## Player bar
 
 Previous, play/pause, next; title; scrubber with elapsed/total; shuffle; repeat
-(off / all / one); volume; queue button with count. Previous restarts the item when
+(off / all / one); volume; a full-screen button while a video is current; queue button
+with count. Previous restarts the item when
 more than 3 s in. Dragging a tag or media onto the bar adds it to the queue.
 
 ## Keyboard
@@ -201,7 +233,7 @@ Every action below has a shortcut that the user can change in **Settings ▸ Key
   loaded** (playing or paused). Otherwise they keep their normal meaning: arrows move
   the selection or the caret, Space types a space.
 - The player is the video surface plus the player bar. It takes focus when the user
-  **starts playback** (thumbnail click, double-click, play button) or **clicks it**.
+  **starts playback** (a Play button, double-click, the bar's play button) or **clicks it**.
   It loses focus when the user clicks or tabs anywhere else — the grid, the sidebar,
   the tag panel, a text field.
 - Focus is visible: a focus ring on the video surface, or on the player bar when the
@@ -231,9 +263,11 @@ Other rules:
 
 | Topic | Decision |
 |---|---|
-| Selecting | Caption click (or row click) selects and opens the tag panel; tagging happens there, in bulk. |
+| Selecting | Card click (or row click) selects and opens the tag panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
-| Tags quick link | Management page: categories, and bulk move / merge / delete of tags. |
+| Tags quick link | Category cards; a category's tags are edited in the side panel. |
+| Side panel | Inside the detail area, per page; never on the Queue page. |
+| Video | Plays in macOS full screen from the Queue page; never previewed on Home. |
 | Many tags per category | Collapsible sections in the sidebar and the panel. |
 | Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
 | Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
