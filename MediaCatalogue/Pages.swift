@@ -84,7 +84,9 @@ private struct CardGrid<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 320), spacing: 14)], spacing: 14) {
+            // Fixed-width cards: a narrower page shows fewer columns instead of resizing the cards.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 240), spacing: 14)],
+                      alignment: .leading, spacing: 14) {
                 content
             }
             .padding(20)
@@ -178,7 +180,12 @@ private struct CategoryCard: View {
             isTargeted: isTargeted,
             open: { model.toggleCategory(category) }
         ) {
-            EmptyView()
+            if let category {
+                CategoryColourMenu(category: category)
+            } else {
+                Image(nsImage: TagColor.gray.swatch)
+                    .help("Uncategorised tags are grey")
+            }
         }
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             let moving = payloads.compactMap(\.tagID).compactMap(model.tag(withID:))
@@ -199,7 +206,12 @@ private struct CategoryCard: View {
                     set: { model.store.setColor($0, for: category) }
                 )) {
                     ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
-                        Text(color.rawValue.capitalized).tag(color)
+                        Label {
+                            Text(color.rawValue.capitalized)
+                        } icon: {
+                            Image(nsImage: color.swatch)
+                        }
+                        .tag(color)
                     }
                 }
                 Button("Move Up") { model.store.moveCategories(fromOffsets: [position], toOffset: position - 1) }
@@ -211,6 +223,40 @@ private struct CategoryCard: View {
             }
         }
         .accessibilityIdentifier("tags-category-\(name)")
+    }
+}
+
+/// A category's colour swatch; choosing a colour recolours every tag in the category.
+struct CategoryColourMenu: View {
+    @Environment(AppModel.self) private var model
+    let category: TagCategory
+
+    var body: some View {
+        Menu {
+            Picker("Colour", selection: Binding(
+                get: { category.color },
+                set: { model.store.setColor($0, for: category) }
+            )) {
+                ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
+                    Label {
+                        Text(color.rawValue.capitalized)
+                    } icon: {
+                        Image(nsImage: color.swatch)
+                    }
+                    .tag(color)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(nsImage: category.color.swatch)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Colour of \(category.name) and its tags")
+        .accessibilityLabel("Colour of \(category.name)")
+        .accessibilityValue(category.color.rawValue.capitalized)
+        .accessibilityIdentifier("category-colour-\(category.name)")
     }
 }
 
