@@ -59,13 +59,10 @@ struct SidebarView: View {
         }
     }
 
-    /// A category's tags under a header of name, ＋ and a disclosure chevron. The header is drawn here rather
-    /// than by a collapsible Section, whose hover-only chevron left the ＋ with uneven padding.
+    /// A category's tags under a header that collapses and expands them on click. The chevron shows while the
+    /// pointer is over the header. New tags come from the header's context menu or the Tags page.
     private func categorySection(_ category: TagCategory?, tags: [Tag]) -> some View {
-        let name = category?.name ?? "Uncategorised"
         let isExpanded = !model.isCollapsed(category)
-        let toggle = { withAnimation(.easeOut(duration: 0.15)) { model.setCollapsed(isExpanded, category) } }
-        let addTag = { model.prompt(.newTag(categoryID: category?.id, assignTo: [])) }
         return Section {
             if isExpanded {
                 ForEach(tags) { tag in
@@ -73,38 +70,52 @@ struct SidebarView: View {
                 }
             }
         } header: {
-            HStack(spacing: 4) {
-                Text(name)
-                Spacer()
-                Button(action: addTag) {
-                    Image(systemName: "plus")
-                        .frame(width: 16, height: 16)
-                        .contentShape(Rectangle())
-                }
-                .help("New Tag in \(name)")
-                Button(action: toggle) {
-                    Image(systemName: "chevron.right")
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .frame(width: 16, height: 16)
-                        .contentShape(Rectangle())
-                }
-                .help(isExpanded ? "Collapse" : "Expand")
+            CategoryHeader(category: category, isExpanded: isExpanded) {
+                withAnimation(.easeOut(duration: 0.15)) { model.setCollapsed(isExpanded, category) }
             }
-            .buttonStyle(.borderless)
-            .imageScale(.small)
-            .foregroundStyle(.secondary)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(name)
-            .accessibilityValue(isExpanded ? "expanded" : "collapsed")
-            // Sidebar section headers are merged into one accessibility element, so the buttons are also
-            // offered as named actions on the header.
-            .accessibilityAction(named: "New Tag in \(name)", addTag)
-            .accessibilityAction(named: isExpanded ? "Collapse" : "Expand", toggle)
-            .accessibilityIdentifier("category-add-\(name)")
-            .contextMenu {
-                if let category {
-                    CategoryMenu(category: category)
-                }
+        }
+    }
+}
+
+private struct CategoryHeader: View {
+    @Environment(AppModel.self) private var model
+    let category: TagCategory?
+    let isExpanded: Bool
+    let toggle: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        let name = category?.name ?? "Uncategorised"
+        let addTag = { model.prompt(.newTag(categoryID: category?.id, assignTo: [])) }
+        HStack(spacing: 4) {
+            Text(name)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right")
+                .imageScale(.small)
+                .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .opacity(isHovering ? 1 : 0)
+        }
+        // The list's header inset is wider on the leading side; this evens out the chevron's side.
+        .padding(.trailing, 13)
+        .foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: toggle)
+        .onHover { isHovering = $0 }
+        .help(isExpanded ? "Collapse \(name)" : "Expand \(name)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityValue(isExpanded ? "expanded" : "collapsed")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, toggle)
+        .accessibilityAction(named: isExpanded ? "Collapse" : "Expand", toggle)
+        .accessibilityAction(named: "New Tag in \(name)", addTag)
+        .accessibilityIdentifier("category-header-\(name)")
+        .contextMenu {
+            Button("New Tag in \(name)…", action: addTag)
+            if let category {
+                Divider()
+                CategoryMenu(category: category)
             }
         }
     }
