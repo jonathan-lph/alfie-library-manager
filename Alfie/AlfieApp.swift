@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 @main
-struct MediaCatalogueApp: App {
+struct AlfieApp: App {
     @State private var model = AppModel()
     @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
 
@@ -16,7 +16,7 @@ struct MediaCatalogueApp: App {
 
     var body: some Scene {
         // File ▸ New Window is replaced in AppCommands, so this group keeps one main window.
-        WindowGroup("Media Catalogue", id: "main") {
+        WindowGroup("Alfie", id: "main") {
             ContentView()
                 .environment(model)
                 .modelContainer(model.container)

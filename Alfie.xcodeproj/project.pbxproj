@@ -16,27 +16,27 @@
 			containerPortal = AA0000000000000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = AA0000000000000000000301;
-			remoteInfo = MediaCatalogue;
+			remoteInfo = Alfie;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		AA0000000000000000000401 /* MediaCatalogue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MediaCatalogue.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA0000000000000000000402 /* MediaCatalogueUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MediaCatalogueUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		AA0000000000000000000403 /* MediaCatalogue.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MediaCatalogue.entitlements; sourceTree = "<group>"; };
-		AA0000000000000000000405 /* MediaCatalogueKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MediaCatalogueKit; sourceTree = "<group>"; };
+		AA0000000000000000000401 /* Alfie.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Alfie.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000402 /* AlfieUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AlfieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000403 /* Alfie.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Alfie.entitlements; sourceTree = "<group>"; };
 		AA0000000000000000000404 /* architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = architecture.md; sourceTree = "<group>"; };
+		AA0000000000000000000405 /* MediaCatalogueKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MediaCatalogueKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		AA0000000000000000000501 /* MediaCatalogue */ = {
+		AA0000000000000000000501 /* Alfie */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MediaCatalogue;
+			path = Alfie;
 			sourceTree = "<group>";
 		};
-		AA0000000000000000000502 /* MediaCatalogueUITests */ = {
+		AA0000000000000000000502 /* AlfieUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MediaCatalogueUITests;
+			path = AlfieUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -64,8 +64,8 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000405 /* MediaCatalogueKit */,
-				AA0000000000000000000501 /* MediaCatalogue */,
-				AA0000000000000000000502 /* MediaCatalogueUITests */,
+				AA0000000000000000000501 /* Alfie */,
+				AA0000000000000000000502 /* AlfieUITests */,
 				AA0000000000000000000703 /* Config */,
 				AA0000000000000000000704 /* docs */,
 				AA0000000000000000000702 /* Products */,
@@ -75,8 +75,8 @@
 		AA0000000000000000000702 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				AA0000000000000000000401 /* MediaCatalogue.app */,
-				AA0000000000000000000402 /* MediaCatalogueUITests.xctest */,
+				AA0000000000000000000401 /* Alfie.app */,
+				AA0000000000000000000402 /* AlfieUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,7 +84,7 @@
 		AA0000000000000000000703 /* Config */ = {
 			isa = PBXGroup;
 			children = (
-				AA0000000000000000000403 /* MediaCatalogue.entitlements */,
+				AA0000000000000000000403 /* Alfie.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -100,9 +100,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		AA0000000000000000000301 /* MediaCatalogue */ = {
+		AA0000000000000000000301 /* Alfie */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AA0000000000000000000902 /* Build configuration list for PBXNativeTarget "MediaCatalogue" */;
+			buildConfigurationList = AA0000000000000000000902 /* Build configuration list for PBXNativeTarget "Alfie" */;
 			buildPhases = (
 				AA0000000000000000000801 /* Sources */,
 				AA0000000000000000000601 /* Frameworks */,
@@ -113,19 +113,19 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				AA0000000000000000000501 /* MediaCatalogue */,
+				AA0000000000000000000501 /* Alfie */,
 			);
-			name = MediaCatalogue;
+			name = Alfie;
 			packageProductDependencies = (
 				AA0000000000000000000102 /* MediaCatalogueKit */,
 			);
-			productName = MediaCatalogue;
-			productReference = AA0000000000000000000401 /* MediaCatalogue.app */;
+			productName = Alfie;
+			productReference = AA0000000000000000000401 /* Alfie.app */;
 			productType = "com.apple.product-type.application";
 		};
-		AA0000000000000000000302 /* MediaCatalogueUITests */ = {
+		AA0000000000000000000302 /* AlfieUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = AA0000000000000000000903 /* Build configuration list for PBXNativeTarget "MediaCatalogueUITests" */;
+			buildConfigurationList = AA0000000000000000000903 /* Build configuration list for PBXNativeTarget "AlfieUITests" */;
 			buildPhases = (
 				AA0000000000000000000802 /* Sources */,
 				AA0000000000000000000602 /* Frameworks */,
@@ -137,13 +137,13 @@
 				AA0000000000000000000202 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				AA0000000000000000000502 /* MediaCatalogueUITests */,
+				AA0000000000000000000502 /* AlfieUITests */,
 			);
-			name = MediaCatalogueUITests;
+			name = AlfieUITests;
 			packageProductDependencies = (
 			);
-			productName = MediaCatalogueUITests;
-			productReference = AA0000000000000000000402 /* MediaCatalogueUITests.xctest */;
+			productName = AlfieUITests;
+			productReference = AA0000000000000000000402 /* AlfieUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -165,7 +165,7 @@
 					};
 				};
 			};
-			buildConfigurationList = AA0000000000000000000901 /* Build configuration list for PBXProject "MediaCatalogue" */;
+			buildConfigurationList = AA0000000000000000000901 /* Build configuration list for PBXProject "Alfie" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -182,8 +182,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				AA0000000000000000000301 /* MediaCatalogue */,
-				AA0000000000000000000302 /* MediaCatalogueUITests */,
+				AA0000000000000000000301 /* Alfie */,
+				AA0000000000000000000302 /* AlfieUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -225,7 +225,7 @@
 /* Begin PBXTargetDependency section */
 		AA0000000000000000000202 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = AA0000000000000000000301 /* MediaCatalogue */;
+			target = AA0000000000000000000301 /* Alfie */;
 			targetProxy = AA0000000000000000000201 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -271,7 +271,8 @@
 		AA0000000000000000000A03 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/MediaCatalogue.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Alfie.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -279,14 +280,14 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Media Catalogue";
+				INFOPLIST_KEY_CFBundleDisplayName = Alfie;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.mediacatalogue.MediaCatalogue;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.alfie.Alfie;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -294,7 +295,8 @@
 		AA0000000000000000000A04 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = Config/MediaCatalogue.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Alfie.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
@@ -302,14 +304,14 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Media Catalogue";
+				INFOPLIST_KEY_CFBundleDisplayName = Alfie;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.mediacatalogue.MediaCatalogue;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.alfie.Alfie;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -323,9 +325,9 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.mediacatalogue.MediaCatalogueUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.alfie.AlfieUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_TARGET_NAME = MediaCatalogue;
+				TEST_TARGET_NAME = Alfie;
 			};
 			name = Debug;
 		};
@@ -338,16 +340,16 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = dev.mediacatalogue.MediaCatalogueUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.alfie.AlfieUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				TEST_TARGET_NAME = MediaCatalogue;
+				TEST_TARGET_NAME = Alfie;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		AA0000000000000000000901 /* Build configuration list for PBXProject "MediaCatalogue" */ = {
+		AA0000000000000000000901 /* Build configuration list for PBXProject "Alfie" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA0000000000000000000A01 /* Debug */,
@@ -356,7 +358,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		AA0000000000000000000902 /* Build configuration list for PBXNativeTarget "MediaCatalogue" */ = {
+		AA0000000000000000000902 /* Build configuration list for PBXNativeTarget "Alfie" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA0000000000000000000A03 /* Debug */,
@@ -365,7 +367,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		AA0000000000000000000903 /* Build configuration list for PBXNativeTarget "MediaCatalogueUITests" */ = {
+		AA0000000000000000000903 /* Build configuration list for PBXNativeTarget "AlfieUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA0000000000000000000A05 /* Debug */,

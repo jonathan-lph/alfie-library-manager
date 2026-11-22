@@ -3,7 +3,7 @@ import XCTest
 /// End-to-end scenarios from docs/handoff.md (WP7). Each launch uses an in-memory store seeded with
 /// Alpha, Bravo, Charlie (30 s silent audio) and Delta (video); `tagged` adds Mood: Chill, Focus.
 @MainActor
-final class MediaCatalogueUITests: XCTestCase {
+final class AlfieUITests: XCTestCase {
     var app: XCUIApplication!
 
     override func setUp() async throws {
