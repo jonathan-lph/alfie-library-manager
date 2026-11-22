@@ -16,16 +16,16 @@ playlists are the exception, not the main route.
 
 ```
 ┌────────────┬────────────────────────────────────────────┬──────────────┐
-│ Sidebar    │ Toolbar: title · ＋queue [grid|list] panel   🔍 search     │
+│ Sidebar    │ Toolbar: title · page buttons │ 🔍 search (fixed width)    │
 │            ├────────────────────────────────────────────┬──────────────┤
 │ Home       │                                            │ Side panel   │
 │ Queue   12 │   Detail: Home grid/list, Queue, Tags page │ (Home: tags; │
 │ Tags       │   or Playlists page                        │ Tags/Playl.: │
 │ Playlists  │                                            │ PRODUCER   ＋│
 │            │                                            │ [tag] [tag]  │
-│ PRODUCER ＋│                                            │ [tag][tag]   │
+│ PRODUCER   │                                            │ [tag][tag]   │
 │  tag       ├────────────────────────────────────────────┤ ACTOR      ＋│
-│ ACTOR    ＋│ status: "12 items" · last message          │ Kind   Audio │
+│ ACTOR      │ status: "12 items" · last message          │ Kind   Audio │
 ├────────────┴────────────────────────────────────────────┴──────────────┤
 │ Player bar: ⏮ ⏯ ⏭ · title + scrubber · shuffle, repeat, volume, queue  │
 └────────────────────────────────────────────────────────────────────────┘
@@ -48,13 +48,15 @@ A playing video is never shown inside a page; it fills the window (see "Video").
 **Section 2 — tags**, one collapsible section per tag category (e.g. Producer, Actor,
 Genre), in creation order:
 
-- Header: category name, a **＋** button that creates a tag *in that category*, and a
-  chevron that collapses the section. Both are always shown, so the padding is even.
+- Header: category name, with a chevron at the trailing edge that shows only while the
+  pointer is over the header. Clicking anywhere on the header collapses or expands the
+  section. The chevron's side has the same padding as the name's (allowing for the
+  icon's own bounding box).
 - Rows: the category's tags, alphabetical, each with its item count. Rows are text
   only (no icon) and use the small sidebar row size; the quick links keep the
   regular size. A row can be dragged onto Queue
   to add the tag.
-- Header context menu: Rename, Colour, Delete Category.
+- Header context menu: New Tag in <category>…, Rename, Colour, Delete Category.
 - Tag context menu: Add to Queue, Rename, Move to Category ▸, Delete Tag.
 - An **Uncategorised** section appears only while uncategorised tags exist.
 - A **New Category** button sits at the bottom of the sidebar.
@@ -69,7 +71,14 @@ selection rule is implemented and tested in `SidebarItem.normalize`.)
 - **Search** (toolbar): matches title, file name and tag names; case- and
   accent-insensitive. Combines with the sidebar tag filter.
 - **View mode** (toolbar segmented control, remembered): Grid or List.
-- **Add All to Queue** (toolbar): appends everything currently shown.
+- **Import** (toolbar, tray-and-arrow icon): Home only.
+
+### Toolbar
+
+Each page's buttons sit in one group; the search field is always its own group after
+them, at a fixed width so it never collapses to an icon (`.searchable` did while the
+sidebar animated). Home: view mode, Import. Queue: Save as Playlist…, Clear. Tags: New
+Category. Playlists: New Playlist (text-badge-plus icon).
 
 ### Grid mode
 
@@ -82,6 +91,9 @@ columns; cards never resize.
   small queue badge.
 - **Click the card (thumbnail or caption) → select**, which opens the tag panel.
   ⌘/⇧-click anywhere on the card extends the selection. Esc clears it.
+- **Double-click → play now.**
+- Clicking the one selected card again, or clicking empty space, clears the selection
+  and closes the tag panel.
 - **Hover buttons**: a **Play** button in the middle of the thumbnail (play now, see
   "Queue") and an **Add to Queue** button in its top-right corner (a checkmark once
   queued), so a batch can be queued before anything plays. Only Play plays.
@@ -94,7 +106,8 @@ columns; cards never resize.
 ### List mode
 
 Sortable table: Play / Add to Queue buttons, Title, Tags (pills), Duration, Date
-Added. Row click selects (opens the tag panel); only the row's Play button plays.
+Added. Row click selects (opens the tag panel); double-click or the row's Play button
+plays. Clicking empty space clears the selection and closes the panel.
 Same dragging and context menu.
 
 ## Tag panel (right side)
@@ -119,7 +132,8 @@ tags of everything selected.**
   Title, File name, Kind, Duration, Date added, Location (with Show in Finder). With
   several items selected: Items, Total duration.
 - The panel opens on the first selection and stays open (so the grid reflows once,
-  not on every click). It closes with its toolbar button or Esc with nothing selected.
+  not on every click). It closes when the selection is cleared (a click on empty space or
+  on the selected card), with Esc, or with View ▸ Hide Tag Panel (⌥⌘I).
 
 ## Queue
 
@@ -134,14 +148,14 @@ next. It is saved with the catalogue and survives relaunch.
   snapshot, not a live link.
 - **Add media** (a card, a row, a multi-selection) → appends them.
 - Two ways to add, always both available:
-  - **Add to Queue** in the context menu, the toolbar (**Add All to Queue** for
-    everything shown) and by shortcut;
+  - **Add to Queue** on a card's hover button or row button, in the context menu and by
+    shortcut;
   - **dragging** the tag or media onto the sidebar Queue row, the Queue page, or the
     player bar.
 - No list holds an item twice. An item already in the queue is skipped, and the status
   bar reports "Added 14, 3 already in queue".
 - Adding several tags gives their union. For media that has *both* of two tags,
-  select the two tags (Home narrows) and use Add All to Queue.
+  select the two tags (Home narrows), select the cards and use Add to Queue.
 
 **Playing**
 
