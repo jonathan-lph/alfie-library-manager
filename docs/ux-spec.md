@@ -33,8 +33,8 @@ playlists are the exception, not the main route.
 
 The side panel belongs to the page: on Home it is the tag panel, on the Tags page the
 open category's tags, on the Playlists page the open playlist's items. The Queue page
-has none. The panel sits inside the detail area: opening it narrows the page and never
-moves the sidebar.
+has none. The panel slides in from the right edge of the detail area, its divider
+with it; the page narrows in one step and the sidebar never moves.
 
 A playing video is never shown inside a page; it fills the window (see "Video").
 
@@ -51,7 +51,8 @@ Genre), in creation order:
 - Header: category name, a **＋** button that creates a tag *in that category*, and a
   chevron that collapses the section. Both are always shown, so the padding is even.
 - Rows: the category's tags, alphabetical, each with its item count. Rows are text
-  only (no icon) and use the small sidebar row size. A row can be dragged onto Queue
+  only (no icon) and use the small sidebar row size; the quick links keep the
+  regular size. A row can be dragged onto Queue
   to add the tag.
 - Header context menu: Rename, Colour, Delete Category.
 - Tag context menu: Add to Queue, Rename, Move to Category ▸, Delete Tag.
@@ -72,7 +73,8 @@ selection rule is implemented and tested in `SidebarItem.normalize`.)
 
 ### Grid mode
 
-Adaptive grid of cards, about 180 pt wide.
+Grid of fixed-width cards (200 pt). A narrower page (the side panel open) shows fewer
+columns; cards never resize.
 
 - **Thumbnail** (16:9, rounded): video poster frame or embedded audio artwork;
   otherwise a generic placeholder (music note for audio, film for video). Duration
@@ -161,11 +163,12 @@ next. It is saved with the catalogue and survives relaunch.
 
 ## Video
 
-- When a video starts playing — from any page, or by the queue advancing to it — the
-  app switches to the Queue page and the window enters macOS full screen, showing
-  only the video with the player bar beneath it.
-- Esc, the bar's full-screen button, or leaving full screen returns to the Queue page.
-  The video keeps playing (sound only) until paused; the bar's button reopens it.
+- Any Play button (Home, a playlist, double-click on the Queue page) shows the Queue
+  page. For a video it also puts the window into macOS full screen, showing only the
+  video with the player bar beneath it. The bar's full-screen button does the same.
+- Nothing else enters full screen: the queue moving on to a video by itself does not.
+- Esc, the bar's buttons, or leaving full screen returns to the Queue page and
+  **pauses** the video. The toolbar, sidebar and page are as they were.
 - When playback moves to an audio item or stops, full screen ends by itself.
 - A later iteration may float the controls over the video instead.
 
@@ -173,7 +176,9 @@ next. It is saved with the catalogue and survives relaunch.
 
 For managing categories and their tags.
 
-- The page shows one **card per category**: name and tag count. An Uncategorised card
+- The page shows one **card per category**: name, tag count and a **colour dot**.
+  Choosing a colour from the dot recolours every tag in the category (tags always
+  take their category's colour; uncategorised tags are grey). An Uncategorised card
   appears while uncategorised tags exist. Toolbar: **New Category**.
 - **Clicking a card opens the side panel** with that category's tags (click again or ✕
   to close).
