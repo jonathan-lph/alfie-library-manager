@@ -684,6 +684,22 @@ final class AlfieUITests: XCTestCase {
             .map { String($0.identifier.dropFirst("row-".count)) }
     }
 
+    /// selection with it and adds no second tag.
+    func test22_duplicateNewTagOffersTheExistingTag() {
+        launch()
+        select("Alpha")
+        waitFor(value: "off", of: chip("Focus"))
+        element("panel-add-Mood").click()
+        enterName("focus")
+        let use = app.buttons["Use Existing Tag"].firstMatch
+        XCTAssertTrue(use.waitForExistence(timeout: 10), "the existing-tag offer appears")
+        use.click()
+        waitFor(value: "on", of: chip("Focus"))
+        let focusRows = app.outlines["sidebar"].descendants(matching: .any).matching(identifier: "sidebar-tag-Focus")
+        XCTAssertEqual(focusRows.count, 1, "no second Focus tag")
+        XCTAssertFalse(sidebarTag("focus").exists)
+    }
+
     /// 24. The list's sort survives leaving Home: Date Added, newest first, is still applied on return.
     func test24_listSortIsKeptAcrossPages() {
         launch(tagged: false)

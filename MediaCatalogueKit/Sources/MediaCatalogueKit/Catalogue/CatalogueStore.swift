@@ -335,6 +335,13 @@ public final class CatalogueStore {
         }
     }
 
+    /// The tag with this name in the category (`nil`: among uncategorised tags), compared as names are for
+    /// uniqueness.
+    public func tag(named name: String, in category: TagCategory?) -> Tag? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return tags().first { $0.category?.id == category?.id && Self.sameName($0.name, name) }
+    }
+
     private func ensureNoTag(named name: String, in category: TagCategory?, except: Tag?) throws {
         let clash = tags().contains {
             $0.id != except?.id && $0.category?.id == category?.id && Self.sameName($0.name, name)

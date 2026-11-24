@@ -123,7 +123,8 @@ tags of everything selected.**
   - Filter field at the top (filters tag names across all categories).
   - One block per category, in sidebar order, collapsible (shares the sidebar's
     collapsed state). Header: name and **＋** (new tag in that category, assigned to
-    the selection immediately).
+    the selection immediately). If the category already has a tag of that name, an
+    alert offers **Use Existing Tag**, which assigns that tag instead.
   - Tags are **toggle chips in a wrapping flow**, coloured by category: applied tags
     first, then the rest alphabetically. Chips size to their text, so short and long
     names both fit without truncation. A category with more than about 20 unapplied

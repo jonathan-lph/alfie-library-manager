@@ -42,7 +42,7 @@ struct ContentView: View {
             model.importMedia(from: files)
             return !files.isEmpty
         }
-        .sheet(isPresented: $model.isNamePromptPresented) {
+        .sheet(isPresented: $model.isNamePromptPresented, onDismiss: { model.namePromptDidDismiss() }) {
             NamePromptSheet()
         }
         .alert(
@@ -55,6 +55,22 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
+        }
+        .alert(
+            "“\(model.existingTagOffer?.tagName ?? "")” Already Exists",
+            isPresented: Binding(
+                get: { model.existingTagOffer != nil },
+                set: { if !$0 { model.existingTagOffer = nil } }
+            ),
+            presenting: model.existingTagOffer
+        ) { offer in
+            Button("Use Existing Tag") { model.acceptExistingTagOffer() }
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("use-existing-tag")
+            Button("Cancel", role: .cancel) { model.existingTagOffer = nil }
+        } message: { offer in
+            let count = offer.itemIDs.count
+            Text("\(offer.categoryName) already has a tag named “\(offer.tagName)”. Tag the \(count == 1 ? "selected item" : "\(count) selected items") with it instead?")
         }
         .onChange(of: model.playback.errorMessage) { _, message in
             if let message {

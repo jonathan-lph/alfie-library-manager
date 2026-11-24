@@ -45,6 +45,14 @@ enum HomeViewMode: String, CaseIterable, Identifiable {
     var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
 }
 
+/// A new tag's name matched one already in its category; the user may tag the items with that one instead.
+struct ExistingTagOffer: Equatable {
+    let tagID: UUID
+    let tagName: String
+    let categoryName: String
+    let itemIDs: [UUID]
+}
+
 /// Home's list sort: a column and a direction. Remembered across pages and launches.
 struct HomeSort: Equatable {
     enum Key: String, CaseIterable {
@@ -150,6 +158,9 @@ final class AppModel {
     var nameText = ""
     var statusMessage: String?
     var errorMessage: String?
+    var existingTagOffer: ExistingTagOffer?
+    /// Held until the name sheet has gone, since an alert cannot open while the sheet is closing.
+    @ObservationIgnored private var pendingTagOffer: ExistingTagOffer?
 
     init() {
         isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
@@ -441,8 +452,36 @@ final class AppModel {
     }
 
     func newTag(categoryID: UUID?, assignTo itemIDs: [UUID]) throws {
-        let tag = try store.createTag(named: nameText, in: categoryID.flatMap(category(withID:)))
-        store.setTag(tag, assigned: true, on: items(withIDs: itemIDs))
+        let category = categoryID.flatMap(category(withID:))
+        do {
+            let tag = try store.createTag(named: nameText, in: category)
+            store.setTag(tag, assigned: true, on: items(withIDs: itemIDs))
+        } catch CatalogueError.duplicateTag {
+            // From the tag panel there is something to tag, so offer the existing tag instead of failing.
+            guard !itemIDs.isEmpty, let existing = store.tag(named: nameText, in: category) else { throw CatalogueError.duplicateTag(nameText) }
+            pendingTagOffer = ExistingTagOffer(
+                tagID: existing.id,
+                tagName: existing.name,
+                categoryName: category?.name ?? "Uncategorised",
+                itemIDs: itemIDs
+            )
+        }
+    }
+
+    /// The name sheet closed: show any offer it left.
+    func namePromptDidDismiss() {
+        existingTagOffer = pendingTagOffer
+        pendingTagOffer = nil
+    }
+
+    /// Accepts an `ExistingTagOffer`: tags its items with the existing tag.
+    func acceptExistingTagOffer() {
+        guard let offer = existingTagOffer else { return }
+        existingTagOffer = nil
+        guard let tag = tag(withID: offer.tagID) else { return }
+        let items = items(withIDs: offer.itemIDs)
+        store.setTag(tag, assigned: true, on: items)
+        statusMessage = "Tagged \(items.count) \(items.count == 1 ? "item" : "items") with “\(tag.name)”"
     }
 
     // MARK: Catalogue actions

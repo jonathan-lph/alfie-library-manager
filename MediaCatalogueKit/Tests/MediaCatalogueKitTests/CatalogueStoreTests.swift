@@ -403,3 +403,24 @@ import Testing
         #expect(result.summary() == text)
     }
 }
+
+@MainActor
+@Suite struct TagLookupTests {
+    let catalogue: TestCatalogue
+
+    init() throws {
+        catalogue = try TestCatalogue()
+    }
+
+    @Test func findsATagByNameWithinItsCategoryOnly() throws {
+        let mood = try catalogue.store.createCategory(named: "Mood")
+        let genre = try catalogue.store.createCategory(named: "Genre")
+        let chill = try catalogue.store.createTag(named: "Chill", in: mood)
+        let loose = try catalogue.store.createTag(named: "Loose")
+
+        #expect(catalogue.store.tag(named: "chill ", in: mood)?.id == chill.id, "compared as uniqueness compares")
+        #expect(catalogue.store.tag(named: "Chill", in: genre) == nil)
+        #expect(catalogue.store.tag(named: "Chill", in: nil) == nil)
+        #expect(catalogue.store.tag(named: "loose", in: nil)?.id == loose.id)
+    }
+}
