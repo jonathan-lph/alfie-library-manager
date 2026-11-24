@@ -326,7 +326,8 @@ final class AlfieUITests: XCTestCase {
     /// the header collapses and expands it.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
-        element("new-category").click()
+        element("sidebar-tags").click()
+        element("tags-new-category").click()
         enterName("Genre")
         clickCategoryAdd("Genre")
         enterName("Jazz")
@@ -336,6 +337,7 @@ final class AlfieUITests: XCTestCase {
         XCTAssertFalse(sidebarTag("Jazz").exists)
         categoryHeader("Genre").click()
         waitFor(sidebarTag("Jazz"))
+        element("sidebar-home").click()
         select("Alpha")
         waitFor(value: "off", of: chip("Jazz"))
     }

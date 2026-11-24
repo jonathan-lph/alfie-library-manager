@@ -43,20 +43,6 @@ struct SidebarView: View {
         // back to the regular size (NavRow).
         .environment(\.sidebarRowSize, .small)
         .accessibilityIdentifier("sidebar")
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Button {
-                    model.prompt(.newCategory)
-                } label: {
-                    Label("New Category", systemImage: "plus.circle")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("new-category")
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-        }
     }
 
     /// A category's tags under a header that collapses and expands them on click. The chevron shows while the

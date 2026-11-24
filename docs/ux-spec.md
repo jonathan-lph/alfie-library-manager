@@ -59,7 +59,6 @@ Genre), in creation order:
 - Header context menu: New Tag in <category>…, Rename, Colour, Delete Category.
 - Tag context menu: Add to Queue, Rename, Move to Category ▸, Delete Tag.
 - An **Uncategorised** section appears only while uncategorised tags exist.
-- A **New Category** button sits at the bottom of the sidebar.
 
 Selection: a quick link is exclusive. Tags can be multi-selected (⌘-click, ⇧-click);
 selecting tags shows Home **narrowed** to media that has *all* of them. There is no
