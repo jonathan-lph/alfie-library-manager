@@ -96,10 +96,6 @@ struct ContentView: View {
         return CatalogueQuery(tagFilter: filter, searchText: model.searchText).apply(to: items)
     }
 
-    private var selectedItems: [MediaItem] {
-        items.filter { model.selection.contains($0.id) }
-    }
-
     private var title: String {
         switch page {
         case .queue: return "Queue"
@@ -187,7 +183,7 @@ struct ContentView: View {
     private var sidePanel: some View {
         switch page {
         case .home, .tag:
-            TagPanel(items: selectedItems, categories: categories, tags: tags)
+            HomeTagPanel(items: items, categories: categories, tags: tags)
         case .tags:
             if let open = openCategory {
                 CategoryTagsPanel(category: open.category, tags: open.tags, categories: categories)
@@ -269,6 +265,20 @@ struct ContentView: View {
                                prompt: "Search titles, files and tags")
                 .frame(minWidth: 140, idealWidth: 220, maxWidth: 220)
         }
+    }
+}
+
+/// The tag panel for Home's selection. Its own view, so a selection change redraws the panel and not the
+/// whole window (which would filter the catalogue again and hand the grid or table a new array).
+private struct HomeTagPanel: View {
+    @Environment(AppModel.self) private var model
+    let items: [MediaItem]
+    let categories: [TagCategory]
+    let tags: [Tag]
+
+    var body: some View {
+        let selection = model.selection
+        TagPanel(items: items.filter { selection.contains($0.id) }, categories: categories, tags: tags)
     }
 }
 

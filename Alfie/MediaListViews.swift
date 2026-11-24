@@ -13,14 +13,17 @@ struct MediaTableView: View {
     var body: some View {
         @Bindable var model = model
         let sorted = items.sorted(using: sortOrder)
-
+        // Worked out once here rather than in every row.
+        let queued = Set(model.queue.itemIDs)
+        let currentID = model.playback.currentItem?.id
+        let selectedInOrder = model.selection.count > 1 ? sorted.map(\.id).filter(model.selection.contains) : []
         Table(of: MediaItem.self, selection: $model.selection, sortOrder: $sortOrder) {
             TableColumn("") { item in
-                RowActions(item: item)
+                RowActions(item: item, isQueued: queued.contains(item.id))
             }
             .width(52)
             TableColumn("Title", value: \.title, comparator: .localizedStandard) { item in
-                MediaTitleLabel(item: item)
+                MediaTitleLabel(item: item, isCurrent: item.id == currentID)
                     .accessibilityIdentifier("row-\(item.title)")
             }
             TableColumn("Tags") { item in
@@ -40,7 +43,7 @@ struct MediaTableView: View {
         } rows: {
             ForEach(sorted) { item in
                 TableRow(item)
-                    .draggable(CatalogueDrag.media(model.dragIDs(for: item)))
+                    .draggable(CatalogueDrag.media(model.dragIDs(for: item, selectedInOrder: selectedInOrder)))
             }
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
@@ -69,9 +72,9 @@ struct MediaTableView: View {
 private struct RowActions: View {
     @Environment(AppModel.self) private var model
     let item: MediaItem
+    let isQueued: Bool
 
     var body: some View {
-        let isQueued = model.queue.contains(itemID: item.id)
         HStack(spacing: 6) {
             Button { model.playNow(item) } label: {
                 Image(systemName: "play.fill")
@@ -159,7 +162,7 @@ struct QueueRow: View {
         HStack(spacing: 10) {
             Thumbnail(item: item)
                 .frame(width: 64, height: 36)
-            MediaTitleLabel(item: item)
+            MediaTitleLabel(item: item, isCurrent: isCurrent)
             Spacer()
             TagChips(tags: item.sortedTags)
             Text(DurationFormatter.string(from: item.duration))
@@ -204,9 +207,10 @@ struct Thumbnail: View {
     let item: MediaItem
 
     var body: some View {
+        let image = ThumbnailCache.shared.image(for: item)
         ZStack {
             Rectangle().fill(.quaternary)
-            if let data = item.thumbnail, let image = NSImage(data: data) {
+            if let image {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -221,12 +225,37 @@ struct Thumbnail: View {
     }
 }
 
+/// Decoded thumbnails by item. Thumbnails live in external storage, so reading `item.thumbnail` loads a file
+/// and decoding it costs more; without the cache every redraw of every visible card did both.
+@MainActor
+final class ThumbnailCache {
+    static let shared = ThumbnailCache()
+
+    private final class Entry {
+        let image: NSImage?
+        init(_ image: NSImage?) { self.image = image }
+    }
+
+    private let cache: NSCache<NSUUID, Entry> = {
+        let cache = NSCache<NSUUID, Entry>()
+        cache.countLimit = 1_000
+        return cache
+    }()
+
+    func image(for item: MediaItem) -> NSImage? {
+        let key = item.id as NSUUID
+        if let entry = cache.object(forKey: key) { return entry.image }
+        let image = item.thumbnail.flatMap(NSImage.init(data:))
+        cache.setObject(Entry(image), forKey: key)
+        return image
+    }
+}
+
 struct MediaTitleLabel: View {
-    @Environment(AppModel.self) private var model
     let item: MediaItem
+    let isCurrent: Bool
 
     var body: some View {
-        let isCurrent = model.playback.currentItem?.id == item.id
         HStack(spacing: 6) {
             Image(systemName: isCurrent ? "speaker.wave.2.fill" : (item.kind == .video ? "film" : "music.note"))
                 .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))

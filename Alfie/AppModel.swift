@@ -204,10 +204,11 @@ final class AppModel {
         return true
     }
 
-    /// Dragging an item that is part of the selection drags the whole selection.
-    func dragIDs(for item: MediaItem) -> [UUID] {
+    /// Dragging an item that is part of the selection drags the whole selection, in `order` (the page's
+    /// selected IDs in display order, worked out once per redraw rather than once per row).
+    func dragIDs(for item: MediaItem, selectedInOrder order: [UUID]) -> [UUID] {
         guard selection.contains(item.id), selection.count > 1 else { return [item.id] }
-        return store.items().map(\.id).filter(selection.contains)
+        return order
     }
 
     /// A Play button on an item: plays it, shows the Queue page, and puts a video in full screen.

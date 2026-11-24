@@ -19,7 +19,11 @@ struct MediaGridView: View {
     private static let spacing: CGFloat = 16
 
     var body: some View {
-        ScrollViewReader { proxy in
+        // Worked out once here rather than in every card.
+        let queued = Set(model.queue.itemIDs)
+        let currentID = model.playback.currentItem?.id
+        let selectedInOrder = model.selection.count > 1 ? items.map(\.id).filter(model.selection.contains) : []
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: Self.cardWidth, maximum: Self.cardWidth), spacing: Self.spacing)],
@@ -30,12 +34,17 @@ struct MediaGridView: View {
                         MediaCard(
                             item: item,
                             isSelected: model.selection.contains(item.id),
+                            isPlaying: item.id == currentID,
+                            isQueued: queued.contains(item.id),
+                            dragIDs: model.dragIDs(for: item, selectedInOrder: selectedInOrder),
                             onSelect: { select(item, .replace) }
                         )
                         .id(item.id)
-                        .background(GeometryReader { geometry in
-                            Color.clear.preference(key: CardFrames.self, value: [item.id: geometry.frame(in: .global)])
-                        })
+                        // Straight into the router (not observed), so scrolling redraws nothing.
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                            router.frames[item.id] = frame
+                        }
+                        .onDisappear { router.frames[item.id] = nil }
                     }
                 }
                 .padding(Self.spacing)
@@ -69,7 +78,6 @@ struct MediaGridView: View {
                     model.selection = []
                 }
             }
-            .onPreferenceChange(CardFrames.self) { frames in router.frames = frames }
             .onAppear {
                 router.onClick = { id, flags in
                     guard let item = items.first(where: { $0.id == id }) else { return }
@@ -166,14 +174,14 @@ private struct MediaCard: View {
     @Environment(AppModel.self) private var model
     let item: MediaItem
     let isSelected: Bool
+    let isPlaying: Bool
+    let isQueued: Bool
+    let dragIDs: [UUID]
     let onSelect: () -> Void
 
     @State private var isHovering = false
 
     var body: some View {
-        let isPlaying = model.playback.currentItem?.id == item.id
-        let isQueued = model.queue.contains(itemID: item.id)
-
         VStack(alignment: .leading, spacing: 6) {
             thumbnail(isPlaying: isPlaying, isQueued: isQueued)
             Caption(item: item)
@@ -195,7 +203,7 @@ private struct MediaCard: View {
                 .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
         )
         .onHover { isHovering = $0 }
-        .draggable(CatalogueDrag.media(model.dragIDs(for: item))) {
+        .draggable(CatalogueDrag.media(dragIDs)) {
             Thumbnail(item: item).frame(width: 120)
         }
         .contextMenu {
@@ -314,13 +322,6 @@ private struct Caption: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 2)
-    }
-}
-
-private struct CardFrames: PreferenceKey {
-    static let defaultValue: [UUID: CGRect] = [:]
-    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
-        value.merge(nextValue()) { $1 }
     }
 }
 
