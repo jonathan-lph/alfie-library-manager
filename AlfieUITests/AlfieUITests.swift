@@ -684,6 +684,14 @@ final class AlfieUITests: XCTestCase {
             .map { String($0.identifier.dropFirst("row-".count)) }
     }
 
+    func clearAndType(_ text: String) {
+        let field = element("name-field")
+        waitFor(field)
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(text)
+        element("name-confirm").click()
+    }
+
     /// selection with it and adds no second tag.
     func test22_duplicateNewTagOffersTheExistingTag() {
         launch()
@@ -698,6 +706,24 @@ final class AlfieUITests: XCTestCase {
         let focusRows = app.outlines["sidebar"].descendants(matching: .any).matching(identifier: "sidebar-tag-Focus")
         XCTAssertEqual(focusRows.count, 1, "no second Focus tag")
         XCTAssertFalse(sidebarTag("focus").exists)
+    }
+
+    /// 23. Right-clicking a chip in the tag panel renames the tag everywhere, then deletes it.
+    func test23_tagPanelChipMenuRenamesAndDeletes() {
+        launch()
+        select("Alpha")
+        waitFor(value: "on", of: chip("Chill"))
+        chip("Chill").rightClick()
+        app.menuItems["Rename…"].firstMatch.click()
+        clearAndType("Calm")
+        waitFor(sidebarTag("Calm"))
+        waitFor(value: "on", of: chip("Calm"))
+        XCTAssertFalse(sidebarTag("Chill").exists)
+
+        chip("Calm").rightClick()
+        app.menuItems["Delete Tag"].firstMatch.click()
+        waitUntil("Calm is deleted") { !sidebarTag("Calm").exists && !chip("Calm").exists }
+        XCTAssertTrue(chip("Focus").exists)
     }
 
     /// 24. The list's sort survives leaving Home: Date Added, newest first, is still applied on return.

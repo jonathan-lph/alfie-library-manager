@@ -131,6 +131,8 @@ tags of everything selected.**
     tags shows the first rows and "Show all N".
   - Chip states: **on** (every selected item has it), **off** (none), **mixed** (some
     — shown with a dash; one click sets it on all, a second removes it from all).
+  - Right-clicking a chip shows the tag's menu (as in the sidebar): Add to Queue,
+    Rename…, Move to Category ▸, Delete Tag.
   - Changes apply immediately; there is no Save button.
 - **Metadata**, below the tags, as a **two-column grid** (label left, value right):
   Title, File name, Kind, Duration, Date created (when the file has one), Date added,

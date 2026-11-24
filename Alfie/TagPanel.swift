@@ -26,11 +26,13 @@ struct TagPanel: View {
                             .textFieldStyle(.roundedBorder)
                             .accessibilityIdentifier("panel-filter")
                         ForEach(categories) { category in
-                            CategoryChips(category: category, tags: category.sortedTags, items: items, filter: filter)
+                            CategoryChips(category: category, tags: category.sortedTags, items: items, filter: filter,
+                                          categories: categories)
                         }
                         let uncategorised = tags.filter { $0.category == nil }
                         if !uncategorised.isEmpty {
-                            CategoryChips(category: nil, tags: uncategorised, items: items, filter: filter)
+                            CategoryChips(category: nil, tags: uncategorised, items: items, filter: filter,
+                                          categories: categories)
                         }
                         Divider()
                         MetadataGrid(items: items)
@@ -66,6 +68,7 @@ private struct CategoryChips: View {
     let tags: [Tag]
     let items: [MediaItem]
     let filter: String
+    let categories: [TagCategory]
 
     @State private var showAll = false
     private static let unappliedLimit = 20
@@ -115,6 +118,8 @@ private struct CategoryChips: View {
                             ToggleChip(tag: tag, state: states[tag.id] ?? .off) {
                                 toggle(tag, from: states[tag.id] ?? .off)
                             }
+                            // Rename, move or delete the tag itself (not just its use on the selection).
+                            .contextMenu { TagMenu(tag: tag, categories: categories) }
                         }
                     }
                     if visibleUnapplied.count < unapplied.count {
