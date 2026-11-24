@@ -32,11 +32,21 @@ public enum SilentWAV {
     }
 }
 
-/// Generates a small H.264 video of a solid colour, for tests and the UI-testing seed.
+/// Generates a small H.264 video of a solid colour, for tests and the UI-testing seed. `creationDate` is
+/// embedded as the file's creation date metadata.
 public enum TestVideo {
-    public static func write(to url: URL, seconds: Int) async throws {
-        let width = 320, height = 180, framesPerSecond = 10
+    public static func write(
+        to url: URL, seconds: Int, width: Int = 320, height: Int = 180, creationDate: Date? = nil
+    ) async throws {
+        let framesPerSecond = 10
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        if let creationDate {
+            let item = AVMutableMetadataItem()
+            item.identifier = .commonIdentifierCreationDate
+            item.value = ISO8601DateFormatter().string(from: creationDate) as NSString
+            item.dataType = kCMMetadataBaseDataType_UTF8 as String
+            writer.metadata = [item]
+        }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: width,

@@ -31,6 +31,11 @@ public final class MediaItem {
     public var kindRaw: String
     public var duration: TimeInterval
     public var dateAdded: Date
+    /// When the recording was made, from the file's embedded metadata; `nil` when the file does not say.
+    public var dateCreated: Date?
+    /// Whether the file's metadata has been read for `dateCreated` (items imported before it existed are
+    /// read once, later).
+    public var dateCreatedChecked: Bool = false
     /// Last known location; the bookmark is the source of truth.
     public var path: String
     public var bookmark: Data?
@@ -49,6 +54,7 @@ public final class MediaItem {
         kind: MediaKind,
         duration: TimeInterval = 0,
         dateAdded: Date = .now,
+        dateCreated: Date? = nil,
         path: String,
         bookmark: Data? = nil,
         thumbnail: Data? = nil
@@ -58,6 +64,8 @@ public final class MediaItem {
         self.kindRaw = kind.rawValue
         self.duration = duration
         self.dateAdded = dateAdded
+        self.dateCreated = dateCreated
+        self.dateCreatedChecked = true
         self.path = path
         self.bookmark = bookmark
         self.thumbnail = thumbnail
@@ -67,6 +75,9 @@ public final class MediaItem {
         get { MediaKind(rawValue: kindRaw) ?? .audio }
         set { kindRaw = newValue.rawValue }
     }
+
+    /// `dateCreated` for sorting: items without one sort before the oldest dated item.
+    public var sortableDateCreated: Date { dateCreated ?? .distantPast }
 
     public var fileName: String { URL(fileURLWithPath: path).lastPathComponent }
 

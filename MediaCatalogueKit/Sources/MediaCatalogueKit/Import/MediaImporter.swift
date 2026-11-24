@@ -6,16 +6,27 @@ public struct MediaMetadata: Equatable, Sendable {
     public var duration: TimeInterval
     /// JPEG data: embedded artwork, or a frame of the video.
     public var thumbnail: Data?
+    /// When the recording was made, if the file says.
+    public var dateCreated: Date?
 
-    public init(title: String? = nil, duration: TimeInterval = 0, thumbnail: Data? = nil) {
+    public init(title: String? = nil, duration: TimeInterval = 0, thumbnail: Data? = nil, dateCreated: Date? = nil) {
         self.title = title
         self.duration = duration
         self.thumbnail = thumbnail
+        self.dateCreated = dateCreated
     }
 }
 
 public protocol MediaMetadataReading: Sendable {
     func metadata(for url: URL) async -> MediaMetadata
+    /// Only the creation date, for items imported before it was recorded.
+    func dateCreated(for url: URL) async -> Date?
+}
+
+public extension MediaMetadataReading {
+    func dateCreated(for url: URL) async -> Date? {
+        await metadata(for: url).dateCreated
+    }
 }
 
 /// Reads the embedded title, the duration and a thumbnail with AVFoundation.
@@ -41,7 +52,30 @@ public struct AVMetadataReader: MediaMetadataReading {
         if result.thumbnail == nil {
             result.thumbnail = await Self.posterFrame(of: asset, duration: result.duration)
         }
+        result.dateCreated = await Self.creationDate(of: asset)
         return result
+    }
+
+    public func dateCreated(for url: URL) async -> Date? {
+        await Self.creationDate(of: AVURLAsset(url: url))
+    }
+
+    /// The embedded creation date (QuickTime/MP4 creation date, ID3 recording date and the like).
+    private static func creationDate(of asset: AVURLAsset) async -> Date? {
+        guard let item = try? await asset.load(.creationDate) else { return nil }
+        if let date = try? await item.load(.dateValue) { return date }
+        // Some files store it only as text.
+        guard let text = try? await item.load(.stringValue) else { return nil }
+        return parseDate(text)
+    }
+
+    static func parseDate(_ text: String) -> Date? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let iso = ISO8601DateFormatter()
+        if let date = iso.date(from: trimmed) { return date }
+        iso.formatOptions = [.withFullDate]
+        if let date = iso.date(from: String(trimmed.prefix(10))) { return date }
+        return nil
     }
 
     /// A frame from early in the video; `nil` for audio-only files.
@@ -136,12 +170,24 @@ public final class MediaImporter {
                     duration: metadata.duration,
                     path: file.path,
                     bookmark: bookmarks.bookmark(for: file),
-                    thumbnail: metadata.thumbnail
+                    thumbnail: metadata.thumbnail,
+                    dateCreated: metadata.dateCreated
                 )
                 summary.imported += 1
             }
         }
         return summary
+    }
+
+    /// Reads the creation date of items imported before it was recorded. Each item is read once; files that
+    /// cannot be reached are tried again next time.
+    public func backfillDateCreated(locator: any MediaLocator) async {
+        for item in store.items() where !item.dateCreatedChecked {
+            guard let url = try? locator.open(item) else { continue }
+            let date = await metadataReader.dateCreated(for: url)
+            locator.close(url)
+            store.setDateCreated(date, for: item)
+        }
     }
 
     /// A file yields itself; a folder yields every regular file beneath it, in a stable order.

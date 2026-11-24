@@ -145,6 +145,7 @@ classDiagram
         MediaKind kind
         TimeInterval duration
         Date dateAdded
+        Date? dateCreated
         String path
         Data bookmark
         Data thumbnail
@@ -204,8 +205,8 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
 ## Key flows
 
 **Import.** User picks or drops files/folders → `MediaImporter` expands folders, keeps
-audio/video by uniform type, skips paths already catalogued, reads title and duration,
-takes embedded artwork or a video poster frame as the thumbnail, creates a bookmark →
+audio/video by uniform type, skips paths already catalogued, reads title, duration and
+creation date, takes embedded artwork or a video poster frame as the thumbnail, creates a bookmark →
 `CatalogueStore.addItem`.
 
 **Browse and search.** Home shows all media as a grid or a list. The search field

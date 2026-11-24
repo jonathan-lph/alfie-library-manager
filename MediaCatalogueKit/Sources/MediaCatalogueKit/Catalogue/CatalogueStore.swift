@@ -79,10 +79,12 @@ public final class CatalogueStore {
         duration: TimeInterval,
         path: String,
         bookmark: Data?,
-        thumbnail: Data? = nil
+        thumbnail: Data? = nil,
+        dateCreated: Date? = nil
     ) -> MediaItem {
         let item = MediaItem(
-            title: title, kind: kind, duration: duration, path: path, bookmark: bookmark, thumbnail: thumbnail
+            title: title, kind: kind, duration: duration, dateCreated: dateCreated, path: path, bookmark: bookmark,
+            thumbnail: thumbnail
         )
         context.insert(item)
         save()
@@ -91,6 +93,13 @@ public final class CatalogueStore {
 
     public func rename(_ item: MediaItem, to title: String) throws {
         item.title = try Self.cleaned(title)
+        save()
+    }
+
+    /// Records the creation date read from the file (`nil`: the file has none), so it is not read again.
+    public func setDateCreated(_ date: Date?, for item: MediaItem) {
+        item.dateCreated = date
+        item.dateCreatedChecked = true
         save()
     }
 
