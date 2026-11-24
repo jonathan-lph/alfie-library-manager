@@ -8,9 +8,10 @@ struct AlfieApp: App {
     @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
 
     init() {
-        // Every UI-test launch starts from the system appearance.
+        // Every UI-test launch starts from the system appearance and the default tag limit.
         if AppearanceMode.store !== UserDefaults.standard {
             AppearanceMode.store.removeObject(forKey: AppearanceMode.storageKey)
+            AppearanceMode.store.removeObject(forKey: HomeTagLimit.storageKey)
         }
     }
 
@@ -83,8 +84,18 @@ struct SettingsView: View {
     }
 }
 
+/// How many tag chips Home shows per item before "+N". 0 means all of them.
+enum HomeTagLimit {
+    static let storageKey = "homeTagLimit"
+    static let defaultValue = 3
+    static let choices = [1, 2, 3, 5, 0]
+
+    static func label(_ limit: Int) -> String { limit == 0 ? "All" : "\(limit)" }
+}
+
 struct GeneralSettingsView: View {
     @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
+    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
 
     var body: some View {
         Form {
@@ -95,6 +106,13 @@ struct GeneralSettingsView: View {
             }
             .pickerStyle(.inline)
             .accessibilityIdentifier("appearance-picker")
+
+            Picker("Tags shown per item on Home", selection: $tagLimit) {
+                ForEach(HomeTagLimit.choices, id: \.self) { limit in
+                    Text(HomeTagLimit.label(limit)).tag(limit)
+                }
+            }
+            .accessibilityIdentifier("tag-limit-picker")
         }
         .formStyle(.grouped)
     }

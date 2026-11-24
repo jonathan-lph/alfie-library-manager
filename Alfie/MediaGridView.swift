@@ -310,15 +310,8 @@ private struct Caption: View {
             Text(item.title)
                 .font(.callout.weight(.medium))
                 .lineLimit(1)
-            HStack(spacing: 4) {
-                TagChips(tags: Array(tags.prefix(3)))
-                if tags.count > 3 {
-                    Text("+\(tags.count - 3)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(height: 16, alignment: .leading)
+            LimitedTagChips(tags: tags)
+                .frame(height: 16, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 2)

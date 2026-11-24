@@ -98,18 +98,19 @@ columns; cards never resize.
 - **Hover buttons**: a **Play** button in the middle of the thumbnail (play now, see
   "Queue") and an **Add to Queue** button in its top-right corner (a checkmark once
   queued), so a batch can be queued before anything plays. Only Play plays.
-- **Caption**: title (one line), then up to three tag pills coloured by category and
-  "+N" for the rest. Clicking "+N" selects the card (opening the panel).
+- **Caption**: title (one line), then tag pills coloured by category, up to the limit
+  in Settings ▸ General (three by default), and "+N" for the rest. Clicking "+N" selects the card (opening the panel).
 - Can be dragged onto Queue or a saved playlist to add it.
 - Context menu: Play Now, Add to Queue, Add to Playlist ▸, Show in Finder,
   Remove from Catalogue.
 
 ### List mode
 
-Sortable table: Play / Add to Queue buttons, Title, Tags (pills), Duration, Date
-Created, Date Added. The sort is remembered when leaving Home and across launches.
-Date Created comes from the file's metadata (for a video without a creation-date
-tag, the container's own creation time) and is empty when the file has none. Row click selects (opens the tag panel); double-click or the row's Play button
+Sortable table: Play / Add to Queue buttons, Title, Tags (pills, limited as in the
+grid), Duration, Date Created, Date Added. The sort is remembered when leaving Home
+and across launches. Date Created comes from the file's metadata (for a video without
+a creation-date tag, the container's own creation time) and is empty when the file
+has none. Row click selects (opens the tag panel); double-click or the row's Play button
 plays. Clicking empty space clears the selection and closes the panel.
 Same dragging and context menu.
 
@@ -236,7 +237,12 @@ more than 3 s in. Dragging a tag or media onto the bar adds it to the queue.
 
 ## Keyboard
 
-Every action below has a shortcut that the user can change in **Settings ▸ Keyboard**.
+Every action below has a shortcut that the user can change in **Settings ▸ General**
+
+- Appearance: System, Light or Dark.
+- **Tags shown per item on Home**: 1, 2, 3 (default), 5 or All.
+
+**Settings ▸ Keyboard**.
 
 | Action | Default |
 |---|---|

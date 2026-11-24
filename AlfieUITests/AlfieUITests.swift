@@ -669,6 +669,28 @@ final class AlfieUITests: XCTestCase {
     }
     // MARK: Tag panel, sort, tag limit, date created, video keys
 
+    /// Opens Settings on the General tab (Settings remembers its last tab, so click it only if needed).
+    func openGeneralSettings() {
+        app.typeKey(",", modifierFlags: .command)
+        if !settings("tag-limit-picker").waitForExistence(timeout: 3) {
+            let tab = app.toolbars.descendants(matching: .any).matching(NSPredicate(format: "label == 'General' OR title == 'General'")).firstMatch
+            XCTAssertTrue(tab.waitForExistence(timeout: 5))
+            tab.click()
+        }
+        XCTAssertTrue(settings("tag-limit-picker").waitForExistence(timeout: 5))
+    }
+
+    func setTagLimit(_ label: String) {
+        openGeneralSettings()
+        let picker = settings("tag-limit-picker")
+        picker.click()
+        // Look inside the pop-up: the menu bar has hidden items with the same titles.
+        let item = picker.menuItems[label].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.click()
+        closeSettings()
+    }
+
     /// A list-view column header, by its title.
     func columnHeader(_ title: String) -> XCUIElement {
         let table = element("media-table")
@@ -764,6 +786,29 @@ final class AlfieUITests: XCTestCase {
         let cells = element("media-table").descendants(matching: .any)
             .matching(NSPredicate(format: "value CONTAINS '2020' OR label CONTAINS '2020'"))
         waitUntil("one row shows 2020") { cells.count >= 1 }
+    }
+
+    /// 26. Home shows three tag chips then "+N"; Settings ▸ General changes the limit, All removes "+N".
+    func test26_tagLimitSetting() {
+        launch()
+        select("Bravo")
+        for name in ["Calm", "Deep"] {
+            element("panel-add-Mood").click()
+            enterName(name)
+            waitFor(value: "on", of: chip(name))
+        }
+        // Bravo: Calm, Chill, Deep, Focus.
+        waitFor(caption("Bravo"), labelContains: "+1")
+        setTagLimit("1")
+        waitFor(caption("Bravo"), labelContains: "+3")
+        setTagLimit("All")
+        waitUntil("no +N with All") { !caption("Bravo").label.contains("+") }
+        XCTAssertTrue(caption("Bravo").label.contains("Focus"))
+
+        setTagLimit("3")
+        setViewMode("List")
+        let more = element("media-table").descendants(matching: .any).matching(identifier: "more-tags")
+        waitUntil("the list shows +N for Bravo only") { more.count == 1 }
     }
 
 }

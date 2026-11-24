@@ -32,7 +32,7 @@ struct MediaTableView: View {
                     .accessibilityIdentifier("row-\(item.title)")
             }
             TableColumn("Tags") { item in
-                TagChips(tags: item.sortedTags)
+                LimitedTagChips(tags: item.sortedTags)
             }
             TableColumn("Duration", value: \.duration) { item in
                 Text(DurationFormatter.string(from: item.duration))
@@ -277,6 +277,26 @@ struct MediaTitleLabel: View {
             Text(item.title)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .lineLimit(1)
+        }
+    }
+}
+
+/// Up to the Settings ▸ General limit of chips, then "+N" for the rest (Home's list and grid).
+struct LimitedTagChips: View {
+    let tags: [Tag]
+    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var storedLimit = HomeTagLimit.defaultValue
+
+    var body: some View {
+        let limit = storedLimit > 0 ? storedLimit : tags.count
+        HStack(spacing: 4) {
+            TagChips(tags: Array(tags.prefix(limit)))
+            if tags.count > limit {
+                Text("+\(tags.count - limit)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .help(tags.dropFirst(limit).map(\.name).joined(separator: ", "))
+                    .accessibilityIdentifier("more-tags")
+            }
         }
     }
 }

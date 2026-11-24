@@ -46,7 +46,7 @@ C4Container
         Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. Native window: sidebar, home grid/list, Queue, Tags and Playlists pages, tag panel, player bar, settings.")
         Container(kit, "MediaCatalogueKit", "Swift package, linked in-process", "Domain model and all behaviour: catalogue, tag categories, tagging, the queue, playlists, import, thumbnails, playback. No UI code.")
         ContainerDb(db, "Catalogue store", "SwiftData on SQLite", "Media records (title, kind, duration, bookmark, thumbnail), tag categories, tags, the queue, saved playlists. Lives in the app's sandbox container.")
-        ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override, home view mode (grid / list), home list sort, keyboard bindings, skip interval.")
+        ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override, home view mode (grid / list), home list sort, tags shown per item, keyboard bindings, skip interval.")
     }
 
     System_Ext(fs, "File system", "Linked media files")
