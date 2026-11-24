@@ -251,7 +251,9 @@ A chord without (Space, ← / → by default) is performed only if `AppModel.pla
 is true and an item is loaded; otherwise the event is passed through untouched, so
 arrows and Space keep their normal meaning in the grid, sidebar and text fields.
 Player focus is set when playback is started or the player is clicked, and cleared
-when any other view takes focus. Menus read the same bindings, so they always display
+when any other view takes focus. While a video is on screen the player always has the keys,
+from any of the app's windows (in macOS full screen the toolbar is a window of its own),
+except while text is being edited. Menus read the same bindings, so they always display
 the current shortcut.
 
 ## Testing strategy

@@ -667,6 +667,7 @@ final class AlfieUITests: XCTestCase {
         XCTAssertTrue(element("panel-item-Bravo").exists)
         XCTAssertFalse(element("tag-panel").exists)
     }
+
     // MARK: Tag panel, sort, tag limit, date created, video keys
 
     /// Opens Settings on the General tab (Settings remembers its last tab, so click it only if needed).
@@ -714,6 +715,7 @@ final class AlfieUITests: XCTestCase {
         element("name-confirm").click()
     }
 
+    /// 22. Creating a tag whose name exists in the category offers the existing tag; accepting tags the
     /// selection with it and adds no second tag.
     func test22_duplicateNewTagOffersTheExistingTag() {
         launch()
@@ -769,6 +771,7 @@ final class AlfieUITests: XCTestCase {
         XCTAssertEqual(tableTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
     }
 
+    /// 25. Delta's embedded creation date shows in the list's Date Created column and in the tag panel; the
     /// audio items, which have none, leave it empty.
     func test25_dateCreatedFromMetadata() {
         launch(tagged: false)
@@ -811,4 +814,22 @@ final class AlfieUITests: XCTestCase {
         waitUntil("the list shows +N for Bravo only") { more.count == 1 }
     }
 
+    /// 27. In the video screen the keys stay with the player wherever the user clicks: on the bar's title,
+    /// after Tab, and on the video.
+    func test27_videoScreenKeysWorkAfterClickingAnywhere() {
+        launch(tagged: false)
+        startPlaying("Delta")
+        waitFor(element("video-screen"))
+        nowPlaying.click()
+        press(.tab)
+        let before = elapsedSeconds()
+        press(.rightArrow)
+        waitUntil("→ seeks forward after Tab") { elapsedSeconds() - before >= 8 }
+        element("video-surface").click()
+        press(.space)
+        waitFor(label: "Play", of: playPause())
+        element("player-elapsed").click()
+        press(.space)
+        waitFor(label: "Pause", of: playPause())
+    }
 }

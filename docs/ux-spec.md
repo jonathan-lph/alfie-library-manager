@@ -268,6 +268,8 @@ Every action below has a shortcut that the user can change in **Settings ▸ Gen
   **starts playback** (a Play button, double-click, the bar's play button) or **clicks it**.
   It loses focus when the user clicks or tabs anywhere else — the grid, the sidebar,
   the tag panel, a text field.
+- While a video is on screen the player always has the keys, wherever the user clicks
+  or tabs (the video, the bar, the full-screen toolbar), except in a text field.
 - Focus is visible: a focus ring on the video surface, or on the player bar when the
   item is audio.
 - Seeking clamps to the start and end of the item; it never skips to another item.

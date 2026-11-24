@@ -164,8 +164,15 @@ final class ShortcutRouter {
             guard let chord = KeyChord(event: event) else { return event }
             let isTextEditing = event.window?.firstResponder is NSText
             let isMainWindow = event.window != nil && event.window === NSApp.mainWindow && event.window?.attachedSheet == nil
+            // In full screen the toolbar lives in a window of its own, so while a video is up any of the app's
+            // windows counts except Settings and one showing a sheet.
+            let isVideoWindow = event.window.map {
+                $0.attachedSheet == nil && $0.sheetParent == nil
+                    && $0.identifier?.rawValue != "com_apple_SwiftUI_Settings_window"
+            } ?? false
             let handled = MainActor.assumeIsolated {
-                self?.handle(chord, isTextEditing: isTextEditing, isMainWindow: isMainWindow) ?? false
+                self?.handle(chord, isTextEditing: isTextEditing, isMainWindow: isMainWindow,
+                             isVideoWindow: isVideoWindow) ?? false
             }
             return handled ? nil : event
         }
@@ -180,10 +187,18 @@ final class ShortcutRouter {
         }
     }
 
-    private func handle(_ chord: KeyChord, isTextEditing: Bool, isMainWindow: Bool) -> Bool {
+    private func handle(_ chord: KeyChord, isTextEditing: Bool, isMainWindow: Bool, isVideoWindow: Bool) -> Bool {
         if model.keyboard.recordingAction != nil { return false }
-        if model.isWatchingVideo, isMainWindow, chord == KeyChord(.escape) {
-            model.leaveVideo()
+        if model.isWatchingVideo, isVideoWindow {
+            if chord == KeyChord(.escape) {
+                model.leaveVideo()
+                return true
+            }
+            // The video screen has nothing else to give the keys to, so the player always has them: wherever
+            // the user clicked (video, player bar, toolbar), Space and the arrows control playback.
+            guard !isTextEditing, let action = model.keyboard.bindings.action(for: chord) else { return false }
+            model.playerHasFocus = true
+            model.perform(action)
             return true
         }
         if chord == KeyChord(.tab) || chord == KeyChord(.tab, .shift) {
@@ -200,7 +215,8 @@ final class ShortcutRouter {
     }
 
     private func mouseDown(at point: CGPoint) {
-        model.playerHasFocus = model.playerFrames.values.contains { $0.contains(point) }
+        // While a video is up, a click anywhere keeps the player's focus.
+        model.playerHasFocus = model.isWatchingVideo || model.playerFrames.values.contains { $0.contains(point) }
     }
 }
 
