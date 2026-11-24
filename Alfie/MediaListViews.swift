@@ -202,18 +202,19 @@ struct MediaMenu: View {
     }
 }
 
-/// Poster frame or artwork, else a placeholder for the kind. 16:9, rounded.
+/// Poster frame or artwork, else a placeholder for the kind. 16:9, rounded. Video frames are fitted on black,
+/// so a vertical (or 4:3) video shows whole with bars at the sides; artwork fills the frame.
 struct Thumbnail: View {
     let item: MediaItem
 
     var body: some View {
         let image = ThumbnailCache.shared.image(for: item)
         ZStack {
-            Rectangle().fill(.quaternary)
+            Rectangle().fill(image != nil && item.kind == .video ? AnyShapeStyle(.black) : AnyShapeStyle(.quaternary))
             if let image {
                 Image(nsImage: image)
                     .resizable()
-                    .aspectRatio(contentMode: .fill)
+                    .aspectRatio(contentMode: item.kind == .video ? .fit : .fill)
             } else {
                 Image(systemName: item.kind == .video ? "film" : "music.note")
                     .font(.title2)

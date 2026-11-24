@@ -85,7 +85,9 @@ Grid of fixed-width cards (200 pt). A narrower page (the side panel open) shows 
 columns; cards never resize.
 
 - **Thumbnail** (16:9, rounded): video poster frame or embedded audio artwork;
-  otherwise a generic placeholder (music note for audio, film for video). Duration
+  otherwise a generic placeholder (music note for audio, film for video). A video frame
+  is fitted on black, so a vertical video shows whole with bars at the sides; artwork
+  fills the frame. Duration
   badge bottom-right. The playing item shows a speaker badge; queued items show a
   small queue badge.
 - **Click the card (thumbnail or caption) → select**, which opens the tag panel.
