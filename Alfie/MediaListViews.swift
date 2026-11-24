@@ -3,21 +3,26 @@ import MediaCatalogueKit
 import SwiftUI
 
 /// Home in list mode: a sortable table. Click selects (opening the tag panel); each row's buttons play it
-/// or add it to the queue.
+/// or add it to the queue. The sort is kept in the model, so it survives leaving Home and relaunching.
 struct MediaTableView: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
 
-    @State private var sortOrder = [KeyPathComparator(\MediaItem.title, comparator: .localizedStandard)]
-
     var body: some View {
         @Bindable var model = model
-        let sorted = items.sorted(using: sortOrder)
+        let sorted = items.sorted(using: model.homeSort.comparator)
         // Worked out once here rather than in every row.
         let queued = Set(model.queue.itemIDs)
         let currentID = model.playback.currentItem?.id
         let selectedInOrder = model.selection.count > 1 ? sorted.map(\.id).filter(model.selection.contains) : []
-        Table(of: MediaItem.self, selection: $model.selection, sortOrder: $sortOrder) {
+        let sortOrder = Binding<[KeyPathComparator<MediaItem>]>(
+            get: { [model.homeSort.comparator] },
+            set: { newValue in
+                if let first = newValue.first, let sort = HomeSort(first) { model.homeSort = sort }
+            }
+        )
+
+        Table(of: MediaItem.self, selection: $model.selection, sortOrder: sortOrder) {
             TableColumn("") { item in
                 RowActions(item: item, isQueued: queued.contains(item.id))
             }

@@ -107,7 +107,7 @@ columns; cards never resize.
 ### List mode
 
 Sortable table: Play / Add to Queue buttons, Title, Tags (pills), Duration, Date
-Added. Row click selects (opens the tag panel); double-click or the row's Play button
+Added. The sort is remembered when leaving Home and across launches. Row click selects (opens the tag panel); double-click or the row's Play button
 plays. Clicking empty space clears the selection and closes the panel.
 Same dragging and context menu.
 

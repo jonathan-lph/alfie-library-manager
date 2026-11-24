@@ -45,6 +45,51 @@ enum HomeViewMode: String, CaseIterable, Identifiable {
     var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
 }
 
+/// Home's list sort: a column and a direction. Remembered across pages and launches.
+struct HomeSort: Equatable {
+    enum Key: String, CaseIterable {
+        case title, duration, dateAdded, dateCreated
+    }
+
+    var key: Key = .title
+    var ascending = true
+
+    static let storageKey = "homeSort"
+
+    /// The comparator for the table's sort descriptors.
+    var comparator: KeyPathComparator<MediaItem> {
+        let order: SortOrder = ascending ? .forward : .reverse
+        switch key {
+        case .title: return KeyPathComparator(\.title, comparator: .localizedStandard, order: order)
+        case .duration: return KeyPathComparator(\.duration, order: order)
+        case .dateAdded: return KeyPathComparator(\.dateAdded, order: order)
+        case .dateCreated: return KeyPathComparator(\.sortableDateCreated, order: order)
+        }
+    }
+
+    /// The sort a table comparator stands for; `nil` for a column this type does not know.
+    init?(_ comparator: KeyPathComparator<MediaItem>) {
+        let ascending = comparator.order == .forward
+        guard let key = Key.allCases.first(where: { HomeSort(key: $0).comparator.keyPath == comparator.keyPath })
+        else { return nil }
+        self.init(key: key, ascending: ascending)
+    }
+
+    init(key: Key = .title, ascending: Bool = true) {
+        self.key = key
+        self.ascending = ascending
+    }
+
+    /// "dateAdded:desc" and the like.
+    var stored: String { "\(key.rawValue):\(ascending ? "asc" : "desc")" }
+
+    init?(stored: String) {
+        let parts = stored.split(separator: ":").map(String.init)
+        guard parts.count == 2, let key = Key(rawValue: parts[0]) else { return nil }
+        self.init(key: key, ascending: parts[1] != "desc")
+    }
+}
+
 /// Composition root and window-level UI state.
 @MainActor
 @Observable
@@ -90,6 +135,11 @@ final class AppModel {
             if !isUITesting { UserDefaults.standard.set(viewMode.rawValue, forKey: HomeViewMode.storageKey) }
         }
     }
+    var homeSort: HomeSort {
+        didSet {
+            if !isUITesting { UserDefaults.standard.set(homeSort.stored, forKey: HomeSort.storageKey) }
+        }
+    }
     /// Collapsed tag-category sections (category ID, or `uncategorisedKey`), shared by sidebar and tag panel.
     var collapsedSections: Set<String> = []
     static let uncategorisedKey = "uncategorised"
@@ -119,6 +169,8 @@ final class AppModel {
         keyboard = KeyboardSettings(persistent: !isUITesting)
         viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: HomeViewMode.storageKey)
             .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
+        homeSort = isUITesting ? HomeSort() : UserDefaults.standard.string(forKey: HomeSort.storageKey)
+            .flatMap(HomeSort.init(stored:)) ?? HomeSort()
         errorMessage = startupError
         if isUITesting {
             playback.setVolume(0)

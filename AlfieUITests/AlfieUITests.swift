@@ -667,4 +667,42 @@ final class AlfieUITests: XCTestCase {
         XCTAssertTrue(element("panel-item-Bravo").exists)
         XCTAssertFalse(element("tag-panel").exists)
     }
+    // MARK: Tag panel, sort, tag limit, date created, video keys
+
+    /// A list-view column header, by its title.
+    func columnHeader(_ title: String) -> XCUIElement {
+        let table = element("media-table")
+        let button = table.buttons[title].firstMatch
+        if button.waitForExistence(timeout: 3) { return button }
+        return table.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", title, title)).firstMatch
+    }
+
+    func tableTitlesInOrder() -> [String] {
+        app.windows.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'row-'")).allElementsBoundByIndex
+            .sorted { $0.frame.minY < $1.frame.minY }
+            .map { String($0.identifier.dropFirst("row-".count)) }
+    }
+
+    /// 24. The list's sort survives leaving Home: Date Added, newest first, is still applied on return.
+    func test24_listSortIsKeptAcrossPages() {
+        launch(tagged: false)
+        setViewMode("List")
+        waitFor(element("row-Alpha"))
+        XCTAssertEqual(tableTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
+        let header = columnHeader("Date Added")
+        waitFor(header)
+        // SwiftUI reports table headers as not hittable, so click them by position.
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        usleep(500_000)
+        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        waitUntil("newest first") { tableTitlesInOrder() == ["Delta", "Charlie", "Bravo", "Alpha"] }
+
+        element("sidebar-tags").click()
+        waitFor(element("tags-new-category"))
+        showHome()
+        waitFor(element("row-Delta"))
+        XCTAssertEqual(tableTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
+    }
+
 }
