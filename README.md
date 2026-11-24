@@ -11,8 +11,9 @@ queues as playlists, and play everything in the built-in player, with full-scree
   query logic, plus its unit tests.
 - `AlfieUITests/`: end-to-end XCUITests.
 - `icon.png`: the source artwork for the app icon (see "App icon" below).
-- `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md) and
-  [handoff notes](docs/handoff.md).
+- `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md),
+  [handoff notes](docs/handoff.md) and the [Definition of Done](docs/definition-of-done.md)
+  (tests, docs and commit conventions every change follows).
 
 ## Development
 

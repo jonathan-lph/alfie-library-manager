@@ -1,6 +1,7 @@
 # Alfie — builder handoff
 
-Read [architecture.md](architecture.md) and [ux-spec.md](ux-spec.md) first. This file
+Read [architecture.md](architecture.md) and [ux-spec.md](ux-spec.md) first, and follow
+[definition-of-done.md](definition-of-done.md) for every change. This file
 says what exists, what state it is in, and what is left to build.
 
 ## Repository layout
@@ -18,14 +19,16 @@ says what exists, what state it is in, and what is left to build.
 
 All seven work packages below are built. Summary of where things stand and what to know:
 
-- **Kit:** `cd MediaCatalogueKit && swift test` runs 127 unit tests, all green. The queue, play-now,
+- **Kit:** `cd MediaCatalogueKit && swift test` runs 138 unit tests, all green. The queue, play-now,
   resume markers, tag merge and bulk move, category reordering, key bindings and seek-by-interval
   are in, each with tests.
 - **Project:** `xcodebuild -scheme Alfie -destination 'platform=macOS,arch=arm64' test`
   runs the kit tests and the XCUITest suite. The kit package is referenced as a folder in the
   project (as well as a local package) so the scheme can run its test target.
 - **E2E:** `AlfieUITests` covers scenarios 1–11 and 13–19 below, plus checks for each
-  work package's "done when" (three-item chip toggle, queue reordering).
+  work package's "done when" (three-item chip toggle, queue reordering), and scenarios 20–27
+  added since (Tags and Playlists panels, existing-tag offer, chip menu, list sort, Date
+  Created, tag limit, video-screen keys). 30 tests in all.
 - **Product decisions taken during the build** (see ux-spec "Decisions taken"): play-now with
   nothing loaded appends the item; every queue entry has a persisted resume marker and the queue a
   persisted current item.
@@ -44,6 +47,16 @@ Things that cost time and are easy to break again:
   Opening the tag panel reflows the grid, so tests wait briefly after the first selection.
 - **Dragging in tests:** use `click(forDuration:thenDragTo:)`; `press(forDuration:thenDragTo:)` does
   not start a drag session.
+- **Identifiers on containers** are copied onto each child (the tag panel's `panel-metadata`
+  grid reports every line with that identifier), so search inside a parent such as
+  `tag-panel` instead.
+- **Table column headers** report as not hittable; click them by coordinate.
+- **Pop-up menu items:** query them inside the pop-up (`picker.menuItems["All"]`); the menu bar
+  has hidden items with the same titles.
+- **Settings in the `ui-testing` suite** persist between runs; reset each one in `AlfieApp.init`
+  (appearance and the tag limit are).
+- **Stopping a test run** can leave an app instance the next run cannot terminate; the first test
+  then fails at launch. Quit Alfie (or rerun) before starting again.
 - **Bare-key shortcuts in menus** (Space, ←, →) are shown in the item title, not as key equivalents:
   as key equivalents AppKit would fire them before text fields and the grid see the key.
 
