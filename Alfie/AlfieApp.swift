@@ -24,6 +24,7 @@ struct AlfieApp: App {
                 .onAppear { appearance.apply() }
                 .onChange(of: appearance) { _, mode in mode.apply() }
                 .task { await model.seedForUITestingIfNeeded() }
+                .task { await model.backfillDateCreated() }
         }
         .defaultSize(width: 1100, height: 700)
         .commands {

@@ -107,7 +107,9 @@ columns; cards never resize.
 ### List mode
 
 Sortable table: Play / Add to Queue buttons, Title, Tags (pills), Duration, Date
-Added. The sort is remembered when leaving Home and across launches. Row click selects (opens the tag panel); double-click or the row's Play button
+Created, Date Added. The sort is remembered when leaving Home and across launches.
+Date Created comes from the file's metadata (for a video without a creation-date
+tag, the container's own creation time) and is empty when the file has none. Row click selects (opens the tag panel); double-click or the row's Play button
 plays. Clicking empty space clears the selection and closes the panel.
 Same dragging and context menu.
 
@@ -130,7 +132,8 @@ tags of everything selected.**
     — shown with a dash; one click sets it on all, a second removes it from all).
   - Changes apply immediately; there is no Save button.
 - **Metadata**, below the tags, as a **two-column grid** (label left, value right):
-  Title, File name, Kind, Duration, Date added, Location (with Show in Finder). With
+  Title, File name, Kind, Duration, Date created (when the file has one), Date added,
+  Location (with Show in Finder). With
   several items selected: Items, Total duration.
 - The panel opens on the first selection and stays open (so the grid reflows once,
   not on every click). It closes when the selection is cleared (a click on empty space or

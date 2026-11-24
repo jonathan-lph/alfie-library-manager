@@ -705,4 +705,23 @@ final class AlfieUITests: XCTestCase {
         XCTAssertEqual(tableTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
     }
 
+    /// audio items, which have none, leave it empty.
+    func test25_dateCreatedFromMetadata() {
+        launch(tagged: false)
+        select("Delta")
+        waitFor(element("panel-metadata"))
+        // The metadata identifier is copied onto every line, so search the whole panel.
+        let created = element("tag-panel").descendants(matching: .any)
+            .matching(NSPredicate(format: "value CONTAINS '2020' OR label CONTAINS '2020'"))
+        waitUntil("the panel shows the 2020 creation date") { created.count >= 1 }
+        select("Alpha")
+        waitUntil("Alpha has no creation date") { created.count == 0 }
+
+        setViewMode("List")
+        waitFor(columnHeader("Date Created"))
+        let cells = element("media-table").descendants(matching: .any)
+            .matching(NSPredicate(format: "value CONTAINS '2020' OR label CONTAINS '2020'"))
+        waitUntil("one row shows 2020") { cells.count >= 1 }
+    }
+
 }

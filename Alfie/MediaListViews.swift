@@ -40,6 +40,13 @@ struct MediaTableView: View {
                     .foregroundStyle(.secondary)
             }
             .width(min: 60, ideal: 70, max: 90)
+            TableColumn("Date Created", value: \.sortableDateCreated) { item in
+                if let date = item.dateCreated {
+                    Text(date, format: .dateTime.day().month().year())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .width(min: 90, ideal: 110, max: 140)
             TableColumn("Date Added", value: \.dateAdded) { item in
                 Text(item.dateAdded, format: .dateTime.day().month().year())
                     .foregroundStyle(.secondary)

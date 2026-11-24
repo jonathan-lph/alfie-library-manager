@@ -195,6 +195,9 @@ private struct MetadataGrid: View {
                 row("File name", item.fileName)
                 row("Kind", item.kind == .audio ? "Audio" : "Video")
                 row("Duration", DurationFormatter.string(from: item.duration))
+                if let created = item.dateCreated {
+                    row("Date created", created.formatted(date: .abbreviated, time: .shortened))
+                }
                 row("Date added", item.dateAdded.formatted(date: .abbreviated, time: .shortened))
                 GridRow {
                     label("Location")

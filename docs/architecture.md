@@ -207,7 +207,8 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
 **Import.** User picks or drops files/folders → `MediaImporter` expands folders, keeps
 audio/video by uniform type, skips paths already catalogued, reads title, duration and
 creation date, takes embedded artwork or a video poster frame as the thumbnail, creates a bookmark →
-`CatalogueStore.addItem`.
+`CatalogueStore.addItem`. Items imported before the creation date was recorded are read
+once, in the background at launch (`MediaImporter.backfillDateCreated`).
 
 **Browse and search.** Home shows all media as a grid or a list. The search field
 filters by title, file name and tag name (`CatalogueQuery`). Selecting tags in the

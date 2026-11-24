@@ -383,6 +383,12 @@ final class AppModel {
 
     // MARK: Import
 
+    /// Reads creation dates for items imported before they were recorded. Runs once per launch.
+    func backfillDateCreated() async {
+        guard !isUITesting else { return }
+        await importer.backfillDateCreated(locator: BookmarkMediaLocator())
+    }
+
     func importMedia(from urls: [URL]) {
         guard !urls.isEmpty else { return }
         Task {
@@ -502,7 +508,8 @@ final class AppModel {
     // MARK: UI testing
 
     /// In `-ui-testing` runs, link generated media through the real import pipeline.
-    /// `UITEST_SCENARIO=tagged` also adds category Mood: Chill on Alpha and Bravo, Focus on Bravo and Charlie.
+    /// Delta carries a creation date of 17 May 2020. `UITEST_SCENARIO=tagged` also adds category Mood:
+    /// Chill on Alpha and Bravo, Focus on Bravo and Charlie.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let folder = FileManager.default.temporaryDirectory
@@ -512,7 +519,9 @@ final class AppModel {
             for name in ["Alpha", "Bravo", "Charlie"] {
                 try SilentWAV.write(to: folder.appendingPathComponent("\(name).wav"), seconds: 30)
             }
-            try await TestVideo.write(to: folder.appendingPathComponent("Delta.mp4"), seconds: 30)
+            // 17 May 2020, 12:00 UTC: the E2E tests look for it in the Date Created column.
+            try await TestVideo.write(to: folder.appendingPathComponent("Delta.mp4"), seconds: 30,
+                                      creationDate: Date(timeIntervalSince1970: 1_589_716_800))
         } catch {
             errorMessage = "Could not create UI-test media: \(error.localizedDescription)"
             return
