@@ -108,7 +108,7 @@ struct ContentView: View {
 
     /// Home's items: search plus the sidebar's tags (an item must have all of them).
     private var visibleItems: [MediaItem] {
-        let filter = TagFilter(tagIDs: model.selectedTagIDs, mode: .all)
+        let filter = TagFilter(tagIDs: model.selectedTagIDs)
         return CatalogueQuery(tagFilter: filter, searchText: model.searchText).apply(to: items)
     }
 

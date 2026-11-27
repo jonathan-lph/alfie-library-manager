@@ -10,16 +10,8 @@ import Testing
         #expect(TagFilter().matches([a]))
     }
 
-    @Test func anyMatchesItemsWithAtLeastOneTag() {
-        let filter = TagFilter(tagIDs: [a, b], mode: .any)
-        #expect(filter.matches([a]))
-        #expect(filter.matches([b, c]))
-        #expect(!filter.matches([c]))
-        #expect(!filter.matches([]))
-    }
-
-    @Test func allMatchesOnlyItemsWithEveryTag() {
-        let filter = TagFilter(tagIDs: [a, b], mode: .all)
+    @Test func matchesOnlyItemsWithEveryTag() {
+        let filter = TagFilter(tagIDs: [a, b])
         #expect(filter.matches([a, b]))
         #expect(filter.matches([a, b, c]))
         #expect(!filter.matches([a]))
@@ -29,18 +21,7 @@ import Testing
 
 @MainActor
 @Suite struct CatalogueQueryTests {
-    @Test func filtersByKind() throws {
-        let catalogue = try TestCatalogue()
-        catalogue.addItem("Song", kind: .audio)
-        catalogue.addItem("Film", kind: .video)
-        let items = catalogue.store.items()
-
-        #expect(CatalogueQuery(kind: .audio).apply(to: items).map(\.title) == ["Song"])
-        #expect(CatalogueQuery(kind: .video).apply(to: items).map(\.title) == ["Film"])
-        #expect(CatalogueQuery().apply(to: items).count == 2)
-    }
-
-    @Test func filtersBySeveralTagsWithAnyAndAll() throws {
+    @Test func severalTagsShowOnlyItemsCarryingAllOfThem() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
         let bravo = catalogue.addItem("Bravo")
@@ -51,10 +32,7 @@ import Testing
         catalogue.store.setTag(focus, assigned: true, on: [bravo, charlie])
         let items = catalogue.store.items()
 
-        let any = CatalogueQuery(tagFilter: TagFilter(tagIDs: [chill.id, focus.id], mode: .any))
-        #expect(any.apply(to: items).map(\.title) == ["Alpha", "Bravo", "Charlie"])
-
-        let all = CatalogueQuery(tagFilter: TagFilter(tagIDs: [chill.id, focus.id], mode: .all))
+        let all = CatalogueQuery(tagFilter: TagFilter(tagIDs: [chill.id, focus.id]))
         #expect(all.apply(to: items).map(\.title) == ["Bravo"])
 
         let single = CatalogueQuery(tagFilter: TagFilter(tagIDs: [chill.id]))

@@ -1,48 +1,33 @@
 import Foundation
 
-/// Selects media by tags: an item matches if it carries ANY or ALL of the chosen tags.
+/// Selects media by tags: an item matches if it carries ALL of the chosen tags.
 public struct TagFilter: Equatable, Sendable {
-    public enum Mode: String, CaseIterable, Identifiable, Sendable {
-        case any
-        case all
-        public var id: String { rawValue }
-    }
-
     public var tagIDs: Set<UUID>
-    public var mode: Mode
 
-    public init(tagIDs: Set<UUID> = [], mode: Mode = .any) {
+    public init(tagIDs: Set<UUID> = []) {
         self.tagIDs = tagIDs
-        self.mode = mode
     }
 
     public var isEmpty: Bool { tagIDs.isEmpty }
 
     /// An empty filter matches everything.
     public func matches(_ itemTagIDs: Set<UUID>) -> Bool {
-        guard !tagIDs.isEmpty else { return true }
-        switch mode {
-        case .any: return !tagIDs.isDisjoint(with: itemTagIDs)
-        case .all: return tagIDs.isSubset(of: itemTagIDs)
-        }
+        tagIDs.isSubset(of: itemTagIDs)
     }
 }
 
-/// Decides which items are visible for a kind, a tag filter and a search string
+/// Decides which items are visible for a tag filter and a search string
 /// (matched against titles, file names and tag names).
 public struct CatalogueQuery: Equatable, Sendable {
-    public var kind: MediaKind?
     public var tagFilter: TagFilter
     public var searchText: String
 
-    public init(kind: MediaKind? = nil, tagFilter: TagFilter = TagFilter(), searchText: String = "") {
-        self.kind = kind
+    public init(tagFilter: TagFilter = TagFilter(), searchText: String = "") {
         self.tagFilter = tagFilter
         self.searchText = searchText
     }
 
     public func matches(_ item: MediaItem) -> Bool {
-        if let kind, item.kind != kind { return false }
         guard tagFilter.matches(item.tagIDs) else { return false }
         let needle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return true }

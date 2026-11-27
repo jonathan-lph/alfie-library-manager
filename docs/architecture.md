@@ -214,7 +214,7 @@ once, in the background at launch (`MediaImporter.backfillDateCreated`).
 
 **Browse and search.** Home shows all media as a grid or a list. The search field
 filters by title, file name and tag name (`CatalogueQuery`). Selecting tags in the
-sidebar narrows Home to media with all of them (`TagFilter`, mode `all`).
+sidebar narrows Home to media with all of them (`TagFilter`).
 
 **Tag in bulk.** Clicking a caption (or a row) selects media and opens `TagPanel`.
 Toggling a chip calls `CatalogueStore.setTag` for every selected item.
