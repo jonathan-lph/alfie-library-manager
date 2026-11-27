@@ -16,6 +16,11 @@ pipeline:
 - `UITEST_SCENARIO=tagged` adds category Mood with Chill on Alpha and Bravo, and Focus
   on Bravo and Charlie.
 
+For checking performance by hand, `UITEST_SCENARIO=large` replaces the media above with
+`SampleCatalogue`: 150 videos with thumbnails but no files, each with 3–5 tags from
+Genre, Actor and Mood. Set `UITEST_ITEM_COUNT` for another size (the UX spec's target
+is 1,000). No automated test uses it.
+
 When a scenario needs more data, extend the seed and its doc comment rather than
 building the data through the UI.
 

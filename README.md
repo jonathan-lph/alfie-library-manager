@@ -39,6 +39,13 @@ real catalogue or settings.
 open -n dd/Build/Products/Debug/Alfie.app --env UITEST_SCENARIO=tagged --args -ui-testing
 ```
 
+To check how Home performs at size, `UITEST_SCENARIO=large` seeds 150 tagged items
+without media files instead (`UITEST_ITEM_COUNT` sets another number):
+
+```bash
+open -n dd/Build/Products/Debug/Alfie.app --env UITEST_SCENARIO=large --env UITEST_ITEM_COUNT=1000 --args -ui-testing
+```
+
 ### Tests
 
 Run the model's unit tests:

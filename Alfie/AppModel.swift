@@ -556,9 +556,21 @@ final class AppModel {
 
     /// In `-ui-testing` runs, link generated media through the real import pipeline.
     /// Delta carries a creation date of 17 May 2020. `UITEST_SCENARIO=tagged` also adds category Mood:
-    /// Chill on Alpha and Bravo, Focus on Bravo and Charlie.
+    /// Chill on Alpha and Bravo, Focus on Bravo and Charlie. `UITEST_SCENARIO=large` instead seeds
+    /// `SampleCatalogue` (no media files) for checking performance by hand: 150 items, or
+    /// `UITEST_ITEM_COUNT`.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
+        let environment = ProcessInfo.processInfo.environment
+        if environment["UITEST_SCENARIO"] == "large" {
+            let count = environment["UITEST_ITEM_COUNT"].flatMap(Int.init) ?? SampleCatalogue.defaultCount
+            do {
+                try SampleCatalogue.seed(into: store, count: count)
+            } catch {
+                errorMessage = "Could not create the sample catalogue: \(error.localizedDescription)"
+            }
+            return
+        }
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("UITestMedia-\(UUID().uuidString)")
         do {
