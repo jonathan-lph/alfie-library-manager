@@ -11,7 +11,7 @@ Markdown viewers.
 Companion documents:
 
 - [ux-spec.md](ux-spec.md) — screens, interactions, and the UX decisions behind them.
-- [handoff.md](handoff.md) — what exists today and the work packages left to build.
+- [testing.md](testing.md) — the E2E seed, scenarios and XCUITest pitfalls.
 
 ## Level 1 — System context
 
@@ -67,8 +67,10 @@ Why this split:
 - **The store holds links, not media.** Each record keeps a security-scoped bookmark,
   which survives app restarts under the sandbox and follows files that are renamed or
   moved on the same volume.
-- **Thumbnails are captured at import** and stored with the record (external storage),
-  so the grid never needs file access or decoding while scrolling.
+- **Thumbnails are captured at import** and stored with the record, so the grid never
+  decodes media while scrolling. They are in external storage, though, so the first
+  read of each one loads a file; `ThumbnailCache` (`MediaListViews.swift`) keeps the
+  decoded images so that happens once per thumbnail.
 - **The queue is data, not player state.** It is a persisted, ordered list in the
   store; the player only holds a cursor into it. That is what lets it survive
   relaunch, be edited while playing, and be saved as a playlist by copying.
@@ -260,10 +262,10 @@ the current shortcut.
 
 | Level | Tooling | Covers |
 |---|---|---|
-| Unit | Swift Testing, `swift test` in `MediaCatalogueKit` | Tag filter, query, store (incl. categories, merge), queue service, play-order cursor, importer, thumbnails, playback controller, key bindings, selection rules |
+| Unit | Swift Testing, `swift test --package-path MediaCatalogueKit` | Tag filter, query, store (incl. categories, merge), queue service, play-order cursor, importer, thumbnails, playback controller, key bindings, selection rules |
 | E2E | XCUITest, `AlfieUITests` | Real app, real `AVPlayer`: browse grid/list, search, bulk-tag in the panel, build a queue from tags and items, play now, save a playlist, transport, keyboard shortcuts |
 
 In E2E runs the app is launched with `-ui-testing`: it uses an in-memory store and
 imports generated media (`SilentWAV`, `TestVideo`) through the real import pipeline,
 so runs are isolated and never touch the user's catalogue. The E2E scenarios are
-specified in [handoff.md](handoff.md).
+listed in [testing.md](testing.md).

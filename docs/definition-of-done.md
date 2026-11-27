@@ -5,6 +5,14 @@ refactor, whoever makes it.
 
 ## 1. Behaviour
 
+- Swift 6 language mode, main-actor UI state, no third-party dependencies.
+- System colours, materials and SF Symbols only, so both appearances work unchanged.
+- Never copy, move or delete the user's media files.
+- Everything that can be dragged onto Queue also has "Add to Queue".
+- In UI text and code, say "add" (to the queue), never "drop".
+- Every shortcut goes through `KeyBindings`; no hard-coded `.keyboardShortcut` for a
+  configurable action.
+
 - Behaviour lives in `MediaCatalogueKit` with unit tests, written **before** the views that
   use it. Views and `AppModel` stay thin: they call the kit and hold UI state.
 - The app builds with no new warnings:
@@ -46,8 +54,8 @@ refactor, whoever makes it.
   through the UI.
 - Anything a test touches has an accessibility identifier in kebab case: `area-thing`, or
   `area-thing-<title>` per item (`card-Alpha`, `panel-chip-Chill`).
-- Read the pitfalls in [handoff.md](handoff.md) ("Things that cost time") before writing
-  queries. Add any new one you hit.
+- Read the pitfalls in [testing.md](testing.md) ("Things that cost time") before writing
+  queries. Add any new one you hit, and add each new scenario to its list.
 - While iterating, run only the new or changed tests:
 
   ```bash
@@ -74,8 +82,7 @@ Updated in the same commit as the change:
 - [ux-spec.md](ux-spec.md) for any user-visible behaviour (and "Decisions taken" for a
   product decision).
 - [architecture.md](architecture.md) for structural changes (new types, data flow, model).
-- [handoff.md](handoff.md) for test counts that change much, new pitfalls, and the state
-  of work packages.
+- [testing.md](testing.md) for new scenarios, seed data and pitfalls.
 - [README](../README.md) for new commands or setup steps.
 
 ## 5. Commits
@@ -100,5 +107,5 @@ Updated in the same commit as the change:
 - [ ] E2E scenario for each user-visible change; new and changed tests pass on their own
 - [ ] Full suite green (or each failure rerun and explained)
 - [ ] Manual checks done for what tests cannot cover, and named in the summary
-- [ ] UX spec, architecture, handoff and README updated as needed
+- [ ] UX spec, architecture, testing notes and README updated as needed
 - [ ] Commits follow the conventions, one increment each
