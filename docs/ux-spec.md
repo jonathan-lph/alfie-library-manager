@@ -312,6 +312,8 @@ Other rules:
 | Audio / Video filters | Removed. |
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |
 | Play now with nothing loaded | The item is appended to the end of the queue and played. |
+| Language | English only. No localisation is planned. |
+| Catalogue size | Home stays responsive (scrolling, selecting, searching) with up to 1,000 items. Typical use is a few hundred videos. |
 | Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch. An item played to its end starts over next time. |
 
 ## Open points
