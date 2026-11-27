@@ -7,15 +7,55 @@ import SwiftData
 struct TestCatalogue {
     let container: ModelContainer
     let store: CatalogueStore
+    /// Makes the store's reads or saves fail on demand.
+    let faults: FaultyBackend
+    /// Every error the store reported, in order.
+    let errors = ErrorLog()
 
     init() throws {
         container = try CatalogueContainer.make(inMemory: true)
-        store = CatalogueStore(context: container.mainContext)
+        faults = FaultyBackend(container.mainContext)
+        store = CatalogueStore(context: container.mainContext, backend: faults)
+        store.onError = { [errors] in errors.list.append($0) }
     }
 
     @discardableResult
     func addItem(_ title: String, kind: MediaKind = .audio, duration: TimeInterval = 60) -> MediaItem {
         store.addItem(title: title, kind: kind, duration: duration, path: "/media/\(title).\(kind == .audio ? "mp3" : "mp4")", bookmark: nil)
+    }
+}
+
+@MainActor
+final class ErrorLog {
+    var list: [CatalogueError] = []
+}
+
+/// Passes through to the context unless told to fail, as a full disk or a damaged store would.
+@MainActor
+final class FaultyBackend: StoreBackend {
+    struct Failure: LocalizedError {
+        var errorDescription: String? { "simulated failure" }
+    }
+
+    let context: ModelContext
+    var failsReads = false
+    var failsSaves = false
+
+    init(_ context: ModelContext) { self.context = context }
+
+    func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> [T] {
+        if failsReads { throw Failure() }
+        return try context.fetch(descriptor)
+    }
+
+    func fetchCount<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> Int {
+        if failsReads { throw Failure() }
+        return try context.fetchCount(descriptor)
+    }
+
+    func save() throws {
+        if failsSaves { throw Failure() }
+        try context.save()
     }
 }
 

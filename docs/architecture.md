@@ -198,6 +198,11 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
 - Saving the queue copies its entries into a new playlist; the two are independent
   afterwards.
 - Merging tags moves every item to the surviving tag, then deletes the others.
+- A failed read or save is never silent. `CatalogueStore.onError` reports it, and
+  `AppModel` shows it as an alert. Every failed save is reported, but a failed read is
+  reported only once until a read succeeds again. When a write depends on a read (the
+  queue's existence, unique names, an already-imported path) and that read fails, the
+  write is refused. `QueueService` saves through the store too.
 - **Resume markers (queue only).** Each queue entry remembers where its item was stopped
   (`resumePosition`), and the queue remembers its current item (`currentItemID`); both persist.
   Starting an item resumes at its marker; an item that plays to its end is reset to the start; the

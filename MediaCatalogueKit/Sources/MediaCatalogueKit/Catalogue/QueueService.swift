@@ -133,7 +133,7 @@ public final class QueueService {
         set {
             guard playlist.currentItemID != newValue else { return }
             playlist.currentItemID = newValue
-            try? store.context.save()
+            store.save()
         }
     }
 
@@ -147,7 +147,7 @@ public final class QueueService {
         let value = seconds.isFinite ? max(seconds, 0) : 0
         guard entry.resumePosition != value else { return }
         entry.resumePosition = value
-        try? store.context.save()
+        store.save()
     }
 
     // MARK: Private

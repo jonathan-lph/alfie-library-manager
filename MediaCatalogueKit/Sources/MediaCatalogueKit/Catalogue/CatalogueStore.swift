@@ -7,6 +7,9 @@ public enum CatalogueError: LocalizedError, Equatable {
     case duplicateCategory(String)
     case queueIsFixed
     case cannotMergeIntoItself
+    /// The store could not be read, so a change that depends on what it holds was refused.
+    case readFailed(String)
+    case saveFailed(String)
 
     public var errorDescription: String? {
         switch self {
@@ -15,42 +18,75 @@ public enum CatalogueError: LocalizedError, Equatable {
         case .cannotMergeIntoItself: return "Choose at least one other tag to merge."
         case .duplicateTag(let name): return "A tag named “\(name)” already exists in this category."
         case .duplicateCategory(let name): return "A category named “\(name)” already exists."
+        case .readFailed(let reason): return "Could not read the catalogue: \(reason)"
+        case .saveFailed(let reason): return "Could not save your changes: \(reason)"
         }
     }
 }
 
+/// What the store reads from and saves to: the model context, or a test double that fails on demand.
+@MainActor
+protocol StoreBackend: AnyObject {
+    func fetch<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> [T]
+    func fetchCount<T: PersistentModel>(_ descriptor: FetchDescriptor<T>) throws -> Int
+    func save() throws
+}
+
+extension ModelContext: StoreBackend {}
+
 /// Every change to the catalogue goes through here.
+///
+/// A failed read or save never passes silently: it is reported through `onError` (the app shows it). Reads
+/// that a write depends on (the queue, name uniqueness, duplicate paths) refuse the write when they fail.
 @MainActor
 public final class CatalogueStore {
     public let context: ModelContext
+    private let backend: StoreBackend
 
-    public init(context: ModelContext) {
+    /// Called with a `CatalogueError` (`.readFailed` or `.saveFailed`) when the store cannot be read or
+    /// saved. Every failed save is reported; failed reads only once until a read succeeds again, since views
+    /// read on every redraw.
+    public var onError: ((CatalogueError) -> Void)?
+    private var readIsFailing = false
+
+    public convenience init(context: ModelContext) {
+        self.init(context: context, backend: context)
+    }
+
+    init(context: ModelContext, backend: StoreBackend) {
         self.context = context
+        self.backend = backend
     }
 
     // MARK: Reading
 
+    /// Reading failures return an empty list and are reported through `onError`.
     public func items() -> [MediaItem] {
-        (try? context.fetch(FetchDescriptor<MediaItem>(sortBy: [SortDescriptor(\.title)]))) ?? []
+        listed { try fetchItems() }
     }
 
     public func tags() -> [Tag] {
-        (try? context.fetch(FetchDescriptor<Tag>(sortBy: [SortDescriptor(\.name)]))) ?? []
+        listed { try fetchTags() }
     }
 
     public func categories() -> [TagCategory] {
-        (try? context.fetch(FetchDescriptor<TagCategory>(sortBy: [SortDescriptor(\.position)]))) ?? []
+        listed { try fetchCategories() }
     }
 
     /// Saved playlists only; the queue is never listed.
     public func playlists() -> [Playlist] {
-        allPlaylists().filter { !$0.isQueue }
+        listed { try fetchPlaylists() }.filter { !$0.isQueue }
     }
 
     /// The one queue, created on first use. Should more than one ever exist (e.g. after a sync), the oldest
     /// survives and absorbs the others' items.
+    ///
+    /// If the playlists cannot be read, nothing is created: the error is reported and an empty queue that is
+    /// not part of the catalogue is returned. Adding to it does nothing.
     public func queue() -> Playlist {
-        let queues = allPlaylists().filter(\.isQueue)
+        guard let queues = try? fetchPlaylists().filter(\.isQueue) else {
+            return Playlist(name: "Queue", isQueue: true)
+        }
         guard let first = queues.first else {
             let queue = Playlist(name: "Queue", isQueue: true)
             context.insert(queue)
@@ -65,9 +101,11 @@ public final class CatalogueStore {
         return first
     }
 
+    /// True if an item links to `path`. When the store cannot be read this also answers true (and reports
+    /// the error), so an import does not add a second record for the same file.
     public func containsItem(atPath path: String) -> Bool {
         let descriptor = FetchDescriptor<MediaItem>(predicate: #Predicate { $0.path == path })
-        return ((try? context.fetchCount(descriptor)) ?? 0) > 0
+        return (try? read { try backend.fetchCount(descriptor) > 0 }) ?? true
     }
 
     // MARK: Media
@@ -116,7 +154,7 @@ public final class CatalogueStore {
     @discardableResult
     public func createCategory(named name: String, color: TagColor? = nil) throws -> TagCategory {
         let name = try Self.cleaned(name)
-        let existing = categories()
+        let existing = try fetchCategories()
         guard !existing.contains(where: { Self.sameName($0.name, name) }) else {
             throw CatalogueError.duplicateCategory(name)
         }
@@ -134,7 +172,8 @@ public final class CatalogueStore {
 
     public func rename(_ category: TagCategory, to name: String) throws {
         let name = try Self.cleaned(name)
-        guard !categories().contains(where: { $0.id != category.id && Self.sameName($0.name, name) }) else {
+        guard try !fetchCategories()
+            .contains(where: { $0.id != category.id && Self.sameName($0.name, name) }) else {
             throw CatalogueError.duplicateCategory(name)
         }
         category.name = name
@@ -202,7 +241,7 @@ public final class CatalogueStore {
         let moving = tags.filter { $0.category?.id != category?.id }
         guard !moving.isEmpty else { return }
         let movingIDs = Set(moving.map(\.id))
-        var names: [String] = self.tags()
+        var names: [String] = try fetchTags()
             .filter { $0.category?.id == category?.id && !movingIDs.contains($0.id) }
             .map(\.name)
         for tag in moving {
@@ -268,6 +307,7 @@ public final class CatalogueStore {
     /// Appends `items` in order, skipping any already in the playlist (and repeats within `items`).
     @discardableResult
     public func add(_ items: [MediaItem], to playlist: Playlist) -> AddResult {
+        guard playlist.modelContext != nil else { return AddResult(added: [], skipped: 0) }
         var present = Set(playlist.entries.compactMap { $0.item?.id })
         var position = (playlist.entries.map(\.position).max() ?? -1) + 1
         var added: [MediaItem] = []
@@ -291,7 +331,7 @@ public final class CatalogueStore {
     /// Does nothing if the item is already present.
     @discardableResult
     public func insert(_ item: MediaItem, after anchor: MediaItem?, in playlist: Playlist) -> Bool {
-        guard !playlist.contains(item) else { return false }
+        guard playlist.modelContext != nil, !playlist.contains(item) else { return false }
         var ordered = playlist.orderedEntries
         let index = anchor.flatMap { anchor in ordered.firstIndex { $0.item?.id == anchor.id } }
             .map { $0 + 1 } ?? ordered.count
@@ -325,8 +365,40 @@ public final class CatalogueStore {
 
     // MARK: Private
 
-    private func allPlaylists() -> [Playlist] {
-        (try? context.fetch(FetchDescriptor<Playlist>(sortBy: [SortDescriptor(\.dateCreated)]))) ?? []
+    private func fetchItems() throws -> [MediaItem] {
+        try read { try backend.fetch(FetchDescriptor<MediaItem>(sortBy: [SortDescriptor(\.title)])) }
+    }
+
+    private func fetchTags() throws -> [Tag] {
+        try read { try backend.fetch(FetchDescriptor<Tag>(sortBy: [SortDescriptor(\.name)])) }
+    }
+
+    private func fetchCategories() throws -> [TagCategory] {
+        try read { try backend.fetch(FetchDescriptor<TagCategory>(sortBy: [SortDescriptor(\.position)])) }
+    }
+
+    private func fetchPlaylists() throws -> [Playlist] {
+        try read { try backend.fetch(FetchDescriptor<Playlist>(sortBy: [SortDescriptor(\.dateCreated)])) }
+    }
+
+    /// Every read goes through here. A failure throws `.readFailed`, so a write that depends on the read is
+    /// refused, and is reported unless the previous read failed too.
+    private func read<T>(_ body: () throws -> T) throws -> T {
+        do {
+            let value = try body()
+            readIsFailing = false
+            return value
+        } catch {
+            let failure = CatalogueError.readFailed(error.localizedDescription)
+            if !readIsFailing { onError?(failure) }
+            readIsFailing = true
+            throw failure
+        }
+    }
+
+    /// A read for display: on failure (already reported), nothing is listed.
+    private func listed<T>(_ fetch: () throws -> [T]) -> [T] {
+        (try? fetch()) ?? []
     }
 
     private func renumber(_ entries: [PlaylistEntry]) {
@@ -343,14 +415,20 @@ public final class CatalogueStore {
     }
 
     private func ensureNoTag(named name: String, in category: TagCategory?, except: Tag?) throws {
-        let clash = tags().contains {
+        let clash = try fetchTags().contains {
             $0.id != except?.id && $0.category?.id == category?.id && Self.sameName($0.name, name)
         }
         if clash { throw CatalogueError.duplicateTag(name) }
     }
 
-    private func save() {
-        try? context.save()
+    /// Saves the context; a failure is reported through `onError`. The changes stay in the context, so a
+    /// later save may still write them.
+    func save() {
+        do {
+            try backend.save()
+        } catch {
+            onError?(.saveFailed(error.localizedDescription))
+        }
     }
 
     /// `Array.move(fromOffsets:toOffset:)` without SwiftUI: `destination` is an offset before the move.

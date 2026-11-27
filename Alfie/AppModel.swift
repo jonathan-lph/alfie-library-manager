@@ -186,6 +186,14 @@ final class AppModel {
         if isUITesting {
             playback.setVolume(0)
         }
+        // Deferred: the store is also read while views draw, where state must not change. While one message
+        // is showing, later ones are dropped rather than stacked.
+        store.onError = { [weak self] error in
+            Task { @MainActor in
+                guard let self, self.errorMessage == nil else { return }
+                self.errorMessage = error.localizedDescription
+            }
+        }
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
