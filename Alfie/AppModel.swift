@@ -54,50 +54,6 @@ struct ExistingTagOffer: Equatable {
 }
 
 /// Home's list sort: a column and a direction. Remembered across pages and launches.
-struct HomeSort: Equatable {
-    enum Key: String, CaseIterable {
-        case title, duration, dateAdded, dateCreated
-    }
-
-    var key: Key = .title
-    var ascending = true
-
-    static let storageKey = "homeSort"
-
-    /// The comparator for the table's sort descriptors.
-    var comparator: KeyPathComparator<MediaItem> {
-        let order: SortOrder = ascending ? .forward : .reverse
-        switch key {
-        case .title: return KeyPathComparator(\.title, comparator: .localizedStandard, order: order)
-        case .duration: return KeyPathComparator(\.duration, order: order)
-        case .dateAdded: return KeyPathComparator(\.dateAdded, order: order)
-        case .dateCreated: return KeyPathComparator(\.sortableDateCreated, order: order)
-        }
-    }
-
-    /// The sort a table comparator stands for; `nil` for a column this type does not know.
-    init?(_ comparator: KeyPathComparator<MediaItem>) {
-        let ascending = comparator.order == .forward
-        guard let key = Key.allCases.first(where: { HomeSort(key: $0).comparator.keyPath == comparator.keyPath })
-        else { return nil }
-        self.init(key: key, ascending: ascending)
-    }
-
-    init(key: Key = .title, ascending: Bool = true) {
-        self.key = key
-        self.ascending = ascending
-    }
-
-    /// "dateAdded:desc" and the like.
-    var stored: String { "\(key.rawValue):\(ascending ? "asc" : "desc")" }
-
-    init?(stored: String) {
-        let parts = stored.split(separator: ":").map(String.init)
-        guard parts.count == 2, let key = Key(rawValue: parts[0]) else { return nil }
-        self.init(key: key, ascending: parts[1] != "desc")
-    }
-}
-
 /// Composition root and window-level UI state.
 @MainActor
 @Observable
@@ -278,8 +234,7 @@ final class AppModel {
     /// Dragging an item that is part of the selection drags the whole selection, in `order` (the page's
     /// selected IDs in display order, worked out once per redraw rather than once per row).
     func dragIDs(for item: MediaItem, selectedInOrder order: [UUID]) -> [UUID] {
-        guard selection.contains(item.id), selection.count > 1 else { return [item.id] }
-        return order
+        MediaRow.dragIDs(for: item.id, selection: selection, order: order)
     }
 
     /// A Play button on an item: plays it, shows the Queue page, and puts a video in full screen.

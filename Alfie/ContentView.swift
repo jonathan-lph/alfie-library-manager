@@ -127,21 +127,23 @@ struct ContentView: View {
     /// The page, then the side panel when the page has one open. The panel is part of the detail column,
     /// so opening it narrows the page and leaves the sidebar where it is.
     private var detail: some View {
+        // Filtered once per redraw, for both the page and the status bar.
+        let visible = visibleItems
         // The panel slides in over the page's right edge with its divider. The page itself resizes in one step,
         // unanimated, so its cards reflow once instead of zooming through every intermediate width.
-        ZStack(alignment: .trailing) {
+        return ZStack(alignment: .trailing) {
             VStack(spacing: 0) {
                 Group {
                     switch page {
                     case .queue: QueuePage()
                     case .tags: TagsPage(categories: categories, tags: tags)
                     case .playlists: PlaylistsPage(playlists: playlists)
-                    case .home, .tag: home
+                    case .home, .tag: home(visible)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
-                StatusBar(count: statusCount, message: model.statusMessage)
+                StatusBar(count: statusCount(visible), message: model.statusMessage)
             }
             .frame(minWidth: 360)
             .padding(.trailing, hasSidePanel ? Self.panelWidth : 0)
@@ -165,10 +167,10 @@ struct ContentView: View {
 
 
     /// Media count for Home and Queue; the card pages have their counts on the cards.
-    private var statusCount: Int? {
+    private func statusCount(_ visible: [MediaItem]) -> Int? {
         switch page {
         case .queue: return model.queue.count
-        case .home, .tag: return visibleItems.count
+        case .home, .tag: return visible.count
         case .tags, .playlists: return nil
         }
     }
@@ -214,8 +216,7 @@ struct ContentView: View {
     }
 
     @ViewBuilder
-    private var home: some View {
-        let visible = visibleItems
+    private func home(_ visible: [MediaItem]) -> some View {
         if items.isEmpty {
             ContentUnavailableView {
                 Label("No Media", systemImage: "music.note.list")
@@ -239,7 +240,14 @@ struct ContentView: View {
         } else {
             switch model.viewMode {
             case .grid: MediaGridView(items: visible)
-            case .list: MediaTableView(items: visible)
+            case .list:
+                MediaTableView(
+                    rows: MediaRow.rows(
+                        for: visible, sortedBy: model.homeSort, queued: Set(model.queue.itemIDs),
+                        currentID: model.playback.currentItem?.id
+                    ),
+                    items: visible
+                )
             }
         }
     }

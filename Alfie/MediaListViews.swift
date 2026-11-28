@@ -4,103 +4,130 @@ import SwiftUI
 
 /// Home in list mode: a sortable table. Click selects (opening the tag panel); each row's buttons play it
 /// or add it to the queue. The sort is kept in the model, so it survives leaving Home and relaunching.
+///
+/// Cells read only `MediaRow` values, built by the caller, never the SwiftData models: a model read while
+/// drawing is slow and can redraw the whole table. The body does not read the selection either, so a click
+/// redraws the selection highlight and the tag panel, not the rows. `items` is used only to act on rows.
 struct MediaTableView: View {
     @Environment(AppModel.self) private var model
+    let rows: [MediaRow]
     let items: [MediaItem]
+    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
 
     var body: some View {
         @Bindable var model = model
-        let sorted = items.sorted(using: model.homeSort.comparator)
-        // Worked out once here rather than in every row.
-        let queued = Set(model.queue.itemIDs)
-        let currentID = model.playback.currentItem?.id
-        let selectedInOrder = model.selection.count > 1 ? sorted.map(\.id).filter(model.selection.contains) : []
-        let sortOrder = Binding<[KeyPathComparator<MediaItem>]>(
+        let order = rows.map(\.id)
+        let limit = tagLimit
+        let sortOrder = Binding<[KeyPathComparator<MediaRow>]>(
             get: { [model.homeSort.comparator] },
             set: { newValue in
                 if let first = newValue.first, let sort = HomeSort(first) { model.homeSort = sort }
             }
         )
 
-        Table(of: MediaItem.self, selection: $model.selection, sortOrder: sortOrder) {
-            TableColumn("") { item in
-                RowActions(item: item, isQueued: queued.contains(item.id))
+        Table(of: MediaRow.self, selection: $model.selection, sortOrder: sortOrder) {
+            TableColumn("") { row in
+                RowActions(row: row, play: { act(on: [row.id]) { model.playNow($0[0]) } },
+                           enqueue: { act(on: [row.id]) { model.addToQueue($0) } })
             }
             .width(52)
-            TableColumn("Title", value: \.title, comparator: .localizedStandard) { item in
-                MediaTitleLabel(item: item, isCurrent: item.id == currentID)
-                    .accessibilityIdentifier("row-\(item.title)")
+            TableColumn("Title", value: \.title, comparator: .localizedStandard) { row in
+                MediaTitleLabel(title: row.title, kind: row.kind, isCurrent: row.isCurrent)
+                    .accessibilityIdentifier("row-\(row.title)")
             }
-            TableColumn("Tags") { item in
-                LimitedTagChips(tags: item.sortedTags)
+            TableColumn("Tags") { row in
+                LimitedTagChips(chips: row.chips, limit: limit)
             }
-            TableColumn("Duration", value: \.duration) { item in
-                Text(DurationFormatter.string(from: item.duration))
+            TableColumn("Duration", value: \.duration) { row in
+                Text(DurationFormatter.string(from: row.duration))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
             .width(min: 60, ideal: 70, max: 90)
-            TableColumn("Date Created", value: \.sortableDateCreated) { item in
-                if let date = item.dateCreated {
+            TableColumn("Date Created", value: \.sortableDateCreated) { row in
+                if let date = row.dateCreated {
                     Text(date, format: .dateTime.day().month().year())
                         .foregroundStyle(.secondary)
                 }
             }
             .width(min: 90, ideal: 110, max: 140)
-            TableColumn("Date Added", value: \.dateAdded) { item in
-                Text(item.dateAdded, format: .dateTime.day().month().year())
+            TableColumn("Date Added", value: \.dateAdded) { row in
+                Text(row.dateAdded, format: .dateTime.day().month().year())
                     .foregroundStyle(.secondary)
             }
             .width(min: 90, ideal: 110, max: 140)
         } rows: {
-            ForEach(sorted) { item in
-                TableRow(item)
-                    .draggable(CatalogueDrag.media(model.dragIDs(for: item, selectedInOrder: selectedInOrder)))
+            ForEach(rows) { row in
+                // The payload is an autoclosure: the selection is read when a drag starts, not on every redraw.
+                TableRow(row)
+                    .draggable(CatalogueDrag.media(
+                        MediaRow.dragIDs(for: row.id, selection: model.selection, order: order)
+                    ))
             }
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
-            let chosen = sorted.filter { ids.contains($0.id) }
+            let chosen = chosenItems(ids, in: order)
             if !chosen.isEmpty {
                 MediaMenu(items: chosen)
             }
         } primaryAction: { ids in
             // Double-click plays the row (the first one, if several are selected).
-            if let first = sorted.first(where: { ids.contains($0.id) }) {
-                model.playNow(first)
-            }
+            act(on: ids) { model.playNow($0[0]) }
         }
         .onDeleteCommand {
-            model.delete(sorted.filter { model.selection.contains($0.id) })
+            act(on: model.selection) { model.delete($0) }
         }
-        .onChange(of: model.selection) { _, selection in
-            // Selecting opens the tag panel; clicking empty space clears the selection and closes it.
-            model.showTagPanel = !selection.isEmpty
-        }
+        .background(TagPanelFollowsSelection())
         .accessibilityIdentifier("media-table")
+    }
+
+    /// The items for `ids`, in list order.
+    private func chosenItems(_ ids: Set<UUID>, in order: [UUID]) -> [MediaItem] {
+        guard !ids.isEmpty else { return [] }
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return order.filter(ids.contains).compactMap { byID[$0] }
+    }
+
+    private func act(on ids: Set<UUID>, _ action: ([MediaItem]) -> Void) {
+        let chosen = chosenItems(ids, in: rows.map(\.id))
+        if !chosen.isEmpty { action(chosen) }
+    }
+}
+
+/// Selecting in the table opens the tag panel; clicking empty space clears the selection and closes it.
+/// A view of its own, so that reading the selection here does not redraw the table's rows.
+private struct TagPanelFollowsSelection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Color.clear
+            .onChange(of: model.selection) { _, selection in
+                model.showTagPanel = !selection.isEmpty
+            }
     }
 }
 
 /// Play and Add to Queue for one table row.
 private struct RowActions: View {
-    @Environment(AppModel.self) private var model
-    let item: MediaItem
-    let isQueued: Bool
+    let row: MediaRow
+    let play: () -> Void
+    let enqueue: () -> Void
 
     var body: some View {
         HStack(spacing: 6) {
-            Button { model.playNow(item) } label: {
+            Button(action: play) {
                 Image(systemName: "play.fill")
             }
             .help("Play")
-            .accessibilityLabel("Play \(item.title)")
-            .accessibilityIdentifier("play-\(item.title)")
-            Button { model.addToQueue([item]) } label: {
-                Image(systemName: isQueued ? "checkmark" : "plus")
+            .accessibilityLabel("Play \(row.title)")
+            .accessibilityIdentifier("play-\(row.title)")
+            Button(action: enqueue) {
+                Image(systemName: row.isQueued ? "checkmark" : "plus")
             }
-            .disabled(isQueued)
-            .help(isQueued ? "In Queue" : "Add to Queue")
-            .accessibilityLabel(isQueued ? "\(item.title) is in the queue" : "Add \(item.title) to Queue")
-            .accessibilityIdentifier("enqueue-\(item.title)")
+            .disabled(row.isQueued)
+            .help(row.isQueued ? "In Queue" : "Add to Queue")
+            .accessibilityLabel(row.isQueued ? "\(row.title) is in the queue" : "Add \(row.title) to Queue")
+            .accessibilityIdentifier("enqueue-\(row.title)")
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.secondary)
@@ -174,9 +201,9 @@ struct QueueRow: View {
         HStack(spacing: 10) {
             Thumbnail(item: item)
                 .frame(width: 64, height: 36)
-            MediaTitleLabel(item: item, isCurrent: isCurrent)
+            MediaTitleLabel(title: item.title, kind: item.kind, isCurrent: isCurrent)
             Spacer()
-            TagChips(tags: item.sortedTags)
+            TagChips(chips: MediaRow.Chip.chips(for: item.tags))
             Text(DurationFormatter.string(from: item.duration))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -265,36 +292,38 @@ final class ThumbnailCache {
 }
 
 struct MediaTitleLabel: View {
-    let item: MediaItem
+    let title: String
+    let kind: MediaKind
     let isCurrent: Bool
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: isCurrent ? "speaker.wave.2.fill" : (item.kind == .video ? "film" : "music.note"))
+            Image(systemName: isCurrent ? "speaker.wave.2.fill" : (kind == .video ? "film" : "music.note"))
                 .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(width: 18)
                 .accessibilityHidden(true)
-            Text(item.title)
+            Text(title)
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .lineLimit(1)
         }
     }
 }
 
-/// Up to the Settings ▸ General limit of chips, then "+N" for the rest (Home's list and grid).
+/// Up to `limit` chips (the Settings ▸ General limit; 0 for all), then "+N" for the rest (Home's list and
+/// grid). The caller reads the limit once, rather than every row keeping its own `@AppStorage`.
 struct LimitedTagChips: View {
-    let tags: [Tag]
-    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var storedLimit = HomeTagLimit.defaultValue
+    let chips: [MediaRow.Chip]
+    let limit: Int
 
     var body: some View {
-        let limit = storedLimit > 0 ? storedLimit : tags.count
+        let shown = limit > 0 ? limit : chips.count
         HStack(spacing: 4) {
-            TagChips(tags: Array(tags.prefix(limit)))
-            if tags.count > limit {
-                Text("+\(tags.count - limit)")
+            TagChips(chips: Array(chips.prefix(shown)))
+            if chips.count > shown {
+                Text("+\(chips.count - shown)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .help(tags.dropFirst(limit).map(\.name).joined(separator: ", "))
+                    .help(chips.dropFirst(shown).map(\.name).joined(separator: ", "))
                     .accessibilityIdentifier("more-tags")
             }
         }
@@ -302,11 +331,11 @@ struct LimitedTagChips: View {
 }
 
 struct TagChips: View {
-    let tags: [Tag]
+    let chips: [MediaRow.Chip]
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(tags) { tag in
+            ForEach(chips) { tag in
                 Text(tag.name)
                     .font(.caption)
                     .lineLimit(1)

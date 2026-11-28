@@ -221,6 +221,15 @@ once, in the background at launch (`MediaImporter.backfillDateCreated`).
 filters by title, file name and tag name (`CatalogueQuery`). Selecting tags in the
 sidebar narrows Home to media with all of them (`TagFilter`).
 
+The list never reads the SwiftData models while drawing. `ContentView` filters once per
+redraw and builds a `MediaRow` per visible item (`MediaRow.rows`, sorted by the kept
+`HomeSort`). Each row holds plain values: title, kind, duration, dates, tag chips as name
+and colour, and whether the item is queued or current. The table's cells read only
+these, and since rows are `Equatable`, an unchanged one is not redrawn. The table body
+doesn't read the selection: a drag reads it when it starts (`MediaRow.dragIDs`), and a
+separate view opens the tag panel when it changes. The tag limit is read once for the
+table, not once per row.
+
 **Tag in bulk.** Clicking a caption (or a row) selects media and opens `TagPanel`.
 Toggling a chip calls `CatalogueStore.setTag` for every selected item.
 

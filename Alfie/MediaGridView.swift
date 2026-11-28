@@ -303,14 +303,14 @@ private struct MediaCard: View {
 /// Title, then up to three pills coloured by category and "+N" for the rest.
 private struct Caption: View {
     let item: MediaItem
+    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
 
     var body: some View {
-        let tags = item.sortedTags
         VStack(alignment: .leading, spacing: 4) {
             Text(item.title)
                 .font(.callout.weight(.medium))
                 .lineLimit(1)
-            LimitedTagChips(tags: tags)
+            LimitedTagChips(chips: MediaRow.Chip.chips(for: item.tags), limit: tagLimit)
                 .frame(height: 16, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

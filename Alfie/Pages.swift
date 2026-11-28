@@ -581,7 +581,7 @@ private struct PlaylistItemRow: View {
         HStack(spacing: 8) {
             Thumbnail(item: item)
                 .frame(width: 48)
-            MediaTitleLabel(item: item, isCurrent: model.playback.currentItem?.id == item.id)
+            MediaTitleLabel(title: item.title, kind: item.kind, isCurrent: model.playback.currentItem?.id == item.id)
             Spacer(minLength: 4)
             Text(DurationFormatter.string(from: item.duration))
                 .font(.callout)
