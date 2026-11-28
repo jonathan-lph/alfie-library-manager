@@ -61,7 +61,7 @@ refactor, whoever makes it.
 - While iterating, run only the new or changed tests:
 
   ```bash
-  xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd test -only-testing:AlfieUITests/AlfieUITests/test22_duplicateNewTagOffersTheExistingTag
+  xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd test -only-testing:AlfieUITests/TaggingUITests/test22_duplicateNewTagOffersTheExistingTag
   ```
 
 - Before the change is done, the **full suite** passes (it drives the mouse and keyboard,

@@ -26,8 +26,12 @@ building the data through the UI.
 
 ## Scenarios
 
-Each is a `testNN_whatItShows` method in `AlfieUITests` whose doc comment states it.
-Number new scenarios after the last one; a variant of an existing one gets a letter.
+Each is a `testNN_whatItShows` method whose doc comment states it, in the class for its
+area: `HomeUITests`, `TaggingUITests`, `QueueUITests` or `PlayerUITests`. All of them
+inherit launching and the query helpers from `AlfieUITestCase`. Number new scenarios
+after the last one, whichever class they go in; a variant of an existing one gets a
+letter. Wait on a condition (`waitFor`, `waitUntil`, `waitUntilStill`) rather than a
+fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 
 1. Home lists the four seeded items; switching Grid ↔ List keeps the count.
 2. Search by title, by file name (`.wav`), and by tag name narrows the list.
