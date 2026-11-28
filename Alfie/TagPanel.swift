@@ -102,7 +102,7 @@ private struct CategoryChips: View {
                     .accessibilityValue(model.isCollapsed(category) ? "Collapsed" : "Expanded")
                     Spacer()
                     Button {
-                        model.prompt(.newTag(categoryID: category?.id, assignTo: items.map(\.id)))
+                        model.names.prompt(.newTag(categoryID: category?.id, assignTo: items.map(\.id)))
                     } label: {
                         Image(systemName: "plus")
                     }

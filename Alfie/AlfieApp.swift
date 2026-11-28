@@ -126,9 +126,9 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {
             item(.importMedia)
             Divider()
-            Button("New Tag…") { model.prompt(.newTag(categoryID: nil, assignTo: [])) }
-            Button("New Category…") { model.prompt(.newCategory) }
-            Button("New Playlist…") { model.prompt(.newPlaylist(adding: [])) }
+            Button("New Tag…") { model.names.prompt(.newTag(categoryID: nil, assignTo: [])) }
+            Button("New Category…") { model.names.prompt(.newCategory) }
+            Button("New Playlist…") { model.names.prompt(.newPlaylist(adding: [])) }
         }
 
         CommandGroup(replacing: .textEditing) {

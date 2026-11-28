@@ -260,6 +260,24 @@ public final class CatalogueStore {
         return tag
     }
 
+    /// Creates a tag in `category` and tags `items` with it.
+    ///
+    /// When the name is taken in that category and there are items to tag, nothing changes and the existing
+    /// tag comes back as `.existing`, so the user can be offered it instead. With nothing to tag, a taken
+    /// name is an error (`duplicateTag`).
+    public func createTag(named name: String, in category: TagCategory?, tagging items: [MediaItem]) throws -> NewTagOutcome {
+        do {
+            let tag = try createTag(named: name, in: category)
+            if !items.isEmpty { setTag(tag, assigned: true, on: items) }
+            return .created(tag)
+        } catch CatalogueError.duplicateTag(let taken) {
+            guard !items.isEmpty, let existing = tag(named: name, in: category) else {
+                throw CatalogueError.duplicateTag(taken)
+            }
+            return .existing(existing)
+        }
+    }
+
     public func rename(_ tag: Tag, to name: String) throws {
         let name = try Self.cleaned(name)
         try ensureNoTag(named: name, in: tag.category, except: tag)
@@ -498,6 +516,14 @@ public final class CatalogueStore {
     private static func sameName(_ a: String, _ b: String) -> Bool {
         a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
     }
+}
+
+/// What `createTag(named:in:tagging:)` did.
+public enum NewTagOutcome {
+    /// The tag was created and the items tagged with it.
+    case created(Tag)
+    /// The name was taken in the category: nothing changed, and this is the tag that has it.
+    case existing(Tag)
 }
 
 /// What an add changed: the items appended (in order) and how many were skipped as already present.

@@ -473,3 +473,54 @@ import Testing
         #expect(catalogue.errors.list == [.readFailed("simulated failure")])
     }
 }
+
+@MainActor
+@Suite struct NewTagOutcomeTests {
+    @Test func aNewNameCreatesTheTagAndTagsTheItems() throws {
+        let catalogue = try TestCatalogue()
+        let alpha = catalogue.addItem("Alpha")
+        let mood = try catalogue.store.createCategory(named: "Mood")
+
+        let outcome = try catalogue.store.createTag(named: "Chill", in: mood, tagging: [alpha])
+
+        guard case .created(let tag) = outcome else { Issue.record("expected a new tag"); return }
+        #expect(tag.category?.id == mood.id)
+        #expect(alpha.tags.map(\.id) == [tag.id])
+    }
+
+    @Test func aTakenNameWithItemsToTagOffersTheExistingTagAndChangesNothing() throws {
+        let catalogue = try TestCatalogue()
+        let alpha = catalogue.addItem("Alpha")
+        let mood = try catalogue.store.createCategory(named: "Mood")
+        let chill = try catalogue.store.createTag(named: "Chill", in: mood)
+
+        let outcome = try catalogue.store.createTag(named: " chill ", in: mood, tagging: [alpha])
+
+        guard case .existing(let tag) = outcome else { Issue.record("expected the existing tag"); return }
+        #expect(tag.id == chill.id)
+        #expect(alpha.tags.isEmpty)
+        #expect(catalogue.store.tags().count == 1)
+    }
+
+    @Test func aTakenNameWithNothingToTagIsAnError() throws {
+        let catalogue = try TestCatalogue()
+        _ = try catalogue.store.createTag(named: "Chill")
+
+        #expect(throws: CatalogueError.duplicateTag("Chill")) {
+            try catalogue.store.createTag(named: "Chill", in: nil, tagging: [])
+        }
+    }
+
+    @Test func theSameNameInAnotherCategoryIsANewTag() throws {
+        let catalogue = try TestCatalogue()
+        let alpha = catalogue.addItem("Alpha")
+        let actor = try catalogue.store.createCategory(named: "Actor")
+        let producer = try catalogue.store.createCategory(named: "Producer")
+        _ = try catalogue.store.createTag(named: "Clint Eastwood", in: actor)
+
+        let outcome = try catalogue.store.createTag(named: "Clint Eastwood", in: producer, tagging: [alpha])
+
+        guard case .created = outcome else { Issue.record("expected a new tag"); return }
+        #expect(catalogue.store.tags().count == 2)
+    }
+}

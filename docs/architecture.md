@@ -83,7 +83,8 @@ C4Component
     title Components — Alfie.app + MediaCatalogueKit
 
     Container_Boundary(ui, "Alfie.app (SwiftUI)") {
-        Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: sidebar selection, search, view mode, media selection, open playlist, prompts.")
+        Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: sidebar selection, search, view mode, media selection, open playlist and category, status and errors.")
+        Component(names, "NamePromptModel", "@Observable", "The name sheet (new or renamed category, tag, playlist; saving the queue) and the offer of an existing tag when a new tag's name is taken.")
         Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
         Component(sidebar, "SidebarView", "SwiftUI", "Quick links (Home, Queue, Tags, Playlists) and one section per tag category. Tags and media can be dragged onto Queue to add them.")
         Component(home, "HomeView", "SwiftUI", "Search plus grid (MediaGridView) or list (MediaTableView) of media.")

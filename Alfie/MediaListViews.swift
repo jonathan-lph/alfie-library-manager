@@ -232,7 +232,7 @@ struct MediaMenu: View {
                 }
             }
             Divider()
-            Button("New Playlist…") { model.prompt(.newPlaylist(adding: items.map(\.id))) }
+            Button("New Playlist…") { model.names.prompt(.newPlaylist(adding: items.map(\.id))) }
         }
         Divider()
         Button("Show in Finder") { model.showInFinder(items) }

@@ -133,7 +133,7 @@ struct TagsPage: View {
                 } description: {
                     Text("Create a category such as Genre or Actor, then add tags to it.")
                 } actions: {
-                    Button("New Category…") { model.prompt(.newCategory) }
+                    Button("New Category…") { model.names.prompt(.newCategory) }
                 }
             } else {
                 CardGrid {
@@ -189,7 +189,7 @@ private struct CategoryCard: View {
         } isTargeted: { isTargeted = $0 }
         .contextMenu {
             if let category {
-                Button("Rename…") { model.prompt(.renameCategory(category.id), initialText: category.name) }
+                Button("Rename…") { model.names.prompt(.renameCategory(category.id), initialText: category.name) }
                 Picker("Colour", selection: Binding(
                     get: { category.color },
                     set: { model.store.setColor($0, for: category) }
@@ -424,7 +424,7 @@ struct PlaylistsPage: View {
                 } description: {
                     Text("Save the queue as a playlist from the Queue page, or create an empty one.")
                 } actions: {
-                    Button("New Playlist…") { model.prompt(.newPlaylist(adding: [])) }
+                    Button("New Playlist…") { model.names.prompt(.newPlaylist(adding: [])) }
                 }
             } else {
                 CardGrid {
@@ -475,7 +475,7 @@ private struct PlaylistCard: View {
             Button("Add to Queue") { model.addToQueue(playlist) }
                 .disabled(count == 0)
             Divider()
-            Button("Rename…") { model.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
+            Button("Rename…") { model.names.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
             Button("Delete Playlist", role: .destructive) { model.delete(playlist) }
         }
         .accessibilityIdentifier("playlist-\(playlist.name)")
@@ -501,7 +501,7 @@ struct PlaylistItemsPanel: View {
                 Menu {
                     Button("Add to Queue") { model.addToQueue(playlist) }
                         .disabled(entries.isEmpty)
-                    Button("Rename…") { model.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
+                    Button("Rename…") { model.names.prompt(.renamePlaylist(playlist.id), initialText: playlist.name) }
                     Divider()
                     Button("Delete Playlist", role: .destructive) { model.delete(playlist) }
                 } label: {

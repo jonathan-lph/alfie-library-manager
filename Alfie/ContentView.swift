@@ -12,6 +12,7 @@ struct ContentView: View {
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var names = model.names
 
         // The normal layout stays in place under the video, so leaving full screen finds the toolbar, sidebar
         // and page exactly as they were.
@@ -42,7 +43,7 @@ struct ContentView: View {
             model.importMedia(from: files)
             return !files.isEmpty
         }
-        .sheet(isPresented: $model.isNamePromptPresented, onDismiss: { model.namePromptDidDismiss() }) {
+        .sheet(isPresented: $names.isPresented, onDismiss: { model.names.sheetDidDismiss() }) {
             NamePromptSheet()
         }
         .alert(
@@ -57,17 +58,17 @@ struct ContentView: View {
             Text(model.errorMessage ?? "")
         }
         .alert(
-            "“\(model.existingTagOffer?.tagName ?? "")” Already Exists",
+            "“\(model.names.existingTagOffer?.tagName ?? "")” Already Exists",
             isPresented: Binding(
-                get: { model.existingTagOffer != nil },
-                set: { if !$0 { model.existingTagOffer = nil } }
+                get: { model.names.existingTagOffer != nil },
+                set: { if !$0 { model.names.existingTagOffer = nil } }
             ),
-            presenting: model.existingTagOffer
+            presenting: model.names.existingTagOffer
         ) { offer in
-            Button("Use Existing Tag") { model.acceptExistingTagOffer() }
+            Button("Use Existing Tag") { model.names.acceptExistingTagOffer() }
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("use-existing-tag")
-            Button("Cancel", role: .cancel) { model.existingTagOffer = nil }
+            Button("Cancel", role: .cancel) { model.names.existingTagOffer = nil }
         } message: { offer in
             let count = offer.itemIDs.count
             Text("\(offer.categoryName) already has a tag named “\(offer.tagName)”. Tag the \(count == 1 ? "selected item" : "\(count) selected items") with it instead?")
@@ -356,7 +357,7 @@ extension ContentView {
         case .queue:
             let isEmpty = model.queue.entries.isEmpty
             Button {
-                model.prompt(.saveQueue)
+                model.names.prompt(.saveQueue)
             } label: {
                 Label("Save as Playlist…", systemImage: "square.and.arrow.down")
             }
@@ -373,7 +374,7 @@ extension ContentView {
             .accessibilityIdentifier("queue-clear")
         case .tags:
             Button {
-                model.prompt(.newCategory)
+                model.names.prompt(.newCategory)
             } label: {
                 Label("New Category", systemImage: "folder.badge.plus")
             }
@@ -381,7 +382,7 @@ extension ContentView {
             .accessibilityIdentifier("tags-new-category")
         case .playlists:
             Button {
-                model.prompt(.newPlaylist(adding: []))
+                model.names.prompt(.newPlaylist(adding: []))
             } label: {
                 Label("New Playlist", systemImage: "text.badge.plus")
             }
@@ -439,11 +440,12 @@ struct NamePromptSheet: View {
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var names = model.names
 
         VStack(alignment: .leading, spacing: 14) {
-            Text(model.namePrompt?.title ?? "")
+            Text(model.names.prompt?.title ?? "")
                 .font(.headline)
-            TextField("Name", text: $model.nameText)
+            TextField("Name", text: $names.text)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .onSubmit(commit)
@@ -452,9 +454,9 @@ struct NamePromptSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(model.namePrompt?.confirmLabel ?? "OK", action: commit)
+                Button(model.names.prompt?.confirmLabel ?? "OK", action: commit)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(model.nameText.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(model.names.text.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("name-confirm")
             }
         }
@@ -464,7 +466,7 @@ struct NamePromptSheet: View {
     }
 
     private func commit() {
-        guard !model.nameText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        model.commitNamePrompt()
+        guard !model.names.text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        model.names.commit()
     }
 }

@@ -3,38 +3,6 @@ import MediaCatalogueKit
 import Observation
 import SwiftData
 
-/// A request for a name, shown as a sheet.
-enum NamePrompt: Equatable {
-    case newCategory
-    case renameCategory(UUID)
-    /// A new tag in a category (`nil`: uncategorised), assigned to `assignTo` right away.
-    case newTag(categoryID: UUID?, assignTo: [UUID])
-    case renameTag(UUID)
-    case newPlaylist(adding: [UUID])
-    case renamePlaylist(UUID)
-    case saveQueue
-
-    var title: String {
-        switch self {
-        case .newCategory: return "New Category"
-        case .renameCategory: return "Rename Category"
-        case .newTag: return "New Tag"
-        case .renameTag: return "Rename Tag"
-        case .newPlaylist: return "New Playlist"
-        case .renamePlaylist: return "Rename Playlist"
-        case .saveQueue: return "Save Queue as Playlist"
-        }
-    }
-
-    var confirmLabel: String {
-        switch self {
-        case .newCategory, .newTag, .newPlaylist: return "Create"
-        case .renameCategory, .renameTag, .renamePlaylist: return "Rename"
-        case .saveQueue: return "Save"
-        }
-    }
-}
-
 /// How Home shows media. Remembered across launches.
 enum HomeViewMode: String, CaseIterable, Identifiable {
     case grid, list
@@ -43,14 +11,6 @@ enum HomeViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String { self == .grid ? "Grid" : "List" }
     var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
-}
-
-/// A new tag's name matched one already in its category; the user may tag the items with that one instead.
-struct ExistingTagOffer: Equatable {
-    let tagID: UUID
-    let tagName: String
-    let categoryName: String
-    let itemIDs: [UUID]
 }
 
 /// Composition root and window-level UI state.
@@ -66,6 +26,7 @@ final class AppModel {
     let isUITesting: Bool
     let keyboard: KeyboardSettings
     let video: VideoScreenController
+    let names: NamePromptModel
     @ObservationIgnored private var router: ShortcutRouter?
     @ObservationIgnored private var nowPlaying: NowPlayingBridge?
 
@@ -105,17 +66,11 @@ final class AppModel {
     static let uncategorisedKey = "uncategorised"
 
     var isImporting = false
-    var namePrompt: NamePrompt?
-    var isNamePromptPresented = false
-    var nameText = ""
     var statusMessage: String?
     /// Set while an import runs, for the status bar.
     var importProgress: ImportProgress?
     @ObservationIgnored private var importTask: Task<Void, Never>?
     var errorMessage: String?
-    var existingTagOffer: ExistingTagOffer?
-    /// Held until the name sheet has gone, since an alert cannot open while the sheet is closing.
-    @ObservationIgnored private var pendingTagOffer: ExistingTagOffer?
 
     init() {
         isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
@@ -142,6 +97,7 @@ final class AppModel {
             .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
         homeSort = isUITesting ? HomeSort() : UserDefaults.standard.string(forKey: HomeSort.storageKey)
             .flatMap(HomeSort.init(stored:)) ?? HomeSort()
+        names = NamePromptModel(store: store, queue: queue)
         errorMessage = startupError
         if isUITesting {
             playback.setVolume(0)
@@ -154,6 +110,10 @@ final class AppModel {
                 self.errorMessage = error.localizedDescription
             }
         }
+        names.onStatus = { [weak self] in self?.statusMessage = $0 }
+        names.onError = { [weak self] in self?.errorMessage = $0 }
+        // A name sheet takes the keys, so the player gives up its focus.
+        names.onPrompt = { [weak self] in self?.playerHasFocus = false }
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
@@ -335,82 +295,6 @@ final class AppModel {
     /// Stops the running import between files; what was imported stays.
     func cancelImport() {
         importTask?.cancel()
-    }
-
-    // MARK: Naming
-
-    func prompt(_ prompt: NamePrompt, initialText: String = "") {
-        playerHasFocus = false
-        namePrompt = prompt
-        nameText = initialText
-        isNamePromptPresented = true
-    }
-
-    func commitNamePrompt() {
-        guard let prompt = namePrompt else { return }
-        isNamePromptPresented = false
-        namePrompt = nil
-        do {
-            switch prompt {
-            case .newCategory:
-                try store.createCategory(named: nameText)
-            case .renameCategory(let id):
-                if let category = category(withID: id) {
-                    try store.rename(category, to: nameText)
-                }
-            case .newTag(let categoryID, let itemIDs):
-                try newTag(categoryID: categoryID, assignTo: itemIDs)
-            case .renameTag(let id):
-                if let tag = tag(withID: id) {
-                    try store.rename(tag, to: nameText)
-                }
-            case .newPlaylist(let itemIDs):
-                let playlist = try store.createPlaylist(named: nameText)
-                store.add(items(withIDs: itemIDs), to: playlist)
-            case .renamePlaylist(let id):
-                if let playlist = store.playlist(id: id) {
-                    try store.rename(playlist, to: nameText)
-                }
-            case .saveQueue:
-                let playlist = try queue.saveAsPlaylist(named: nameText)
-                statusMessage = "Saved “\(playlist.name)”"
-            }
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-    }
-
-    func newTag(categoryID: UUID?, assignTo itemIDs: [UUID]) throws {
-        let category = categoryID.flatMap(category(withID:))
-        do {
-            let tag = try store.createTag(named: nameText, in: category)
-            store.setTag(tag, assigned: true, on: items(withIDs: itemIDs))
-        } catch CatalogueError.duplicateTag {
-            // From the tag panel there is something to tag, so offer the existing tag instead of failing.
-            guard !itemIDs.isEmpty, let existing = store.tag(named: nameText, in: category) else { throw CatalogueError.duplicateTag(nameText) }
-            pendingTagOffer = ExistingTagOffer(
-                tagID: existing.id,
-                tagName: existing.name,
-                categoryName: category?.name ?? "Uncategorised",
-                itemIDs: itemIDs
-            )
-        }
-    }
-
-    /// The name sheet closed: show any offer it left.
-    func namePromptDidDismiss() {
-        existingTagOffer = pendingTagOffer
-        pendingTagOffer = nil
-    }
-
-    /// Accepts an `ExistingTagOffer`: tags its items with the existing tag.
-    func acceptExistingTagOffer() {
-        guard let offer = existingTagOffer else { return }
-        existingTagOffer = nil
-        guard let tag = tag(withID: offer.tagID) else { return }
-        let items = items(withIDs: offer.itemIDs)
-        store.setTag(tag, assigned: true, on: items)
-        statusMessage = "Tagged \(items.count) \(items.count == 1 ? "item" : "items") with “\(tag.name)”"
     }
 
     // MARK: Catalogue actions

@@ -73,7 +73,7 @@ private struct CategoryHeader: View {
 
     var body: some View {
         let name = category?.name ?? "Uncategorised"
-        let addTag = { model.prompt(.newTag(categoryID: category?.id, assignTo: [])) }
+        let addTag = { model.names.prompt(.newTag(categoryID: category?.id, assignTo: [])) }
         HStack(spacing: 4) {
             Text(name)
             Spacer(minLength: 4)
@@ -170,7 +170,7 @@ struct TagMenu: View {
         Button("Add to Queue") { model.addToQueue(tag) }
             .disabled(tag.items.isEmpty)
         Divider()
-        Button("Rename…") { model.prompt(.renameTag(tag.id), initialText: tag.name) }
+        Button("Rename…") { model.names.prompt(.renameTag(tag.id), initialText: tag.name) }
         Menu("Move to Category") {
             ForEach(categories) { category in
                 Button(category.name) { model.move(tag, to: category) }
@@ -191,7 +191,7 @@ struct CategoryMenu: View {
     let category: TagCategory
 
     var body: some View {
-        Button("Rename…") { model.prompt(.renameCategory(category.id), initialText: category.name) }
+        Button("Rename…") { model.names.prompt(.renameCategory(category.id), initialText: category.name) }
         Picker("Colour", selection: Binding(
             get: { category.color },
             set: { model.store.setColor($0, for: category) }
