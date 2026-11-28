@@ -70,7 +70,10 @@ selection rule is implemented and tested in `SidebarItem.normalize`.)
 - **Search** (toolbar): matches title, file name and tag names; case- and
   accent-insensitive. Combines with the sidebar tag filter.
 - **View mode** (toolbar segmented control, remembered): Grid or List.
-- **Import** (toolbar, tray-and-arrow icon): Home only.
+- **Import** (toolbar, tray-and-arrow icon): Home only. While an import runs, the status
+  bar shows a progress bar, "Importing N of M", and **Stop**. Stopping keeps what was
+  imported so far, and the summary begins "Import stopped." Only one import runs at a
+  time: starting another meanwhile says so in the status bar.
 
 ### Toolbar
 

@@ -113,6 +113,9 @@ final class AppModel {
     var isNamePromptPresented = false
     var nameText = ""
     var statusMessage: String?
+    /// Set while an import runs, for the status bar.
+    var importProgress: ImportProgress?
+    @ObservationIgnored private var importTask: Task<Void, Never>?
     var errorMessage: String?
     var existingTagOffer: ExistingTagOffer?
     /// Held until the name sheet has gone, since an alert cannot open while the sheet is closing.
@@ -363,12 +366,26 @@ final class AppModel {
         await importer.backfillDateCreated(locator: BookmarkMediaLocator())
     }
 
+    /// One import at a time; the status bar shows its progress and can stop it.
     func importMedia(from urls: [URL]) {
         guard !urls.isEmpty else { return }
-        Task {
-            let summary = await importer.importMedia(from: urls)
+        guard importTask == nil else {
+            statusMessage = "An import is already running"
+            return
+        }
+        importTask = Task {
+            let summary = await importer.importMedia(from: urls) { progress in
+                self.importProgress = progress
+            }
+            importProgress = nil
+            importTask = nil
             statusMessage = summary.message
         }
+    }
+
+    /// Stops the running import between files; what was imported stays.
+    func cancelImport() {
+        importTask?.cancel()
     }
 
     // MARK: Naming

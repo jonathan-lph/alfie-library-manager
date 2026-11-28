@@ -68,6 +68,56 @@ import Testing
         #expect(summary == ImportSummary())
     }
 
+    @Test func theSameFileTwiceInOneImportIsAddedOnce() async throws {
+        let song = try folder.file("a.mp3")
+
+        let summary = await importer().importMedia(from: [song, folder.url])
+
+        #expect(summary == ImportSummary(imported: 1, duplicates: 1))
+        #expect(catalogue.store.items().count == 1)
+    }
+
+    @Test func progressCountsEveryFileFoundFromZeroToTheTotal() async throws {
+        try folder.file("a.mp3")
+        try folder.file("b.mp3")
+        try folder.file("notes.txt")
+        var reports: [ImportProgress] = []
+
+        await importer().importMedia(from: [folder.url]) { reports.append($0) }
+
+        #expect(reports.map(\.done) == [0, 1, 2, 3])
+        #expect(reports.allSatisfy { $0.total == 3 })
+        #expect(reports.last?.fraction == 1)
+    }
+
+    @Test func importedItemsAreSavedInBatchesAndAtTheEnd() async throws {
+        for index in 0..<(MediaImporter.batchSize + 3) {
+            try folder.file(String(format: "%03d.mp3", index))
+        }
+        let savesBefore = catalogue.faults.saveCount
+
+        let summary = await importer().importMedia(from: [folder.url])
+
+        #expect(summary.imported == MediaImporter.batchSize + 3)
+        #expect(catalogue.faults.saveCount - savesBefore == 2)
+        #expect(!catalogue.container.mainContext.hasChanges)
+    }
+
+    @Test func cancellingKeepsWhatWasImportedAndSaysItStopped() async throws {
+        for name in ["a", "b", "c", "d"] {
+            try folder.file("\(name).mp3")
+        }
+        let reader = CancellingReader(after: 2)
+        let importer = MediaImporter(store: catalogue.store, metadataReader: reader, bookmarks: NoBookmarks())
+
+        let summary = await Task { await importer.importMedia(from: [folder.url]) }.value
+
+        #expect(summary == ImportSummary(imported: 2, cancelled: true))
+        #expect(summary.message == "Import stopped. Imported 2 items")
+        #expect(catalogue.store.items().map(\.title) == ["a", "b"])
+        #expect(!catalogue.container.mainContext.hasChanges, "what was imported is saved")
+    }
+
     @Test func summaryMessageReadsNaturally() {
         #expect(ImportSummary(imported: 1).message == "Imported 1 item")
         #expect(ImportSummary(imported: 3, duplicates: 2, unsupported: 1).message
@@ -134,5 +184,19 @@ import Testing
         #expect(throws: MediaAccessError.missing("gone")) {
             _ = try BookmarkMediaLocator().open(item)
         }
+    }
+}
+
+/// Reads like `FakeMetadataReader`, and cancels the importing task once it has read `limit` files.
+final class CancellingReader: MediaMetadataReading, @unchecked Sendable {
+    private let limit: Int
+    private var reads = 0
+
+    init(after limit: Int) { self.limit = limit }
+
+    func metadata(for url: URL) async -> MediaMetadata {
+        reads += 1
+        if reads == limit { withUnsafeCurrentTask { $0?.cancel() } }
+        return MediaMetadata(duration: 42)
     }
 }

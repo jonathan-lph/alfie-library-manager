@@ -143,7 +143,8 @@ struct ContentView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
-                StatusBar(count: statusCount(visible), message: model.statusMessage)
+                StatusBar(count: statusCount(visible), message: model.statusMessage,
+                          importProgress: model.importProgress, cancelImport: model.cancelImport)
             }
             .frame(minWidth: 360)
             .padding(.trailing, hasSidePanel ? Self.panelWidth : 0)
@@ -395,6 +396,8 @@ extension ContentView {
 private struct StatusBar: View {
     let count: Int?
     let message: String?
+    let importProgress: ImportProgress?
+    let cancelImport: () -> Void
 
     var body: some View {
         HStack {
@@ -403,7 +406,16 @@ private struct StatusBar: View {
                     .accessibilityIdentifier("item-count")
             }
             Spacer()
-            if let message {
+            if let progress = importProgress {
+                ProgressView(value: progress.fraction)
+                    .frame(width: 120)
+                    .accessibilityIdentifier("import-progress")
+                Text("Importing \(progress.done) of \(progress.total)")
+                    .monospacedDigit()
+                Button("Stop", action: cancelImport)
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("import-stop")
+            } else if let message {
                 Text(message)
                     .lineLimit(1)
                     .truncationMode(.middle)

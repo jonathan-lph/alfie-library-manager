@@ -53,7 +53,10 @@ final class FaultyBackend: StoreBackend {
         return try context.fetchCount(descriptor)
     }
 
+    private(set) var saveCount = 0
+
     func save() throws {
+        saveCount += 1
         if failsSaves { throw Failure() }
         try context.save()
     }

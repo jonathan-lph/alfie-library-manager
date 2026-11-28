@@ -153,14 +153,15 @@ public final class CatalogueStore {
         path: String,
         bookmark: Data?,
         thumbnail: Data? = nil,
-        dateCreated: Date? = nil
+        dateCreated: Date? = nil,
+        saving: Bool = true
     ) -> MediaItem {
         let item = MediaItem(
             title: title, kind: kind, duration: duration, dateCreated: dateCreated, path: path, bookmark: bookmark,
             thumbnail: thumbnail
         )
         context.insert(item)
-        save()
+        if saving { save() }
         return item
     }
 
@@ -457,8 +458,9 @@ public final class CatalogueStore {
     }
 
     /// Saves the context; a failure is reported through `onError`. The changes stay in the context, so a
-    /// later save may still write them.
-    func save() {
+    /// later save may still write them. Every change saves on its own; call this only after changes made
+    /// with `saving: false` (a batch import).
+    public func save() {
         do {
             try backend.save()
         } catch {

@@ -114,19 +114,36 @@ public struct ImportSummary: Equatable, Sendable {
     public var imported = 0
     public var duplicates = 0
     public var unsupported = 0
+    /// The import was stopped before every file was looked at; what was imported stays.
+    public var cancelled = false
 
-    public init(imported: Int = 0, duplicates: Int = 0, unsupported: Int = 0) {
+    public init(imported: Int = 0, duplicates: Int = 0, unsupported: Int = 0, cancelled: Bool = false) {
         self.imported = imported
         self.duplicates = duplicates
         self.unsupported = unsupported
+        self.cancelled = cancelled
     }
 
     public var message: String {
         var parts = ["Imported \(imported) \(imported == 1 ? "item" : "items")"]
         if duplicates > 0 { parts.append("\(duplicates) already in the catalogue") }
         if unsupported > 0 { parts.append("\(unsupported) not playable media") }
-        return parts.joined(separator: ", ")
+        let text = parts.joined(separator: ", ")
+        return cancelled ? "Import stopped. \(text)" : text
     }
+}
+
+/// How far an import has got: files looked at out of all the files found.
+public struct ImportProgress: Equatable, Sendable {
+    public let done: Int
+    public let total: Int
+
+    public init(done: Int, total: Int) {
+        self.done = done
+        self.total = total
+    }
+
+    public var fraction: Double { total > 0 ? Double(done) / Double(total) : 0 }
 }
 
 /// Links files (and the media inside folders) into the catalogue.
@@ -146,36 +163,58 @@ public final class MediaImporter {
         self.bookmarks = bookmarks
     }
 
-    @discardableResult
-    public func importMedia(from urls: [URL]) async -> ImportSummary {
-        var summary = ImportSummary()
-        for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    /// Imported items are saved in batches of this many, and at the end.
+    public static let batchSize = 50
 
-            for file in Self.files(in: url) {
-                let file = file.standardizedFileURL
-                guard let kind = MediaKind(url: file) else {
-                    summary.unsupported += 1
-                    continue
-                }
-                guard !store.containsItem(atPath: file.path) else {
-                    summary.duplicates += 1
-                    continue
-                }
-                let metadata = await metadataReader.metadata(for: file)
-                store.addItem(
-                    title: metadata.title ?? file.deletingPathExtension().lastPathComponent,
-                    kind: kind,
-                    duration: metadata.duration,
-                    path: file.path,
-                    bookmark: bookmarks.bookmark(for: file),
-                    thumbnail: metadata.thumbnail,
-                    dateCreated: metadata.dateCreated
-                )
-                summary.imported += 1
+    /// Links the files, and the media inside folders, into the catalogue.
+    ///
+    /// `onProgress` is told how far it has got before the first file and after each one. Cancelling the
+    /// task stops between files: what was imported so far is saved and stays, and the summary says it was
+    /// stopped.
+    @discardableResult
+    public func importMedia(
+        from urls: [URL], onProgress: ((ImportProgress) -> Void)? = nil
+    ) async -> ImportSummary {
+        let scoped = urls.filter { $0.startAccessingSecurityScopedResource() }
+        defer { scoped.forEach { $0.stopAccessingSecurityScopedResource() } }
+
+        let files = urls.flatMap(Self.files(in:)).map(\.standardizedFileURL)
+        var summary = ImportSummary()
+        var unsaved = 0
+        onProgress?(ImportProgress(done: 0, total: files.count))
+        for (index, file) in files.enumerated() {
+            if Task.isCancelled {
+                summary.cancelled = true
+                break
+            }
+            defer { onProgress?(ImportProgress(done: index + 1, total: files.count)) }
+            guard let kind = MediaKind(url: file) else {
+                summary.unsupported += 1
+                continue
+            }
+            guard !store.containsItem(atPath: file.path) else {
+                summary.duplicates += 1
+                continue
+            }
+            let metadata = await metadataReader.metadata(for: file)
+            store.addItem(
+                title: metadata.title ?? file.deletingPathExtension().lastPathComponent,
+                kind: kind,
+                duration: metadata.duration,
+                path: file.path,
+                bookmark: bookmarks.bookmark(for: file),
+                thumbnail: metadata.thumbnail,
+                dateCreated: metadata.dateCreated,
+                saving: false
+            )
+            summary.imported += 1
+            unsaved += 1
+            if unsaved == Self.batchSize {
+                store.save()
+                unsaved = 0
             }
         }
+        if unsaved > 0 { store.save() }
         return summary
     }
 
