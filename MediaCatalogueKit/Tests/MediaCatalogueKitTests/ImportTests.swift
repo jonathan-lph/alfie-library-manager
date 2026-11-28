@@ -167,7 +167,7 @@ import Testing
         let moved = folder.url.appendingPathComponent("after.wav")
         try FileManager.default.moveItem(at: wav, to: moved)
 
-        let locator = BookmarkMediaLocator()
+        let locator = BookmarkMediaLocator(store: catalogue.store)
         let url = try locator.open(item)
         locator.close(url)
         #expect(url.lastPathComponent == "after.wav")
@@ -182,7 +182,7 @@ import Testing
         try FileManager.default.removeItem(at: wav)
 
         #expect(throws: MediaAccessError.missing("gone")) {
-            _ = try BookmarkMediaLocator().open(item)
+            _ = try BookmarkMediaLocator(store: catalogue.store).open(item)
         }
     }
 }
@@ -198,5 +198,90 @@ final class CancellingReader: MediaMetadataReading, @unchecked Sendable {
         reads += 1
         if reads == limit { withUnsafeCurrentTask { $0?.cancel() } }
         return MediaMetadata(duration: 42)
+    }
+}
+
+@MainActor
+@Suite struct BookmarkRefreshTests {
+    let catalogue: TestCatalogue
+    let folder: TempFolder
+
+    init() throws {
+        catalogue = try TestCatalogue()
+        folder = try TempFolder()
+    }
+
+    struct FakeResolver: BookmarkResolving {
+        let url: URL
+        let isStale: Bool
+        func resolve(_ bookmark: Data) -> (url: URL, isStale: Bool)? { (url, isStale) }
+    }
+
+    struct FixedBookmarks: BookmarkCreating {
+        let data: Data?
+        func bookmark(for url: URL) -> Data? { data }
+    }
+
+    private func linkedItem() -> MediaItem {
+        catalogue.store.addItem(title: "Song", kind: .audio, duration: 1, path: "/old/Song.wav", bookmark: Data("old".utf8))
+    }
+
+    @Test func aStaleBookmarkIsMadeAgainAndSavedWithTheNewPath() throws {
+        let moved = try folder.file("Song.wav")
+        let item = linkedItem()
+        let locator = BookmarkMediaLocator(
+            store: catalogue.store, resolver: FakeResolver(url: moved, isStale: true),
+            bookmarks: FixedBookmarks(data: Data("new".utf8))
+        )
+        let savesBefore = catalogue.faults.saveCount
+
+        let url = try locator.open(item)
+
+        #expect(url == moved)
+        #expect(item.bookmark == Data("new".utf8))
+        #expect(item.path == moved.path)
+        #expect(catalogue.faults.saveCount == savesBefore + 1)
+        #expect(!catalogue.container.mainContext.hasChanges)
+    }
+
+    @Test func aFreshBookmarkIsKeptAndOnlyAMovedPathIsSaved() throws {
+        let moved = try folder.file("Song.wav")
+        let item = linkedItem()
+        let locator = BookmarkMediaLocator(
+            store: catalogue.store, resolver: FakeResolver(url: moved, isStale: false),
+            bookmarks: FixedBookmarks(data: Data("new".utf8))
+        )
+
+        _ = try locator.open(item)
+
+        #expect(item.bookmark == Data("old".utf8))
+        #expect(item.path == moved.path)
+        #expect(!catalogue.container.mainContext.hasChanges)
+    }
+
+    @Test func anUnchangedLinkSavesNothing() throws {
+        let file = try folder.file("Song.wav")
+        let item = catalogue.store.addItem(title: "Song", kind: .audio, duration: 1, path: file.path, bookmark: Data("old".utf8))
+        let locator = BookmarkMediaLocator(
+            store: catalogue.store, resolver: FakeResolver(url: file, isStale: false), bookmarks: FixedBookmarks(data: nil)
+        )
+        let savesBefore = catalogue.faults.saveCount
+
+        _ = try locator.open(item)
+
+        #expect(catalogue.faults.saveCount == savesBefore)
+    }
+
+    @Test func aStaleBookmarkThatCannotBeMadeAgainKeepsTheOldOne() throws {
+        let moved = try folder.file("Song.wav")
+        let item = linkedItem()
+        let locator = BookmarkMediaLocator(
+            store: catalogue.store, resolver: FakeResolver(url: moved, isStale: true), bookmarks: FixedBookmarks(data: nil)
+        )
+
+        _ = try locator.open(item)
+
+        #expect(item.bookmark == Data("old".utf8))
+        #expect(item.path == moved.path)
     }
 }

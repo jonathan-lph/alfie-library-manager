@@ -135,7 +135,7 @@ final class AppModel {
         queue = QueueService(store: store)
         importer = MediaImporter(store: store)
         engine = AVPlayerEngine()
-        playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(), queue: queue)
+        playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(store: store), queue: queue)
         keyboard = KeyboardSettings(persistent: !isUITesting)
         viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: HomeViewMode.storageKey)
             .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
@@ -363,7 +363,7 @@ final class AppModel {
     /// Reads creation dates for items imported before they were recorded. Runs once per launch.
     func backfillDateCreated() async {
         guard !isUITesting else { return }
-        await importer.backfillDateCreated(locator: BookmarkMediaLocator())
+        await importer.backfillDateCreated(locator: BookmarkMediaLocator(store: store))
     }
 
     /// One import at a time; the status bar shows its progress and can stop it.

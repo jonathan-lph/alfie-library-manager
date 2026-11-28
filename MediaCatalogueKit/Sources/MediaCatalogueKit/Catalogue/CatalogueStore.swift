@@ -170,6 +170,13 @@ public final class CatalogueStore {
         save()
     }
 
+    /// Records where the file is now, and a new bookmark for it if one was made (`nil` keeps the old one).
+    public func relink(_ item: MediaItem, to path: String, bookmark: Data?) {
+        item.path = path
+        if let bookmark { item.bookmark = bookmark }
+        save()
+    }
+
     /// Records the creation date read from the file (`nil`: the file has none), so it is not read again.
     public func setDateCreated(_ date: Date?, for item: MediaItem) {
         item.dateCreated = date

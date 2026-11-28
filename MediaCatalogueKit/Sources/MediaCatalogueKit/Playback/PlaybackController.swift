@@ -35,22 +35,63 @@ public protocol MediaLocator: AnyObject {
     func close(_ url: URL)
 }
 
-/// Resolves the record's bookmark and holds security-scoped access while the file is in use.
-@MainActor
-public final class BookmarkMediaLocator: MediaLocator {
-    private var scopedAccess: [URL: Int] = [:]
+/// Turns bookmark data back into a URL, saying whether the bookmark should be made again.
+public protocol BookmarkResolving: Sendable {
+    func resolve(_ bookmark: Data) -> (url: URL, isStale: Bool)?
+}
 
+/// Resolves security-scoped bookmarks, falling back to plain ones.
+public struct FileBookmarkResolver: BookmarkResolving {
     public init() {}
 
+    public func resolve(_ bookmark: Data) -> (url: URL, isStale: Bool)? {
+        for options in [URL.BookmarkResolutionOptions.withSecurityScope, []] {
+            var stale = false
+            if let url = try? URL(resolvingBookmarkData: bookmark, options: options, relativeTo: nil,
+                                  bookmarkDataIsStale: &stale) {
+                return (url, stale)
+            }
+        }
+        return nil
+    }
+}
+
+/// Resolves the record's bookmark and holds security-scoped access while the file is in use.
+///
+/// A bookmark that resolves but is stale (the file moved, or its volume changed) keeps working for a while
+/// and can then stop, so it is made again from the resolved URL. A new path or bookmark is saved through
+/// the store.
+@MainActor
+public final class BookmarkMediaLocator: MediaLocator {
+    private let store: CatalogueStore
+    private let resolver: any BookmarkResolving
+    private let bookmarks: any BookmarkCreating
+    private var scopedAccess: [URL: Int] = [:]
+
+    public init(
+        store: CatalogueStore,
+        resolver: any BookmarkResolving = FileBookmarkResolver(),
+        bookmarks: any BookmarkCreating = FileBookmarks()
+    ) {
+        self.store = store
+        self.resolver = resolver
+        self.bookmarks = bookmarks
+    }
+
     public func open(_ item: MediaItem) throws -> URL {
-        let url = resolve(item)
+        let resolved = item.bookmark.flatMap(resolver.resolve)
+        let url = resolved?.url ?? URL(fileURLWithPath: item.path)
         let scoped = url.startAccessingSecurityScopedResource()
         guard FileManager.default.isReadableFile(atPath: url.path) else {
             if scoped { url.stopAccessingSecurityScopedResource() }
             throw MediaAccessError.missing(item.title)
         }
         if scoped { scopedAccess[url, default: 0] += 1 }
-        if item.path != url.path { item.path = url.path }
+        // Made while access is held, so a security-scoped bookmark can be created.
+        let renewed = resolved?.isStale == true ? bookmarks.bookmark(for: url) : nil
+        if item.path != url.path || renewed != nil {
+            store.relink(item, to: url.path, bookmark: renewed)
+        }
         return url
     }
 
@@ -60,21 +101,6 @@ public final class BookmarkMediaLocator: MediaLocator {
         scopedAccess[url] = count > 1 ? count - 1 : nil
     }
 
-    private func resolve(_ item: MediaItem) -> URL {
-        guard let bookmark = item.bookmark else { return URL(fileURLWithPath: item.path) }
-        var stale = false
-        for options in [URL.BookmarkResolutionOptions.withSecurityScope, []] {
-            if let url = try? URL(
-                resolvingBookmarkData: bookmark,
-                options: options,
-                relativeTo: nil,
-                bookmarkDataIsStale: &stale
-            ) {
-                return url
-            }
-        }
-        return URL(fileURLWithPath: item.path)
-    }
 }
 
 /// Now-playing state and transport. Plays the queue (`QueueService`) and follows its edits.

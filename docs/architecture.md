@@ -66,7 +66,8 @@ Why this split:
   so it is unit-tested with `swift test` without launching a UI.
 - **The store holds links, not media.** Each record keeps a security-scoped bookmark,
   which survives app restarts under the sandbox and follows files that are renamed or
-  moved on the same volume.
+  moved on the same volume. When a bookmark resolves but is stale, `BookmarkMediaLocator`
+  makes it again from the resolved URL and saves it with the new path.
 - **Thumbnails are captured at import** and stored with the record, so the grid never
   decodes media while scrolling. They are in external storage, though, so the first
   read of each one loads a file; `ThumbnailCache` (`MediaListViews.swift`) keeps the
