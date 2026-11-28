@@ -151,33 +151,18 @@ struct QueuePage: View {
                     description: Text("Add a tag or media to start a queue.")
                 )
             } else {
-                List(selection: $model.entrySelection) {
-                    ForEach(entries) { entry in
-                        if let item = entry.item {
-                            QueueRow(item: item, isCurrent: item.id == currentID)
-                                .tag(entry.id)
-                                .accessibilityIdentifier("queue-row-\(item.title)")
-                        }
-                    }
-                    .onMove { offsets, destination in
-                        model.queue.move(fromOffsets: offsets, toOffset: destination)
-                    }
-                }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
-                .contextMenu(forSelectionType: UUID.self) { ids in
-                    let chosen = entries.filter { ids.contains($0.id) }
-                    if let first = chosen.first?.item {
-                        Button("Play Now") { model.jump(to: first) }
-                        Divider()
-                        Button("Remove from Queue", role: .destructive) { remove(chosen) }
-                    }
-                } primaryAction: { ids in
-                    if let item = entries.first(where: { ids.contains($0.id) })?.item {
-                        model.jump(to: item)
-                    }
-                }
-                .onDeleteCommand {
-                    remove(entries.filter { model.entrySelection.contains($0.id) })
+                EntryList(
+                    entries: entries,
+                    selection: $model.entrySelection,
+                    alternatesRowBackgrounds: true,
+                    removeTitle: "Remove from Queue",
+                    move: { model.queue.move(fromOffsets: $0, toOffset: $1) },
+                    remove: { model.queue.remove(entries: $0) },
+                    activate: { model.jump(to: $0) },
+                    extraActions: { _ in EmptyView() }
+                ) { _, item in
+                    QueueRow(item: item, isCurrent: item.id == currentID)
+                        .accessibilityIdentifier("queue-row-\(item.title)")
                 }
             }
         }
@@ -185,11 +170,6 @@ struct QueuePage: View {
             model.addToQueue(payloads)
         }
         .accessibilityIdentifier("queue-list")
-    }
-
-    private func remove(_ entries: [PlaylistEntry]) {
-        model.entrySelection.subtract(entries.map(\.id))
-        model.queue.remove(entries: entries)
     }
 }
 

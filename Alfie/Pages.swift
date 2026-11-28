@@ -521,33 +521,16 @@ struct PlaylistItemsPanel: View {
                     description: Text("Drag media here, or use “Add to Playlist” on Home.")
                 )
             } else {
-                List(selection: $model.entrySelection) {
-                    ForEach(entries) { entry in
-                        if let item = entry.item {
-                            PlaylistItemRow(item: item) { remove([entry]) }
-                                .tag(entry.id)
-                        }
-                    }
-                    .onMove { offsets, destination in
-                        model.store.moveEntries(in: playlist, fromOffsets: offsets, toOffset: destination)
-                    }
-                }
-                .listStyle(.inset)
-                .contextMenu(forSelectionType: UUID.self) { ids in
-                    let chosen = entries.filter { ids.contains($0.id) }
-                    if let first = chosen.first?.item {
-                        Button("Play Now") { model.playNow(first) }
-                        Button("Add to Queue") { model.addToQueue(chosen.compactMap(\.item)) }
-                        Divider()
-                        Button("Remove from Playlist", role: .destructive) { remove(chosen) }
-                    }
-                } primaryAction: { ids in
-                    if let item = entries.first(where: { ids.contains($0.id) })?.item {
-                        model.playNow(item)
-                    }
-                }
-                .onDeleteCommand {
-                    remove(entries.filter { model.entrySelection.contains($0.id) })
+                EntryList(
+                    entries: entries,
+                    selection: $model.entrySelection,
+                    removeTitle: "Remove from Playlist",
+                    move: { model.store.moveEntries(in: playlist, fromOffsets: $0, toOffset: $1) },
+                    remove: { model.store.remove($0, from: playlist) },
+                    activate: { model.playNow($0) },
+                    extraActions: { items in Button("Add to Queue") { model.addToQueue(items) } }
+                ) { entry, item in
+                    PlaylistItemRow(item: item) { remove([entry]) }
                 }
             }
         }
@@ -564,6 +547,7 @@ struct PlaylistItemsPanel: View {
         .accessibilityIdentifier("playlist-detail")
     }
 
+    /// The row's trash button; the same as removing from the list's menu.
     private func remove(_ entries: [PlaylistEntry]) {
         model.entrySelection.subtract(entries.map(\.id))
         model.store.remove(entries, from: playlist)
