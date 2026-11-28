@@ -120,17 +120,17 @@ struct PlayerBar: View {
                     .accessibilityIdentifier("player-volume")
 
                     if playback.currentItem?.kind == .video {
-                        Button { model.toggleWatching() } label: {
-                            Image(systemName: model.isWatchingVideo
+                        Button { model.video.toggle() } label: {
+                            Image(systemName: model.video.isWatching
                                 ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
                         }
-                        .help(model.isWatchingVideo ? "Exit Full Screen" : "Watch Full Screen")
-                        .accessibilityLabel(model.isWatchingVideo ? "Exit Full Screen" : "Watch Full Screen")
+                        .help(model.video.isWatching ? "Exit Full Screen" : "Watch Full Screen")
+                        .accessibilityLabel(model.video.isWatching ? "Exit Full Screen" : "Watch Full Screen")
                         .accessibilityIdentifier("player-watch")
                     }
 
                     Button {
-                        model.leaveVideo()
+                        model.video.leave()
                         model.show(.queue)
                     } label: {
                         Label("\(model.queue.count)", systemImage: "list.bullet.below.rectangle")

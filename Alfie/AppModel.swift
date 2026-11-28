@@ -65,6 +65,7 @@ final class AppModel {
     let playback: PlaybackController
     let isUITesting: Bool
     let keyboard: KeyboardSettings
+    let video: VideoScreenController
     @ObservationIgnored private var router: ShortcutRouter?
     @ObservationIgnored private var nowPlaying: NowPlayingBridge?
 
@@ -88,10 +89,6 @@ final class AppModel {
     var openCategoryKey: String?
     /// The tag panel on Home.
     var showTagPanel = false
-    /// A video is playing in the full-window video screen (macOS full screen outside UI tests).
-    private(set) var isWatchingVideo = false
-    /// Whether the app put the window into full screen, so it only takes it out again in that case.
-    @ObservationIgnored private var enteredFullScreen = false
     var viewMode: HomeViewMode {
         didSet {
             // UI-test runs neither read nor change the user's preference.
@@ -136,6 +133,11 @@ final class AppModel {
         engine = AVPlayerEngine()
         playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(store: store), queue: queue)
         keyboard = KeyboardSettings(persistent: !isUITesting)
+        // UI tests keep the window as it is, unless a test asks for real full screen.
+        video = VideoScreenController(
+            playback: playback,
+            usesFullScreen: !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil
+        )
         viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: HomeViewMode.storageKey)
             .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
         homeSort = isUITesting ? HomeSort() : UserDefaults.standard.string(forKey: HomeSort.storageKey)
@@ -155,10 +157,11 @@ final class AppModel {
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.didExitFullScreenNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.windowDidExitFullScreen() }
+        // The video screen opens over the Queue page, with the player focused.
+        video.onWatch = { [weak self] in
+            guard let self else { return }
+            if sidebarSelection != [.queue] { show(.queue) }
+            playerHasFocus = true
         }
     }
 
@@ -244,73 +247,20 @@ final class AppModel {
         playback.playNow(item)
         playerHasFocus = playback.hasItem
         show(.queue)
-        if item.kind == .video { watchVideo() }
+        if item.kind == .video { video.watch() }
     }
 
     /// Jumps to a queued item (Queue page double-click) and gives the player focus.
     func jump(to item: MediaItem) {
         playback.jump(to: item)
         playerHasFocus = playback.hasItem
-        if item.kind == .video { watchVideo() }
+        if item.kind == .video { video.watch() }
     }
 
     /// The play button: starts or toggles playback and gives the player focus.
     func playButton() {
         playback.togglePlayPause()
         playerHasFocus = playback.hasItem
-    }
-
-    // MARK: Video screen
-
-    /// Called when the current item changes. Full screen is entered only by the user (a Play button or the
-    /// bar's full-screen button); it ends by itself when playback moves to audio or stops.
-    func playbackDidChange() {
-        if playback.currentItem?.kind != .video { stopWatching() }
-    }
-
-    /// The player bar's full-screen button.
-    func toggleWatching() {
-        if isWatchingVideo { leaveVideo() } else if playback.currentItem?.kind == .video { watchVideo() }
-    }
-
-    func watchVideo() {
-        if sidebarSelection != [.queue] { show(.queue) }
-        isWatchingVideo = true
-        playerHasFocus = true
-        mainWindow?.toolbar?.isVisible = false
-        // UI tests keep the window as it is (full-screen transitions move it to another Space), unless a test
-        // asks for real full screen with UITEST_REAL_FULL_SCREEN.
-        guard !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil,
-              let window = mainWindow, !window.styleMask.contains(.fullScreen) else { return }
-        enteredFullScreen = true
-        window.toggleFullScreen(nil)
-    }
-
-    /// The user leaves the video (Esc, the bar's buttons, or leaving full screen): it pauses.
-    func leaveVideo() {
-        guard isWatchingVideo else { return }
-        playback.pause()
-        stopWatching()
-    }
-
-    func stopWatching() {
-        guard isWatchingVideo else { return }
-        isWatchingVideo = false
-        mainWindow?.toolbar?.isVisible = true
-        if enteredFullScreen {
-            enteredFullScreen = false
-            if let window = mainWindow, window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
-        }
-    }
-
-    private func windowDidExitFullScreen() {
-        guard enteredFullScreen else { return }
-        enteredFullScreen = false
-        leaveVideo()
-    }
-
-    private var mainWindow: NSWindow? {
-        NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible && $0.canBecomeMain && $0.identifier?.rawValue != "com_apple_SwiftUI_Settings_window" }
     }
 
     // MARK: Side panels

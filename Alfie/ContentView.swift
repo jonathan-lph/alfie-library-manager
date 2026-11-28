@@ -18,15 +18,15 @@ struct ContentView: View {
         ZStack {
             VStack(spacing: 0) {
                 splitView
-                if !model.isWatchingVideo { PlayerBar() }
+                if !model.video.isWatching { PlayerBar() }
             }
-            .accessibilityHidden(model.isWatchingVideo)
-            if model.isWatchingVideo {
+            .accessibilityHidden(model.video.isWatching)
+            if model.video.isWatching {
                 VideoScreen()
                     .ignoresSafeArea()
             }
         }
-        .onChange(of: model.playback.currentItem?.id) { _, _ in model.playbackDidChange() }
+        .onChange(of: model.playback.currentItem?.id) { _, _ in model.video.playbackDidChange() }
         .fileImporter(
             isPresented: $model.isImporting,
             allowedContentTypes: [.audio, .movie, .video, .folder],

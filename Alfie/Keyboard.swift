@@ -189,9 +189,9 @@ final class ShortcutRouter {
 
     private func handle(_ chord: KeyChord, isTextEditing: Bool, isMainWindow: Bool, isVideoWindow: Bool) -> Bool {
         if model.keyboard.recordingAction != nil { return false }
-        if model.isWatchingVideo, isVideoWindow {
+        if model.video.isWatching, isVideoWindow {
             if chord == KeyChord(.escape) {
-                model.leaveVideo()
+                model.video.leave()
                 return true
             }
             // The video screen has nothing else to give the keys to, so the player always has them: wherever
@@ -216,7 +216,7 @@ final class ShortcutRouter {
 
     private func mouseDown(at point: CGPoint) {
         // While a video is up, a click anywhere keeps the player's focus.
-        model.playerHasFocus = model.isWatchingVideo || model.playerFrames.values.contains { $0.contains(point) }
+        model.playerHasFocus = model.video.isWatching || model.playerFrames.values.contains { $0.contains(point) }
     }
 }
 

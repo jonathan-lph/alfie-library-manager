@@ -84,6 +84,7 @@ C4Component
 
     Container_Boundary(ui, "Alfie.app (SwiftUI)") {
         Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: sidebar selection, search, view mode, media selection, open playlist, prompts.")
+        Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
         Component(sidebar, "SidebarView", "SwiftUI", "Quick links (Home, Queue, Tags, Playlists) and one section per tag category. Tags and media can be dragged onto Queue to add them.")
         Component(home, "HomeView", "SwiftUI", "Search plus grid (MediaGridView) or list (MediaTableView) of media.")
         Component(panel, "TagPanel", "SwiftUI", "Opens on selection. Toggle chips per category edit the tags of all selected media; metadata in a two-column grid.")
