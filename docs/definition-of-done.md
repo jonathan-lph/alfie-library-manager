@@ -24,7 +24,9 @@ refactor, whoever makes it.
 - User preferences (view mode, sort, settings) are left alone by UI-test runs: read and
   write them only outside `-ui-testing`, or reset them at launch in `AlfieApp.init`.
 - Catalogue model changes migrate an existing store on their own: new properties are
-  optional or have a default value.
+  optional or have a default value. Any other change (a rename, a type change, a removed
+  property) needs a new schema version and a migration stage (see `CatalogueSchemaV1`),
+  with a test that opens a store written by the previous version.
 
 ## 2. Unit tests (`MediaCatalogueKit/Tests`)
 

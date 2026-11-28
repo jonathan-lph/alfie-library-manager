@@ -191,11 +191,39 @@ public final class PlaylistEntry {
     }
 }
 
+/// The catalogue's first versioned schema: the five models as they were when versioning began.
+///
+/// Changing a model in a way SwiftData cannot migrate on its own (a rename, a type change, a removed
+/// property) needs a new version: freeze today's models as nested copies inside this enum, add
+/// `CatalogueSchemaV2` with the new models, and a migration stage from V1 to V2 in `CatalogueMigrationPlan`.
+/// Adding an optional or defaulted property needs none of this.
+public enum CatalogueSchemaV1: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    public static var models: [any PersistentModel.Type] {
+        [MediaItem.self, Tag.self, TagCategory.self, Playlist.self, PlaylistEntry.self]
+    }
+}
+
+/// How a store written by an older schema version reaches the current one. One version so far.
+public enum CatalogueMigrationPlan: SchemaMigrationPlan {
+    public static var schemas: [any VersionedSchema.Type] { [CatalogueSchemaV1.self] }
+    public static var stages: [MigrationStage] { [] }
+}
+
 public enum CatalogueContainer {
-    public static let schema = Schema([MediaItem.self, Tag.self, TagCategory.self, Playlist.self, PlaylistEntry.self])
+    public static let schema = Schema(versionedSchema: CatalogueSchemaV1.self)
 
     public static func make(inMemory: Bool) throws -> ModelContainer {
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
-        return try ModelContainer(for: schema, configurations: [configuration])
+        try make(ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory))
+    }
+
+    /// A store in a file of its own, for tests that reopen it.
+    static func make(at url: URL) throws -> ModelContainer {
+        try make(ModelConfiguration(schema: schema, url: url))
+    }
+
+    private static func make(_ configuration: ModelConfiguration) throws -> ModelContainer {
+        try ModelContainer(for: schema, migrationPlan: CatalogueMigrationPlan.self, configurations: [configuration])
     }
 }

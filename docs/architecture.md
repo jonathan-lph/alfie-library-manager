@@ -209,6 +209,11 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
   marker is forgotten when the entry leaves the queue. When the last item ends, the current item is
   cleared, so Play starts again from the top. Saved playlists carry no markers.
 
+The schema is versioned. `CatalogueContainer` opens the store through
+`CatalogueMigrationPlan`, which starts at `CatalogueSchemaV1`: the five models as they
+were when versioning began, the same as the stores written before it. Optional or
+defaulted additions need no new version. Anything else needs one, plus a migration stage.
+
 ## Key flows
 
 **Import.** User picks or drops files/folders → `MediaImporter` expands folders, keeps
