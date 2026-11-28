@@ -70,7 +70,7 @@ Why this split:
   makes it again from the resolved URL and saves it with the new path.
 - **Thumbnails are captured at import** and stored with the record, so the grid never
   decodes media while scrolling. They are in external storage, though, so the first
-  read of each one loads a file; `ThumbnailCache` (`MediaListViews.swift`) keeps the
+  read of each one loads a file; `ThumbnailCache` (`Thumbnail.swift`) keeps the
   decoded images so that happens once per thumbnail.
 - **The queue is data, not player state.** It is a persisted, ordered list in the
   store; the player only holds a cursor into it. That is what lets it survive
