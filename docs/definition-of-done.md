@@ -85,6 +85,8 @@ Updated in the same commit as the change:
   product decision).
 - [architecture.md](architecture.md) for structural changes (new types, data flow, model).
 - [testing.md](testing.md) for new scenarios, seed data and pitfalls.
+- [proposals/](proposals/README.md): update the status of a proposal the change works
+  on, and delete the file in the commit that finishes it.
 - [README](../README.md) for new commands or setup steps.
 
 ## 5. Commits

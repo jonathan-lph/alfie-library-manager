@@ -12,8 +12,9 @@ queues as playlists, and play everything in the built-in player, with full-scree
 - `AlfieUITests/`: end-to-end XCUITests.
 - `icon.png`: the source artwork for the app icon (see "App icon" below).
 - `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md),
-  [testing notes](docs/testing.md) and the [Definition of Done](docs/definition-of-done.md)
-  (tests, docs and commit conventions every change follows).
+  [testing notes](docs/testing.md), the [Definition of Done](docs/definition-of-done.md)
+  (tests, docs and commit conventions every change follows) and
+  [proposals](docs/proposals/README.md) (planned work not yet finished).
 
 ## Development
 
@@ -63,6 +64,10 @@ xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,a
 
 On GitHub, `.github/workflows/check.yml` runs the unit tests and an app build on
 every push (macOS 26 runner). The UI tests are not run there.
+
+The kit is referenced in the project as a folder as well as a local package, so the
+scheme can run its test target. Build output goes to `dd/` (ignored by git, and safe to
+delete).
 
 The project, scheme and app target are all called Alfie, and the bundle ID is
 `dev.alfie.Alfie`. Only the internal Swift package keeps the name `MediaCatalogueKit`.
@@ -116,8 +121,9 @@ To share it outside the Mac App Store, sign it with a Developer ID and notarise 
 This needs a paid Apple Developer account.
 
 1. In the target's Signing & Capabilities, set your team and turn on **Hardened
-   Runtime**. The app sandbox entitlements in `Config/Alfie.entitlements`
-   stay as they are.
+   Runtime** (it is off today: `ENABLE_HARDENED_RUNTIME = NO`). The app sandbox
+   entitlements in `Config/Alfie.entitlements` stay as they are. The first time,
+   check that playback and finding moved files (bookmarks) still work.
 2. Archive a Release build:
 
    ```bash

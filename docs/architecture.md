@@ -12,6 +12,7 @@ Companion documents:
 
 - [ux-spec.md](ux-spec.md) — screens, interactions, and the UX decisions behind them.
 - [testing.md](testing.md) — the E2E seed, scenarios and XCUITest pitfalls.
+- [proposals/](proposals/README.md) — planned work not yet finished.
 
 ## Level 1 — System context
 
