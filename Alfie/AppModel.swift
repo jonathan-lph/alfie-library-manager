@@ -214,7 +214,7 @@ final class AppModel {
         var tags: [Tag] = []
         for payload in payloads {
             switch payload {
-            case .tag(let id): tags += store.tags().filter { $0.id == id }
+            case .tag(let id): tags += store.tag(id: id).map { [$0] } ?? []
             case .media(let ids): items += self.items(withIDs: ids)
             }
         }
@@ -335,7 +335,7 @@ final class AppModel {
         case .volumeDown: playback.adjustVolume(by: -PlaybackController.volumeStep)
         case .mute: playback.toggleMute()
         case .addSelectionToQueue:
-            let items = store.items().filter { selection.contains($0.id) }
+            let items = store.items(ids: Array(selection)).sorted(using: SortDescriptor(\.title))
             if !items.isEmpty { addToQueue(items) }
         case .showQueue: show(.queue)
         case .toggleTagPanel: showTagPanel.toggle()
@@ -402,7 +402,7 @@ final class AppModel {
                 let playlist = try store.createPlaylist(named: nameText)
                 store.add(items(withIDs: itemIDs), to: playlist)
             case .renamePlaylist(let id):
-                if let playlist = store.playlists().first(where: { $0.id == id }) {
+                if let playlist = store.playlist(id: id) {
                     try store.rename(playlist, to: nameText)
                 }
             case .saveQueue:
@@ -487,17 +487,15 @@ final class AppModel {
     }
 
     func items(withIDs ids: [UUID]) -> [MediaItem] {
-        guard !ids.isEmpty else { return [] }
-        let all = Dictionary(store.items().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return ids.compactMap { all[$0] }
+        store.items(ids: ids)
     }
 
     func tag(withID id: UUID) -> Tag? {
-        store.tags().first { $0.id == id }
+        store.tag(id: id)
     }
 
     func category(withID id: UUID) -> TagCategory? {
-        store.categories().first { $0.id == id }
+        store.category(id: id)
     }
 
     private func deselect(_ item: SidebarItem) {

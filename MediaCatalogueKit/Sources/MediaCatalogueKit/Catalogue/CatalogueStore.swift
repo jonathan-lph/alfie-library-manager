@@ -101,6 +101,41 @@ public final class CatalogueStore {
         return first
     }
 
+    // MARK: Looking up by ID
+
+    public func item(id: UUID) -> MediaItem? {
+        first(#Predicate<MediaItem> { $0.id == id })
+    }
+
+    /// The items with these IDs, in the order given; unknown IDs and repeats are skipped.
+    public func items(ids: [UUID]) -> [MediaItem] {
+        guard !ids.isEmpty else { return [] }
+        let descriptor = FetchDescriptor<MediaItem>(predicate: #Predicate { ids.contains($0.id) })
+        let found = listed { try read { try backend.fetch(descriptor) } }
+        let byID = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen = Set<UUID>()
+        return ids.compactMap { seen.insert($0).inserted ? byID[$0] : nil }
+    }
+
+    public func tag(id: UUID) -> Tag? {
+        first(#Predicate<Tag> { $0.id == id })
+    }
+
+    public func category(id: UUID) -> TagCategory? {
+        first(#Predicate<TagCategory> { $0.id == id })
+    }
+
+    /// A saved playlist; the queue is never returned (use `queue()`).
+    public func playlist(id: UUID) -> Playlist? {
+        first(#Predicate<Playlist> { $0.id == id && !$0.isQueue })
+    }
+
+    private func first<T: PersistentModel>(_ predicate: Predicate<T>) -> T? {
+        var descriptor = FetchDescriptor<T>(predicate: predicate)
+        descriptor.fetchLimit = 1
+        return listed { try read { try backend.fetch(descriptor) } }.first
+    }
+
     /// True if an item links to `path`. When the store cannot be read this also answers true (and reports
     /// the error), so an import does not add a second record for the same file.
     public func containsItem(atPath path: String) -> Bool {

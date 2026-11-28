@@ -424,3 +424,52 @@ import Testing
         #expect(catalogue.store.tag(named: "loose", in: nil)?.id == loose.id)
     }
 }
+
+@MainActor
+@Suite struct LookupByIDTests {
+    @Test func findsEachKindOfRecordByID() throws {
+        let catalogue = try TestCatalogue()
+        let item = catalogue.addItem("Alpha")
+        let mood = try catalogue.store.createCategory(named: "Mood")
+        let tag = try catalogue.store.createTag(named: "Chill", in: mood)
+        let playlist = try catalogue.store.createPlaylist(named: "Evening")
+
+        #expect(catalogue.store.item(id: item.id)?.title == "Alpha")
+        #expect(catalogue.store.tag(id: tag.id)?.name == "Chill")
+        #expect(catalogue.store.category(id: mood.id)?.name == "Mood")
+        #expect(catalogue.store.playlist(id: playlist.id)?.name == "Evening")
+    }
+
+    @Test func unknownIDsFindNothing() throws {
+        let catalogue = try TestCatalogue()
+        catalogue.addItem("Alpha")
+        #expect(catalogue.store.item(id: UUID()) == nil)
+        #expect(catalogue.store.tag(id: UUID()) == nil)
+        #expect(catalogue.store.category(id: UUID()) == nil)
+        #expect(catalogue.store.playlist(id: UUID()) == nil)
+        #expect(catalogue.store.items(ids: []).isEmpty)
+    }
+
+    @Test func playlistByIDNeverReturnsTheQueue() throws {
+        let catalogue = try TestCatalogue()
+        let queue = catalogue.store.queue()
+        #expect(catalogue.store.playlist(id: queue.id) == nil)
+    }
+
+    @Test func itemsByIDKeepTheGivenOrderAndSkipUnknownsAndRepeats() throws {
+        let catalogue = try TestCatalogue()
+        let (a, b, c) = (catalogue.addItem("A"), catalogue.addItem("B"), catalogue.addItem("C"))
+        let found = catalogue.store.items(ids: [c.id, UUID(), a.id, c.id])
+        #expect(found.map(\.id) == [c.id, a.id])
+        #expect(!found.contains { $0.id == b.id })
+    }
+
+    @Test func aFailedLookupIsReportedAndFindsNothing() throws {
+        let catalogue = try TestCatalogue()
+        let item = catalogue.addItem("Alpha")
+        catalogue.faults.failsReads = true
+        #expect(catalogue.store.item(id: item.id) == nil)
+        #expect(catalogue.store.items(ids: [item.id]).isEmpty)
+        #expect(catalogue.errors.list == [.readFailed("simulated failure")])
+    }
+}
