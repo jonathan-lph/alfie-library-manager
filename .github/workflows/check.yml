@@ -1,0 +1,27 @@
+# Runs on every push and pull request: the kit's unit tests and an app build. The XCUITest suite drives the
+# mouse and keyboard, so it stays a manual step before merging (see docs/definition-of-done.md).
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    # macOS 26 with Xcode 26 by default; the project needs the macOS 26 SDK.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Unit tests
+        run: swift test --package-path MediaCatalogueKit
+
+      - name: Build the app
+        run: >
+          xcodebuild -project Alfie.xcodeproj -scheme Alfie
+          -destination 'platform=macOS,arch=arm64' -derivedDataPath dd
+          CODE_SIGNING_ALLOWED=NO build

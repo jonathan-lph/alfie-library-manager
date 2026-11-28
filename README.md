@@ -61,6 +61,9 @@ drives the mouse and keyboard, so leave the Mac alone while it runs.
 xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd test
 ```
 
+On GitHub, `.github/workflows/check.yml` runs the unit tests and an app build on
+every push (macOS 26 runner). The UI tests are not run there.
+
 The project, scheme and app target are all called Alfie, and the bundle ID is
 `dev.alfie.Alfie`. Only the internal Swift package keeps the name `MediaCatalogueKit`.
 
