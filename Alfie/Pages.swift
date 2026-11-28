@@ -194,7 +194,7 @@ private struct CategoryCard: View {
                     get: { category.color },
                     set: { model.store.setColor($0, for: category) }
                 )) {
-                    ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
+                    ForEach(TagColor.palette, id: \.self) { color in
                         Label {
                             Text(color.rawValue.capitalized)
                         } icon: {
@@ -226,7 +226,7 @@ struct CategoryColourMenu: View {
                 get: { category.color },
                 set: { model.store.setColor($0, for: category) }
             )) {
-                ForEach(TagColor.allCases.filter { $0 != .gray }, id: \.self) { color in
+                ForEach(TagColor.palette, id: \.self) { color in
                     Label {
                         Text(color.rawValue.capitalized)
                     } icon: {

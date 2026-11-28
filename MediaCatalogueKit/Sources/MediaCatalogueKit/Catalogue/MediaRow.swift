@@ -21,8 +21,7 @@ public struct MediaRow: Identifiable, Equatable, Sendable {
         /// The tags as chips, sorted by name as everywhere else.
         @MainActor
         public static func chips(for tags: [Tag]) -> [Chip] {
-            tags.map { Chip(id: $0.id, name: $0.name, color: $0.color) }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            tags.sortedByName.map { Chip(id: $0.id, name: $0.name, color: $0.color) }
         }
     }
 

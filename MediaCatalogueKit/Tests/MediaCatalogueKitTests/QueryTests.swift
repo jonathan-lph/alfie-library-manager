@@ -118,3 +118,18 @@ import Testing
         #expect(MediaKind(url: URL(fileURLWithPath: "/a/noextension")) == nil)
     }
 }
+
+@MainActor
+@Suite struct TagOrderTests {
+    @Test func tagsSortByNameAsPeopleDo() throws {
+        let catalogue = try TestCatalogue()
+        let names = ["track 10", "Track 2", "alpha", "Bravo"]
+        let tags = try names.map { try catalogue.store.createTag(named: $0) }
+        #expect(tags.sortedByName.map(\.name) == ["alpha", "Bravo", "Track 2", "track 10"])
+    }
+
+    @Test func thePaletteLeavesOutGreyForUncategorisedTags() {
+        #expect(!TagColor.palette.contains(.gray))
+        #expect(TagColor.palette.count == TagColor.allCases.count - 1)
+    }
+}

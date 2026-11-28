@@ -201,8 +201,7 @@ public final class CatalogueStore {
         guard !existing.contains(where: { Self.sameName($0.name, name) }) else {
             throw CatalogueError.duplicateCategory(name)
         }
-        // Grey is reserved for uncategorised tags.
-        let palette = TagColor.allCases.filter { $0 != .gray }
+        let palette = TagColor.palette
         let category = TagCategory(
             name: name,
             color: color ?? palette[existing.count % palette.count],

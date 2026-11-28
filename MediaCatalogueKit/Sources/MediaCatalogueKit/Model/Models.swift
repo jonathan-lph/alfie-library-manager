@@ -21,6 +21,16 @@ public enum MediaKind: String, Codable, CaseIterable, Sendable {
 
 public enum TagColor: String, Codable, CaseIterable, Sendable {
     case red, orange, yellow, green, mint, blue, purple, pink, gray
+
+    /// The colours a category can have. Grey is reserved for uncategorised tags.
+    public static let palette = allCases.filter { $0 != .gray }
+}
+
+public extension Array where Element == Tag {
+    /// By name, as people sort (case-insensitive, "Track 2" before "Track 10").
+    var sortedByName: [Tag] {
+        sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
 }
 
 /// A media file linked into the catalogue. The file itself is never copied.
@@ -84,7 +94,7 @@ public final class MediaItem {
     public var tagIDs: Set<UUID> { Set(tags.map(\.id)) }
 
     public var sortedTags: [Tag] {
-        tags.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        tags.sortedByName
     }
 }
 
@@ -113,7 +123,7 @@ public final class TagCategory {
     }
 
     public var sortedTags: [Tag] {
-        tags.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        tags.sortedByName
     }
 }
 
