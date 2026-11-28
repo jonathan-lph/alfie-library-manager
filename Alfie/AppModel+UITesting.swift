@@ -1,0 +1,48 @@
+import Foundation
+import MediaCatalogueKit
+
+/// The seeded catalogue for `-ui-testing` runs, kept apart from the model it fills.
+extension AppModel {
+    /// In `-ui-testing` runs, link generated media through the real import pipeline.
+    /// Delta carries a creation date of 17 May 2020. `UITEST_SCENARIO=tagged` also adds category Mood:
+    /// Chill on Alpha and Bravo, Focus on Bravo and Charlie. `UITEST_SCENARIO=large` instead seeds
+    /// `SampleCatalogue` (no media files) for checking performance by hand: 150 items, or
+    /// `UITEST_ITEM_COUNT`.
+    func seedForUITestingIfNeeded() async {
+        guard isUITesting, store.items().isEmpty else { return }
+        let environment = ProcessInfo.processInfo.environment
+        if environment["UITEST_SCENARIO"] == "large" {
+            let count = environment["UITEST_ITEM_COUNT"].flatMap(Int.init) ?? SampleCatalogue.defaultCount
+            do {
+                try SampleCatalogue.seed(into: store, count: count)
+            } catch {
+                errorMessage = "Could not create the sample catalogue: \(error.localizedDescription)"
+            }
+            return
+        }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("UITestMedia-\(UUID().uuidString)")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for name in ["Alpha", "Bravo", "Charlie"] {
+                try SilentWAV.write(to: folder.appendingPathComponent("\(name).wav"), seconds: 30)
+            }
+            // 17 May 2020, 12:00 UTC: the E2E tests look for it in the Date Created column.
+            try await TestVideo.write(to: folder.appendingPathComponent("Delta.mp4"), seconds: 30,
+                                      creationDate: Date(timeIntervalSince1970: 1_589_716_800))
+        } catch {
+            errorMessage = "Could not create UI-test media: \(error.localizedDescription)"
+            return
+        }
+        await importer.importMedia(from: [folder])
+
+        guard ProcessInfo.processInfo.environment["UITEST_SCENARIO"] == "tagged" else { return }
+        let byTitle = Dictionary(store.items().map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })
+        if let mood = try? store.createCategory(named: "Mood"),
+           let chill = try? store.createTag(named: "Chill", in: mood),
+           let focus = try? store.createTag(named: "Focus", in: mood) {
+            store.setTag(chill, assigned: true, on: ["Alpha", "Bravo"].compactMap { byTitle[$0] })
+            store.setTag(focus, assigned: true, on: ["Bravo", "Charlie"].compactMap { byTitle[$0] })
+        }
+    }
+}
