@@ -47,7 +47,7 @@ C4Container
         Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. Native window: sidebar, home grid/list, Queue, Tags and Playlists pages, tag panel, player bar, settings.")
         Container(kit, "MediaCatalogueKit", "Swift package, linked in-process", "Domain model and all behaviour: catalogue, tag categories, tagging, the queue, playlists, import, thumbnails, playback. No UI code.")
         ContainerDb(db, "Catalogue store", "SwiftData on SQLite", "Media records (title, kind, duration, bookmark, thumbnail), tag categories, tags, the queue, saved playlists. Lives in the app's sandbox container.")
-        ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override, home view mode (grid / list), home list sort, tags shown per item, keyboard bindings, skip interval.")
+        ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override (hidden; the app is dark only), home view mode (grid / list), home list sort, tags shown per item, keyboard bindings, skip interval.")
     }
 
     System_Ext(fs, "File system", "Linked media files")
@@ -136,6 +136,17 @@ C4Component
     Rel(importer, fs, "Scans, reads metadata")
     Rel(engine, av, "AVPlayer")
 ```
+
+**Design system.** `Alfie/DesignSystem/` holds the tokens every redesigned view uses
+instead of literal values: `Theme` (colour roles, each a dynamic `NSColor` with only a
+dark value for now), `TextStyle` and `FontFace` (PP Mori, registered for the process at
+launch from the bundled `.otf` files), `Spacing`, `Radius`, `IconSize`,
+`IconButtonSize`, `Metrics` (fixed sizes of the window's regions), `Elevation`,
+`Motion`, `Icon` (Lucide names, backed by template SVGs in `Assets.xcassets/Icons`)
+and `InteractionState` with `StateColors`, which resolve idle, hover, pressed,
+selected, focused and disabled the same way for every component. Debug builds check at
+launch that every font face and icon asset loads, and have a Debug ▸ Design Gallery
+window that shows every token.
 
 Seams used by the tests: `PlayerEngine`, `MediaLocator`, `MediaMetadataReading` and
 `BookmarkCreating` are protocols, so `PlaybackController` and `MediaImporter` are

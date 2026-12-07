@@ -1,8 +1,9 @@
 # Alfie — UX specification
 
-Native macOS design throughout: SwiftUI system controls, SF Symbols, system colours
-and materials, so light and dark mode come for free. An appearance override
-(System / Light / Dark) lives in Settings and the View menu.
+The app is being redesigned ([proposal 0003](proposals/0003-design-revamp.md)). It is
+dark only: there is no appearance setting. Screens not yet rebuilt still use SwiftUI
+system controls, SF Symbols and system colours; rebuilt ones use the design system
+(PP Mori, Lucide icons, the colour roles in `Alfie/DesignSystem/`).
 
 ## The model in one paragraph
 
@@ -242,7 +243,6 @@ more than 3 s in. Dragging a tag or media onto the bar adds it to the queue.
 
 Every action below has a shortcut that the user can change in **Settings ▸ General**
 
-- Appearance: System, Light or Dark.
 - **Tags shown per item on Home**: 1, 2, 3 (default), 5 or All.
 
 **Settings ▸ Keyboard**.
@@ -300,6 +300,8 @@ Other rules:
 
 | Topic | Decision |
 |---|---|
+| Appearance | Dark only until a light theme is designed. The appearance setting is hidden, not deleted (proposal 0003, D1). |
+| Typeface and icons | PP Mori, bundled; Lucide icons, bundled as template SVGs. No SF Symbols in redesigned screens (D2, D3). |
 | Selecting | Card click (or row click) selects and opens the tag panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
 | Tags quick link | Category cards; a category's tags are edited in the side panel. |

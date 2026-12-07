@@ -10,6 +10,7 @@ queues as playlists, and play everything in the built-in player, with full-scree
 - `MediaCatalogueKit/`: a Swift package with the model, catalogue store, queue and
   query logic, plus its unit tests.
 - `AlfieUITests/`: end-to-end XCUITests.
+- `LICENSES/`: notices for bundled third-party assets (Lucide icons).
 - `icon.png`: the source artwork for the app icon (see "App icon" below).
 - `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md),
   [testing notes](docs/testing.md), the [Definition of Done](docs/definition-of-done.md)
@@ -71,6 +72,19 @@ delete).
 
 The project, scheme and app target are all called Alfie, and the bundle ID is
 `dev.alfie.Alfie`. Only the internal Swift package keeps the name `MediaCatalogueKit`.
+
+### Fonts and icons
+
+The app bundles two faces of PP Mori (Regular and SemiBold, from Pangram Pangram,
+licensed for embedding) in `Alfie/DesignSystem/Fonts/`, and the Lucide icons it uses as
+SVGs in `Alfie/Assets.xcassets/Icons/` (`lucide-<name>`). To add an icon, copy its SVG
+from the `lucide-static` package, replace `currentColor` with `#000000`, give it an
+imageset like its neighbours, and add a case to `Icon`. Debug builds list every token
+and icon under Debug ▸ Design Gallery.
+
+Lucide (v1.88.0) is under the ISC License; the icons it took from Feather are also
+under the MIT License. Both notices are in [LICENSES/lucide.txt](LICENSES/lucide.txt),
+copied unchanged from the package.
 
 ### App icon
 

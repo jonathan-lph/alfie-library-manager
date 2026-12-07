@@ -5,9 +5,16 @@ import SwiftUI
 @main
 struct AlfieApp: App {
     @State private var model = AppModel()
-    @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
 
     init() {
+        FontRegistration.registerBundledFonts()
+        #if DEBUG
+        let missingFonts = FontRegistration.missingFaces()
+        let missingIcons = Icon.missingAssets()
+        assert(missingFonts.isEmpty, "Bundled fonts did not load: \(missingFonts.map(\.rawValue))")
+        assert(missingIcons.isEmpty, "Icons without an asset: \(missingIcons.map(\.rawValue))")
+        #endif
+
         // Every UI-test launch starts from the system appearance and the default tag limit.
         if AppearanceMode.store !== UserDefaults.standard {
             AppearanceMode.store.removeObject(forKey: AppearanceMode.storageKey)
@@ -22,16 +29,26 @@ struct AlfieApp: App {
                 .environment(model)
                 .modelContainer(model.container)
                 .frame(minWidth: 820, minHeight: 480)
-                .onAppear { appearance.apply() }
-                .onChange(of: appearance) { _, mode in mode.apply() }
+                .onAppear { AppearanceMode.dark.apply() }
                 .task { await model.seedForUITestingIfNeeded() }
                 .task { await model.backfillDateCreated() }
         }
         .defaultSize(width: 1100, height: 700)
         .commands {
             SidebarCommands()
-            AppCommands(model: model, appearance: $appearance)
+            AppCommands(model: model)
+            #if DEBUG
+            DebugCommands()
+            #endif
         }
+
+        #if DEBUG
+        Window("Design Gallery", id: DesignGallery.windowID) {
+            DesignGallery()
+                .onAppear { AppearanceMode.dark.apply() }
+        }
+        .defaultSize(width: 1440, height: 900)
+        #endif
 
         Settings {
             SettingsView()
@@ -40,7 +57,8 @@ struct AlfieApp: App {
     }
 }
 
-/// The user's appearance override. `system` follows macOS light/dark.
+/// The user's appearance override. `system` follows macOS light/dark. The app is dark only for now (D1 in
+/// proposal 0003): the setting is hidden and `dark` is applied at launch; a light theme brings it back.
 enum AppearanceMode: String, CaseIterable, Identifiable {
     case system, light, dark
 
@@ -94,19 +112,10 @@ enum HomeTagLimit {
 }
 
 struct GeneralSettingsView: View {
-    @AppStorage(AppearanceMode.storageKey, store: AppearanceMode.store) private var appearance = AppearanceMode.system
     @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
 
     var body: some View {
         Form {
-            Picker("Appearance", selection: $appearance) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
-            .pickerStyle(.inline)
-            .accessibilityIdentifier("appearance-picker")
-
             Picker("Tags shown per item on Home", selection: $tagLimit) {
                 ForEach(HomeTagLimit.choices, id: \.self) { limit in
                     Text(HomeTagLimit.label(limit)).tag(limit)
@@ -120,7 +129,6 @@ struct GeneralSettingsView: View {
 
 struct AppCommands: Commands {
     let model: AppModel
-    @Binding var appearance: AppearanceMode
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -136,11 +144,6 @@ struct AppCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            Picker("Appearance", selection: $appearance) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
             item(.toggleTagPanel, title: model.showTagPanel ? "Hide Tag Panel" : "Show Tag Panel")
             item(.showQueue)
             Divider()

@@ -54,7 +54,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 13. Delta shows a thumbnail and the video surface appears when it plays.
     13b. Clicking a thumbnail selects the card and opens the tag panel without playing.
 14. Transport: Next advances, Pause toggles, last item ends with the queue intact.
-15. Appearance: choosing Dark then Light from the View menu does not break layout.
+15. Retired: the app is dark only and has no appearance setting.
 16. Click Alpha's thumbnail (player takes focus): Space pauses and resumes; → moves
     elapsed time forward about 10 s; ← moves it back; ← near the start stops at 0:00.
 17. With Alpha playing, click Bravo's caption (focus leaves the player): Space does not
@@ -104,7 +104,7 @@ These are easy to break again. Add any new one you hit.
 - **Pop-up menu items:** query them inside the pop-up (`picker.menuItems["All"]`); the
   menu bar has hidden items with the same titles.
 - **Settings in the `ui-testing` suite** persist between runs; reset each one in
-  `AlfieApp.init` (appearance and the tag limit are).
+  `AlfieApp.init` (the tag limit is; so is the hidden appearance key).
 - **Stopping a test run** can leave an app instance the next run cannot terminate; the
   first test then fails at launch. Quit Alfie (or rerun) before starting again.
 - **Bare-key shortcuts in menus** (Space, ←, →) are shown in the item title, not as key

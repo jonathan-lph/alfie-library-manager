@@ -1,6 +1,6 @@
 import XCTest
 
-/// Home: browsing, search, grid and list, sort, tag limit, dates and appearance.
+/// Home: browsing, search, grid and list, sort, tag limit and dates.
 @MainActor
 final class HomeUITests: AlfieUITestCase {
     /// 1. Home lists the four seeded items; switching Grid ↔ List keeps the count.
@@ -65,20 +65,6 @@ final class HomeUITests: AlfieUITestCase {
         setViewMode("List")
         element("row-Charlie").doubleClick()
         waitFor(nowPlaying: "Charlie")
-    }
-
-    /// 15. Appearance: choosing Dark then Light from the View menu does not break layout.
-    func test15_appearanceSwitching() {
-        launch()
-        for mode in ["Dark", "Light"] {
-            app.menuBars.menuBarItems["View"].click()
-            app.menuItems["Appearance"].firstMatch.hover()
-            app.menuItems[mode].firstMatch.click()
-            waitFor(itemCount: 4)
-            XCTAssertTrue(element("card-Alpha").isHittable)
-            XCTAssertTrue(element("sidebar-queue").isHittable)
-            XCTAssertTrue(element("player-play-pause").exists)
-        }
     }
 
     /// 24. The list's sort survives leaving Home: Date Added, newest first, is still applied on return.

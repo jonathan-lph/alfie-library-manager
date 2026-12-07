@@ -1,8 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0's docs are done; M0 waits on the Figma values and the PP Mori files, and nothing is
-built yet)
+M0 done. M1 built and waiting for sign-off in the gallery; M2 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -103,7 +102,9 @@ Further decisions that came out of the walkthrough:
 
 **Open points** (small; settle when the milestone is reached):
 
-1. Exact Figma values for section 4, and the PP Mori files (M1).
+1. ~~Exact Figma values~~: settled 2026-12-07. Figma cannot be exported (rate limit), so
+   section 4's PDF-sampled values are the values. PP Mori Regular and SemiBold are
+   bundled.
 2. Whether "Merge into ▸" also appears in the detail panel's chip menu (A14 says the two
    menus are the same; A17 added Merge on the Tags page afterwards). Planned: yes, one
    tag menu everywhere.
@@ -191,7 +192,7 @@ one at a time while old screens keep working inside the new shell.
 
 ### M0 Groundwork (docs only)
 
-- **Left:** collect the Figma values and the PP Mori files (open point 1).
+- Done: PP Mori is bundled; the section 4 values stand in for Figma's (open point 1).
 - Done: the Definition of Done now says design tokens and Lucide icons only, bundled
   fonts and icons are assets, and unrebuilt screens keep system styling until their
   milestone.
@@ -203,6 +204,7 @@ one at a time while old screens keep working inside the new shell.
 
   | Milestone | Rewrite | Retire |
   |---|---|---|
+  | M1 | | test15 (forced dark, D1): removed in M1 |
   | M3 | test01 (Library, new toggle), test13b (panel slot) | test06 (multi-tag narrowing, D5) |
   | M3 / M14 | | test11, test21 (playlists, D14) |
   | M4 | test14 (transport buttons), test17 (click the bar) | |
@@ -213,10 +215,9 @@ one at a time while old screens keep working inside the new shell.
   | M10 | test03 (category columns, no sidebar), test20 (Tags page, no sidebar) | |
   | M11 | test08, test08b, test10 (Queue panel), test07, test07b (no badge; drag a tag onto the panel or bar) | |
   | M11 | test13, test27 (playing screen, no full screen on play, D7, D20) | |
-  | M12 | | test15 (appearance hidden, D1) |
   | M13 | status-bar assertions in test07 ("already in queue" moves to the toast) | |
 
-- Done when: the Figma values and font files are in hand.
+- Done when: the Figma values and font files are in hand. **Done 2026-12-07.**
 
 ### M1 Design system
 
@@ -230,6 +231,15 @@ one at a time while old screens keep working inside the new shell.
 - Tests: none in the kit. A unit check that every `Icon` case has an asset.
 - Done when: the gallery matches the Figma styles and Jonathan signs off the proposed
   pressed, focus and disabled states.
+- **Built 2026-12-07, waiting for sign-off.** Everything above is in
+  `Alfie/DesignSystem/`. The layout enum is `Metrics` (SwiftUI owns `Layout`). The app
+  has no unit-test target, so the icon check runs at launch in debug builds (with the
+  font check) and the gallery reports both. Forcing dark also hid the Appearance
+  picker (Settings and View menu) and removed test15 here rather than in M12. The
+  design draws play, pause and the featured star solid, so `play-filled`,
+  `pause-filled` and `star-filled` are filled copies of the Lucide SVGs. Not checked:
+  test26 (Settings ▸ General) on its own, because the UI-test runner could not enable
+  automation mode.
 
 ### M2 Unit components
 

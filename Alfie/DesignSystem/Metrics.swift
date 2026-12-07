@@ -1,0 +1,89 @@
+import SwiftUI
+
+/// Spacing on a 4 pt grid.
+enum Spacing {
+    static let xxs: CGFloat = 2
+    static let xs: CGFloat = 4
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 12
+    static let lg: CGFloat = 16
+    static let xl: CGFloat = 24
+    static let xxl: CGFloat = 32
+    static let xxxl: CGFloat = 48
+
+    static let all: [(name: String, value: CGFloat)] = [
+        ("xxs", xxs), ("xs", xs), ("sm", sm), ("md", md), ("lg", lg), ("xl", xl), ("xxl", xxl), ("xxxl", xxxl),
+    ]
+}
+
+/// Corner radii. Pills are capsules.
+enum Radius {
+    /// Tag chips.
+    static let chip: CGFloat = 4
+    /// Rows, menus and menu rows.
+    static let row: CGFloat = 6
+    /// Thumbnails and icon buttons.
+    static let thumbnail: CGFloat = 8
+    static let button: CGFloat = 8
+
+    static let all: [(name: String, value: CGFloat)] = [
+        ("chip", chip), ("row", row), ("thumbnail", thumbnail), ("button", button),
+    ]
+}
+
+/// Sizes of icon glyphs.
+enum IconSize: CGFloat, CaseIterable {
+    case small = 16
+    case medium = 20
+    case large = 24
+}
+
+/// Sizes of the square icon buttons (design page 1), each with the glyph it carries.
+enum IconButtonSize: CGFloat, CaseIterable {
+    case small = 24
+    case medium = 32
+    case large = 48
+
+    var glyph: IconSize {
+        switch self {
+        case .small: return .small
+        case .medium: return .medium
+        case .large: return .large
+        }
+    }
+}
+
+/// Fixed sizes of the window's regions and items.
+enum Metrics {
+    static let railWidth: CGFloat = 80
+    static let topBarHeight: CGFloat = 72
+    static let playerBarHeight: CGFloat = 68
+    /// The right panel's default width; it resizes between `rightPanelMinWidth` and half the window (A23).
+    static let rightPanelWidth: CGFloat = 580
+    static let rightPanelMinWidth: CGFloat = 360
+    static let cardWidth: CGFloat = 250
+    static let thumbnailAspectRatio: CGFloat = 16 / 9
+    static let divider: CGFloat = 1
+}
+
+/// The shadow under menus and dropdowns, the only raised surfaces.
+enum Elevation {
+    static let menuRadius: CGFloat = 12
+    static let menuY: CGFloat = 4
+    static let menuOpacity = 0.45
+}
+
+extension View {
+    /// The shadow under a menu or dropdown.
+    func menuElevation() -> some View {
+        shadow(color: Theme.black.opacity(Elevation.menuOpacity), radius: Elevation.menuRadius, y: Elevation.menuY)
+    }
+}
+
+/// Animations.
+enum Motion {
+    /// The right panel opening and closing.
+    static let panel = Animation.easeInOut(duration: 0.2)
+    /// Hover backgrounds and hover-only buttons appearing.
+    static let hover = Animation.easeOut(duration: 0.12)
+}
