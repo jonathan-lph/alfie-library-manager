@@ -31,7 +31,7 @@ struct MediaGridView: View {
                     spacing: Self.spacing
                 ) {
                     ForEach(items) { item in
-                        MediaCard(
+                        GridCard(
                             item: item,
                             isSelected: model.selection.contains(item.id),
                             isPlaying: item.id == currentID,
@@ -170,7 +170,7 @@ struct MediaGridView: View {
 }
 
 /// One card: thumbnail above a caption; a click anywhere selects. Hovering shows Play and Add to Queue.
-private struct MediaCard: View {
+private struct GridCard: View {
     @Environment(AppModel.self) private var model
     let item: MediaItem
     let isSelected: Bool

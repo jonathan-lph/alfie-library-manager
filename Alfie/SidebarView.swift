@@ -52,7 +52,7 @@ struct SidebarView: View {
         return Section {
             if isExpanded {
                 ForEach(tags) { tag in
-                    TagRow(tag: tag, categories: categories)
+                    SidebarTagRow(tag: tag, categories: categories)
                 }
             }
         } header: {
@@ -139,7 +139,7 @@ private struct QueueLink: View {
     }
 }
 
-private struct TagRow: View {
+private struct SidebarTagRow: View {
     @Environment(AppModel.self) private var model
     let tag: Tag
     let categories: [TagCategory]

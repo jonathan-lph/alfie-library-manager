@@ -28,7 +28,7 @@ struct QueuePage: View {
                     activate: { model.jump(to: $0) },
                     extraActions: { _ in EmptyView() }
                 ) { _, item in
-                    QueueRow(item: item, isCurrent: item.id == currentID)
+                    QueueListRow(item: item, isCurrent: item.id == currentID)
                         .accessibilityIdentifier("queue-row-\(item.title)")
                 }
             }
@@ -40,7 +40,7 @@ struct QueuePage: View {
     }
 }
 
-struct QueueRow: View {
+struct QueueListRow: View {
     let item: MediaItem
     let isCurrent: Bool
 
