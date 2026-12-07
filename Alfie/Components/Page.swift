@@ -1,0 +1,225 @@
+import SwiftUI
+
+/// A page's header (pages 8, 13, 15): optional back arrow, the title, trailing controls (grid / list), and a
+/// row of controls below (pills).
+struct PageHeader<Trailing: View, Controls: View>: View {
+    let title: String
+    var onBack: (() -> Void)?
+    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var controls: Controls
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.md) {
+            HStack(spacing: Spacing.md) {
+                if let onBack {
+                    IconButton(.arrowLeft, label: "Back", size: .large, action: onBack)
+                        .accessibilityIdentifier("page-back")
+                }
+                Text(title)
+                    .textStyle(.display)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("page-title")
+                Spacer(minLength: Spacing.lg)
+                trailing
+            }
+            controls
+        }
+    }
+}
+
+extension PageHeader where Controls == EmptyView {
+    init(title: String, onBack: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.init(title: title, onBack: onBack, trailing: trailing, controls: { EmptyView() })
+    }
+}
+
+/// A group or category heading ("Production House A", "Publisher" with its count), pages 8 and 15.
+struct SectionHeading<Trailing: View>: View {
+    let title: String
+    var count: Int?
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text(title)
+                .textStyle(.heading)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            trailing
+            Spacer(minLength: Spacing.sm)
+            if let count {
+                Text("\(count)")
+                    .font(FontFace.regular.monospacedDigitFont(size: TextStyle.body.size))
+                    .foregroundStyle(Theme.textMuted)
+            }
+        }
+    }
+}
+
+extension SectionHeading where Trailing == EmptyView {
+    init(title: String, count: Int? = nil) {
+        self.init(title: title, count: count, trailing: { EmptyView() })
+    }
+}
+
+/// The seekable line on the player bar's top edge (page 3, A20): click or drag to seek; it thickens under
+/// the pointer.
+struct ProgressLine: View {
+    /// 0...1
+    let progress: Double
+    var onSeek: (Double) -> Void = { _ in }
+
+    @State private var isHovered = false
+    @State private var dragProgress: Double?
+    @Environment(\.forcedInteractionState) private var forced
+
+    var body: some View {
+        let thick = (forced?.isHovered ?? isHovered) || dragProgress != nil
+        let shown = min(max(dragProgress ?? progress, 0), 1)
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Theme.surfaceStrong)
+                Rectangle().fill(Theme.text).frame(width: proxy.size.width * shown)
+            }
+            .frame(height: thick ? Metrics.progressLineHoverHeight : Metrics.progressLineHeight)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { dragProgress = fraction($0.location.x, of: proxy.size.width) }
+                    .onEnded {
+                        onSeek(fraction($0.location.x, of: proxy.size.width))
+                        dragProgress = nil
+                    }
+            )
+        }
+        .frame(height: Metrics.progressLineHoverHeight)
+        .animation(Motion.hover, value: thick)
+        .onHover { isHovered = $0 }
+        .accessibilityElement()
+        .accessibilityLabel("Position")
+        .accessibilityValue("\(Int((progress * 100).rounded())) percent")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: onSeek(min(progress + 0.05, 1))
+            case .decrement: onSeek(max(progress - 0.05, 0))
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("player-progress")
+    }
+
+    private func fraction(_ x: CGFloat, of width: CGFloat) -> Double {
+        width > 0 ? min(max(Double(x / width), 0), 1) : 0
+    }
+}
+
+/// The volume bar in the player bar (page 3): a thin track filled to the level; click or drag to set it.
+struct VolumeSlider: View {
+    /// 0...1
+    @Binding var value: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.surfaceStrong)
+                Capsule().fill(Theme.text).frame(width: proxy.size.width * min(max(value, 0), 1))
+            }
+            .frame(height: Metrics.volumeSliderHeight)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0).onChanged {
+                    value = proxy.size.width > 0 ? min(max(Double($0.location.x / proxy.size.width), 0), 1) : 0
+                }
+            )
+        }
+        .frame(width: Metrics.volumeSliderWidth, height: Metrics.chipHeight)
+        .accessibilityElement()
+        .accessibilityLabel("Volume")
+        .accessibilityValue("\(Int((value * 100).rounded())) percent")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(value + 0.1, 1)
+            case .decrement: value = max(value - 0.1, 0)
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("player-volume")
+    }
+}
+
+/// A short message above the player bar (D13), optionally with progress and a button (import: Stop).
+/// Not in the design; proposed.
+struct Toast: View {
+    let message: String
+    /// 0...1, or `nil` for no progress line.
+    var progress: Double?
+    var actionLabel: String?
+    var action: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            HStack(spacing: Spacing.md) {
+                Text(message)
+                    .textStyle(.body)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(2)
+                    .accessibilityIdentifier("toast-message")
+                if let actionLabel {
+                    Spacer(minLength: Spacing.sm)
+                    PillButton(icon: .x, label: actionLabel, action: action)
+                        .accessibilityIdentifier("toast-action")
+                }
+            }
+            if let progress {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.surfaceStrong)
+                    GeometryReader { proxy in
+                        Capsule().fill(Theme.text).frame(width: proxy.size.width * min(max(progress, 0), 1))
+                    }
+                }
+                .frame(height: Metrics.volumeSliderHeight)
+            }
+        }
+        .padding(Spacing.md)
+        .frame(maxWidth: Metrics.toastMaxWidth, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.thumbnail))
+        .menuElevation()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("toast")
+    }
+}
+
+/// What an empty page shows (D4): an icon, a sentence, and optionally a button. Not in the design; proposed.
+struct EmptyState: View {
+    let icon: Icon
+    let message: String
+    var actionIcon: Icon = .squarePlus
+    var actionLabel: String?
+    var action: () -> Void = {}
+
+    var body: some View {
+        VStack(spacing: Spacing.lg) {
+            IconView(icon, size: .large)
+                .foregroundStyle(Theme.textMuted)
+                .frame(width: Metrics.emptyStateIconSize, height: Metrics.emptyStateIconSize)
+                .background(Theme.surface, in: Circle())
+            Text(message)
+                .textStyle(.body)
+                .foregroundStyle(Theme.textMuted)
+                .multilineTextAlignment(.center)
+            if let actionLabel {
+                PillButton(icon: actionIcon, label: actionLabel, action: action)
+                    .accessibilityIdentifier("empty-action")
+            }
+        }
+        .padding(Spacing.xxl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("empty-state")
+    }
+}

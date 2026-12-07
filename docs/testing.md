@@ -80,6 +80,27 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b).
 
+## Component identifiers
+
+The redesigned components set their identifiers from a key (usually the item's title)
+so tests can reach every part:
+
+| Component | Identifiers |
+|---|---|
+| `MediaCard` | `card-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>` |
+| `MediaListRow` | `row-<key>`, `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
+| `QueueRow` | `queue-row-<key>`, `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
+| `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
+| `TagChip` | `<prefix>-<name>`, `<prefix>-remove-<name>` (prefix `chip` by default) |
+| `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
+| `SuggestionRow` | `suggestion-<key>` |
+| Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
+| Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
+
+Hover-only buttons (Play and Add to queue on a card, a row's actions) exist only while
+the pointer is over the item: hover first. A custom menu is its own window; query its
+rows from `app` (`app.buttons["menu-item-Add to queue"]`), not from the card.
+
 ## Things that cost time
 
 These are easy to break again. Add any new one you hit.

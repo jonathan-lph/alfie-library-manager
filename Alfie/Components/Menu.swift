@@ -1,0 +1,511 @@
+import AppKit
+import SwiftUI
+
+// Custom menus (A4): the same panel for ⋯ buttons and right-click, drawn with the design tokens instead of
+// NSMenu. Keyboard: ↑ ↓ move, Return or Space choose, → opens a submenu, ← closes it, Esc closes all.
+// Each row is a button with an identifier `menu-item-<title>`, so VoiceOver and the UI tests find it.
+
+/// One entry of a custom menu.
+struct MenuItem: Identifiable {
+    enum Kind {
+        case action(@MainActor () -> Void)
+        case submenu([MenuItem])
+        case separator
+    }
+
+    let id = UUID()
+    var title = ""
+    var icon: Icon?
+    /// Destroys something (Delete, Remove). Drawn like the others, as designed; announced as such.
+    var isDestructive = false
+    var isEnabled = true
+    var kind: Kind
+
+    static func action(
+        _ title: String, icon: Icon? = nil, destructive: Bool = false, enabled: Bool = true,
+        perform: @escaping @MainActor () -> Void
+    ) -> MenuItem {
+        MenuItem(title: title, icon: icon, isDestructive: destructive, isEnabled: enabled, kind: .action(perform))
+    }
+
+    static func submenu(_ title: String, icon: Icon? = nil, enabled: Bool = true, items: [MenuItem]) -> MenuItem {
+        MenuItem(title: title, icon: icon, isEnabled: enabled && !items.isEmpty, kind: .submenu(items))
+    }
+
+    static var separator: MenuItem { MenuItem(kind: .separator) }
+
+    var isSelectable: Bool {
+        if case .separator = kind { return false }
+        return isEnabled
+    }
+
+    var submenuItems: [MenuItem]? {
+        if case .submenu(let items) = kind { return items }
+        return nil
+    }
+
+    var identifier: String { "menu-item-\(title)" }
+}
+
+/// The look of one menu row: optional icon, title, chevron for a submenu.
+struct MenuRow: View {
+    let item: MenuItem
+    let isHighlighted: Bool
+    /// Reserve the icon column even without an icon, so titles line up (page 15).
+    var reservesIcon = true
+
+    var body: some View {
+        HStack(spacing: Spacing.sm) {
+            if let icon = item.icon {
+                IconView(icon, size: .xsmall).foregroundStyle(Theme.textMuted)
+            } else if reservesIcon {
+                Color.clear.frame(width: IconSize.xsmall.rawValue, height: IconSize.xsmall.rawValue)
+            }
+            Text(item.title)
+                .textStyle(.caption)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+            Spacer(minLength: Spacing.lg)
+            if item.submenuItems != nil {
+                IconView(.chevronRight, size: .xsmall).foregroundStyle(Theme.textMuted)
+            }
+        }
+        .padding(.horizontal, Spacing.sm)
+        .frame(height: Metrics.menuRowHeight)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.chip)
+                .fill(isHighlighted ? Theme.surfaceStrong : .clear)
+        }
+        .opacity(item.isEnabled ? 1 : StateStyle.disabledOpacity)
+    }
+}
+
+/// The raised surface menus and the search dropdown sit on.
+struct DropdownSurface<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(Spacing.xs)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.row))
+    }
+}
+
+/// A whole menu. Used inside a `MenuWindow`, and in the gallery on its own.
+struct MenuPanel: View {
+    let items: [MenuItem]
+    /// Depth in the stack of open menus (0 = top level). Set by the presenter.
+    var level = 0
+    /// Highlighted row, for the gallery. In a live menu the pointer and keys move it.
+    var initialHighlight: Int?
+
+    @State private var highlighted: Int?
+    @FocusState private var hasFocus: Bool
+
+    var body: some View {
+        let reservesIcon = items.contains { $0.icon != nil }
+        DropdownSurface {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if case .separator = item.kind {
+                        Rectangle()
+                            .fill(Theme.surfaceStrong)
+                            .frame(height: Metrics.divider)
+                            .padding(.vertical, Spacing.xs)
+                            .accessibilityHidden(true)
+                    } else {
+                        row(item, index: index, reservesIcon: reservesIcon)
+                    }
+                }
+            }
+            .frame(minWidth: Metrics.menuMinWidth, maxWidth: Metrics.menuMaxWidth, alignment: .leading)
+            .fixedSize()
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .focused($hasFocus)
+        .onAppear {
+            highlighted = initialHighlight
+            hasFocus = true
+        }
+        .onKeyPress(.downArrow) { move(1); return .handled }
+        .onKeyPress(.upArrow) { move(-1); return .handled }
+        .onKeyPress(.return) { chooseHighlighted(); return .handled }
+        .onKeyPress(.space) { chooseHighlighted(); return .handled }
+        .onKeyPress(.rightArrow) {
+            if let index = highlighted, items[index].submenuItems != nil { open(index, byKeyboard: true) }
+            return .handled
+        }
+        .onKeyPress(.leftArrow) {
+            if level > 0 { MenuPresenter.shared.close(from: level) }
+            return .handled
+        }
+        .onKeyPress(.escape) { MenuPresenter.shared.closeAll(); return .handled }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Menu")
+        .accessibilityIdentifier("menu-panel")
+    }
+
+    private func row(_ item: MenuItem, index: Int, reservesIcon: Bool) -> some View {
+        Button { choose(index) } label: {
+            MenuRow(item: item, isHighlighted: highlighted == index, reservesIcon: reservesIcon)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!item.isEnabled)
+        .onHover { inside in
+            guard inside, item.isEnabled else { return }
+            highlighted = index
+            if item.submenuItems != nil {
+                open(index, byKeyboard: false)
+            } else {
+                MenuPresenter.shared.close(from: level + 1)
+            }
+        }
+        .accessibilityIdentifier(item.identifier)
+        .accessibilityLabel(item.title)
+        .accessibilityHint(item.isDestructive ? "Destructive" : (item.submenuItems != nil ? "Opens a submenu" : ""))
+    }
+
+    private func move(_ step: Int) {
+        let selectable = items.indices.filter { items[$0].isSelectable }
+        guard !selectable.isEmpty else { return }
+        guard let current = highlighted, let position = selectable.firstIndex(of: current) else {
+            highlighted = step > 0 ? selectable.first : selectable.last
+            return
+        }
+        highlighted = selectable[(position + step + selectable.count) % selectable.count]
+    }
+
+    private func chooseHighlighted() {
+        if let highlighted { choose(highlighted) }
+    }
+
+    private func choose(_ index: Int) {
+        let item = items[index]
+        guard item.isEnabled else { return }
+        switch item.kind {
+        case .action(let perform):
+            MenuPresenter.shared.closeAll()
+            // After the menu has gone, so the action sees the main window as key again.
+            DispatchQueue.main.async { perform() }
+        case .submenu:
+            open(index, byKeyboard: true)
+        case .separator:
+            break
+        }
+    }
+
+    private func open(_ index: Int, byKeyboard: Bool) {
+        guard let items = self.items[index].submenuItems else { return }
+        MenuPresenter.shared.openSubmenu(items, level: level + 1, fromRow: index, highlightFirst: byKeyboard)
+    }
+}
+
+extension MenuPanel {
+    /// Height of a separator: the line and its padding.
+    static let separatorHeight = Metrics.divider + 2 * Spacing.xs
+
+    /// Distance from the panel's top to the top of row `index`. Rows and separators have fixed heights, so
+    /// this needs no measuring.
+    static func offset(ofRow index: Int, in items: [MenuItem]) -> CGFloat {
+        items.prefix(index).reduce(Spacing.xs) { total, item in
+            if case .separator = item.kind { return total + separatorHeight }
+            return total + Metrics.menuRowHeight
+        }
+    }
+}
+
+// MARK: - Presenting
+
+/// A borderless panel holding one menu. It becomes key so the menu gets the keyboard.
+final class MenuWindow: NSPanel {
+    /// 0 for the top menu, 1 for its submenu, and so on.
+    let depth: Int
+    let items: [MenuItem]
+
+    init(depth: Int, items: [MenuItem]) {
+        self.depth = depth
+        self.items = items
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        self.level = .popUpMenu
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = true
+        animationBehavior = .utilityWindow
+    }
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
+/// Opens, stacks and closes menu windows. One menu (with its submenus) is open at a time.
+@MainActor
+final class MenuPresenter {
+    static let shared = MenuPresenter()
+
+    private var windows: [MenuWindow] = []
+    private var mouseMonitor: Any?
+    private var observers: [NSObjectProtocol] = []
+
+    var isOpen: Bool { !windows.isEmpty }
+
+    /// Shows a menu below `anchor` (a rect in screen coordinates), aligned to its leading edge.
+    func present(_ items: [MenuItem], below anchor: NSRect) {
+        closeAll()
+        show(items, level: 0, highlightFirst: false) { size in
+            NSPoint(x: anchor.minX, y: anchor.minY - Spacing.xs - size.height)
+        }
+    }
+
+    /// Shows a menu with its top-left corner at the pointer (right-click).
+    func present(_ items: [MenuItem], at point: NSPoint) {
+        closeAll()
+        show(items, level: 0, highlightFirst: false) { size in
+            NSPoint(x: point.x, y: point.y - size.height)
+        }
+    }
+
+    func openSubmenu(_ items: [MenuItem], level: Int, fromRow row: Int, highlightFirst: Bool) {
+        if windows.count > level, openRows[level] == row { return }
+        close(from: level)
+        guard level > 0, windows.count >= level else { return }
+        let parent = windows[level - 1]
+        let rowTop = parent.frame.maxY - MenuPanel.offset(ofRow: row, in: parent.items)
+        openRows[level] = row
+        show(items, level: level, highlightFirst: highlightFirst) { size in
+            // The submenu's first row lines up with the row that opened it.
+            NSPoint(x: parent.frame.maxX - Spacing.xs, y: rowTop + Spacing.xs - size.height)
+        }
+    }
+
+    /// For each open submenu level, the parent row it belongs to.
+    private var openRows: [Int: Int] = [:]
+
+    func close(from level: Int) {
+        while windows.count > level {
+            let window = windows.removeLast()
+            openRows[window.depth] = nil
+            window.orderOut(nil)
+            window.close()
+        }
+        if let top = windows.last { top.makeKey() }
+        if windows.isEmpty { stopWatching() }
+    }
+
+    func closeAll() { close(from: 0) }
+
+    private func show(
+        _ items: [MenuItem], level: Int, highlightFirst: Bool, origin: (NSSize) -> NSPoint
+    ) {
+        let window = MenuWindow(depth: level, items: items)
+        let firstSelectable = highlightFirst ? items.firstIndex(where: \.isSelectable) : nil
+        let panel = MenuPanel(items: items, level: level, initialHighlight: firstSelectable)
+            .environment(\.colorScheme, .dark)
+        let host = NSHostingView(rootView: panel)
+        let size = host.fittingSize
+        host.frame = NSRect(origin: .zero, size: size)
+        window.contentView = host
+        window.setFrame(fitted(NSRect(origin: origin(size), size: size)), display: false)
+        windows.append(window)
+        window.makeKeyAndOrderFront(nil)
+        startWatching()
+    }
+
+    /// Keeps the menu on the screen it opens on.
+    private func fitted(_ frame: NSRect) -> NSRect {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(frame.origin) }) ?? NSScreen.main
+        else { return frame }
+        let visible = screen.visibleFrame
+        var result = frame
+        result.origin.x = min(max(result.minX, visible.minX), visible.maxX - result.width)
+        result.origin.y = min(max(result.minY, visible.minY), visible.maxY - result.height)
+        return result
+    }
+
+    private func startWatching() {
+        guard mouseMonitor == nil else { return }
+        // A click anywhere outside the menus closes them, and still reaches what was clicked.
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
+            MainActor.assumeIsolated {
+                if !(event.window is MenuWindow) { MenuPresenter.shared.closeAll() }
+            }
+            return event
+        }
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { MenuPresenter.shared.closeAll() }
+            },
+            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
+                let isMenu = note.object is MenuWindow
+                MainActor.assumeIsolated {
+                    if !isMenu { MenuPresenter.shared.closeAll() }
+                }
+            },
+        ]
+    }
+
+    private func stopWatching() {
+        if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
+        mouseMonitor = nil
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+    }
+}
+
+// MARK: - Sources
+
+/// Finds the screen rect of the view it is attached to.
+@MainActor
+final class MenuAnchor {
+    fileprivate weak var view: NSView?
+
+    var screenRect: NSRect? {
+        guard let view, let window = view.window else { return nil }
+        return window.convertToScreen(view.convert(view.bounds, to: nil))
+    }
+
+    /// The part of the view that is on screen (inside any scroll view's visible area), or `nil`.
+    var visibleScreenRect: NSRect? {
+        guard let view, let window = view.window else { return nil }
+        let visible = view.visibleRect
+        guard !visible.isEmpty, !view.isHiddenOrHasHiddenAncestor else { return nil }
+        return window.convertToScreen(view.convert(visible, to: nil))
+    }
+
+    var window: NSWindow? { view?.window }
+    var isAttached: Bool { view != nil }
+
+    /// Opens `items` below the anchored view.
+    func present(_ items: [MenuItem]) {
+        guard let rect = screenRect else { return }
+        MenuPresenter.shared.present(items, below: rect)
+    }
+}
+
+/// Points a `MenuAnchor` at the view it sits behind.
+struct MenuAnchorTarget: NSViewRepresentable {
+    let anchor: MenuAnchor
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        anchor.view = view
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        anchor.view = nsView
+    }
+}
+
+/// Gives its content a `MenuAnchor` for the content's own frame, to open a menu below it.
+struct WithMenuAnchor<Content: View>: View {
+    @State private var anchor = MenuAnchor()
+    @ViewBuilder let content: (MenuAnchor) -> Content
+
+    var body: some View {
+        content(anchor).background(MenuAnchorTarget(anchor: anchor))
+    }
+}
+
+/// The ⋯ button that opens a menu (pages 8, 12, 15).
+struct MenuButton: View {
+    var icon: Icon = .ellipsis
+    var label = "More"
+    var size: IconButtonSize = .small
+    let items: () -> [MenuItem]
+
+    var body: some View {
+        WithMenuAnchor { anchor in
+            IconButton(icon, label: label, size: size) { anchor.present(items()) }
+                .accessibilityAction(.showMenu) { anchor.present(items()) }
+        }
+    }
+}
+
+/// Opens custom context menus. Each `customContextMenu` registers its view's region here; one event monitor
+/// catches right-clicks and Control-clicks and opens the menu of the smallest region under the pointer.
+/// Nothing is laid over the content, so ordinary clicks and hovers are untouched.
+@MainActor
+final class ContextMenuRegistry {
+    static let shared = ContextMenuRegistry()
+
+    private final class Entry {
+        let anchor: MenuAnchor
+        var items: () -> [MenuItem]
+        init(anchor: MenuAnchor, items: @escaping () -> [MenuItem]) {
+            self.anchor = anchor
+            self.items = items
+        }
+    }
+
+    private var entries: [ObjectIdentifier: Entry] = [:]
+    private var monitor: Any?
+
+    func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem]) {
+        entries[ObjectIdentifier(anchor), default: Entry(anchor: anchor, items: items)].items = items
+        startIfNeeded()
+    }
+
+    func unregister(_ anchor: MenuAnchor) {
+        entries[ObjectIdentifier(anchor)] = nil
+    }
+
+    private func startIfNeeded() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.rightMouseDown, .leftMouseDown]) { event in
+            let isContextClick = event.type == .rightMouseDown
+                || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+            guard isContextClick, let window = event.window, !(window is MenuWindow) else { return event }
+            let point = window.convertPoint(toScreen: event.locationInWindow)
+            let opened = MainActor.assumeIsolated {
+                ContextMenuRegistry.shared.open(at: point, in: window)
+            }
+            return opened ? nil : event
+        }
+    }
+
+    /// Opens the menu of the innermost registered view at `point`. Returns whether one opened.
+    private func open(at point: NSPoint, in window: NSWindow) -> Bool {
+        entries = entries.filter { $0.value.anchor.isAttached }
+        let hits = entries.values.compactMap { entry -> (Entry, NSRect)? in
+            guard entry.anchor.window === window, let rect = entry.anchor.visibleScreenRect, rect.contains(point)
+            else { return nil }
+            return (entry, rect)
+        }
+        guard let (entry, _) = hits.min(by: { $0.1.width * $0.1.height < $1.1.width * $1.1.height }) else {
+            return false
+        }
+        let items = entry.items()
+        guard !items.isEmpty else { return false }
+        MenuPresenter.shared.present(items, at: point)
+        return true
+    }
+}
+
+private struct ContextMenuSource: ViewModifier {
+    let items: () -> [MenuItem]
+    @State private var anchor = MenuAnchor()
+
+    func body(content: Content) -> some View {
+        content
+            .background(MenuAnchorTarget(anchor: anchor))
+            .onAppear { ContextMenuRegistry.shared.register(anchor, items: items) }
+            .onDisappear { ContextMenuRegistry.shared.unregister(anchor) }
+            .accessibilityAction(.showMenu) {
+                if let rect = anchor.screenRect {
+                    MenuPresenter.shared.present(items(), at: NSPoint(x: rect.minX, y: rect.maxY))
+                }
+            }
+    }
+}
+
+extension View {
+    /// The custom menu on right-click or Control-click, and as VoiceOver's "show menu" action.
+    func customContextMenu(_ items: @escaping () -> [MenuItem]) -> some View {
+        modifier(ContextMenuSource(items: items))
+    }
+}

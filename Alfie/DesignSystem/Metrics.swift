@@ -33,6 +33,8 @@ enum Radius {
 
 /// Sizes of icon glyphs.
 enum IconSize: CGFloat, CaseIterable {
+    /// Inside chips and the small search field.
+    case xsmall = 12
     case small = 16
     case medium = 20
     case large = 24
@@ -51,6 +53,9 @@ enum IconButtonSize: CGFloat, CaseIterable {
         case .large: return .large
         }
     }
+
+    /// Small buttons have tighter corners.
+    var radius: CGFloat { self == .small ? Radius.row : Radius.button }
 }
 
 /// Fixed sizes of the window's regions and items.
@@ -64,6 +69,35 @@ enum Metrics {
     static let cardWidth: CGFloat = 250
     static let thumbnailAspectRatio: CGFloat = 16 / 9
     static let divider: CGFloat = 1
+    /// Outlines of controls (search field, idle pill, outlined chip).
+    static let outline: CGFloat = 1
+
+    // Components (sampled from the design pages at 1.8 pt per frame unit).
+    static let pillHeight: CGFloat = 28
+    static let chipHeight: CGFloat = 22
+    static let searchFieldLargeHeight: CGFloat = 38
+    static let searchFieldLargeWidth: CGFloat = 490
+    static let searchFieldSmallHeight: CGFloat = 22
+    static let searchFieldSmallWidth: CGFloat = 150
+    static let menuRowHeight: CGFloat = 22
+    static let menuMinWidth: CGFloat = 160
+    static let menuMaxWidth: CGFloat = 280
+    static let suggestionRowHeight: CGFloat = 40
+    static let listRowHeight: CGFloat = 44
+    static let listKindColumnWidth: CGFloat = 24
+    static let listAddedAtWidth: CGFloat = 140
+    static let listDurationWidth: CGFloat = 80
+    static let listActionsWidth: CGFloat = 64
+    static let tagRowHeight: CGFloat = 26
+    static let tagCountWidth: CGFloat = 16
+    static let queueThumbnailWidth: CGFloat = 120
+    static let playerThumbnailWidth: CGFloat = 80
+    static let progressLineHeight: CGFloat = 3
+    static let progressLineHoverHeight: CGFloat = 6
+    static let volumeSliderWidth: CGFloat = 112
+    static let volumeSliderHeight: CGFloat = 3
+    static let toastMaxWidth: CGFloat = 420
+    static let emptyStateIconSize: CGFloat = 48
 }
 
 /// The shadow under menus and dropdowns, the only raised surfaces.

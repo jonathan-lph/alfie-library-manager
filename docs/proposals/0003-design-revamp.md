@@ -1,7 +1,8 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 done. M1 built and waiting for sign-off in the gallery; M2 onwards not started)
+M0 and M1 done. M2 built and waiting for sign-off in the gallery; M3 onwards not
+started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -231,7 +232,7 @@ one at a time while old screens keep working inside the new shell.
 - Tests: none in the kit. A unit check that every `Icon` case has an asset.
 - Done when: the gallery matches the Figma styles and Jonathan signs off the proposed
   pressed, focus and disabled states.
-- **Built 2026-12-07, waiting for sign-off.** Everything above is in
+- **Done 2026-12-07** (states signed off by Jonathan). Everything above is in
   `Alfie/DesignSystem/`. The layout enum is `Metrics` (SwiftUI owns `Layout`). The app
   has no unit-test target, so the icon check runs at launch in debug builds (with the
   font check) and the gallery reports both. Forcing dark also hid the Appearance
@@ -266,6 +267,22 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 | `EmptyState` | none | Icon, sentence, optional button; proposed for sign-off |
 
 - Done when: every component is in the gallery in every state; no page uses them yet.
+- **Built 2026-12-07, waiting for sign-off** in Debug ▸ Design Gallery ▸ Components.
+  Notes:
+  - The list row is `MediaListRow`: the kit already has a `MediaRow` value type. The old
+    views that clashed are renamed until their screens are rebuilt (`QueueListRow`,
+    `GridCard`, `SidebarTagRow`). `FlowLayout` moved to `Components/`.
+  - Proposed, not drawn: a selected card sits on `surfaceStrong`; the duration badge
+    over a real image is white on translucent black (black text only reads on the
+    placeholder); the current queue row's title is semibold; a tag subtitle with the
+    limit set to All wraps instead of truncating; the toast and the empty state.
+  - Menus open in their own key window, so the main window looks inactive while one is
+    open (as with popovers).
+  - Checked by hand in the gallery: every state, the menu's keyboard path (↓, → into a
+    submenu, Return runs the action and closes all), "+N" expanding and collapsing on
+    a click elsewhere, tag links. Not checked: right-click (the tools cannot send one)
+    and plain clicks on cards and rows (a click on the gallery in the background only
+    activates the window). Both are covered by M6's UI tests.
 
 ### M3 App shell and navigation
 

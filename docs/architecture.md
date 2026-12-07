@@ -141,12 +141,31 @@ C4Component
 instead of literal values: `Theme` (colour roles, each a dynamic `NSColor` with only a
 dark value for now), `TextStyle` and `FontFace` (PP Mori, registered for the process at
 launch from the bundled `.otf` files), `Spacing`, `Radius`, `IconSize`,
-`IconButtonSize`, `Metrics` (fixed sizes of the window's regions), `Elevation`,
+`IconButtonSize`, `Metrics` (fixed sizes of the window's regions and components), `Elevation`,
 `Motion`, `Icon` (Lucide names, backed by template SVGs in `Assets.xcassets/Icons`)
 and `InteractionState` with `StateColors`, which resolve idle, hover, pressed,
 selected, focused and disabled the same way for every component. Debug builds check at
 launch that every font face and icon asset loads, and have a Debug ▸ Design Gallery
-window that shows every token.
+window that shows every token and every component in every state.
+
+**Components.** `Alfie/Components/` holds the building blocks of the redesigned screens.
+They take plain values and closures (titles, `SubtitleTag`s, images, `MenuItem`s), never
+SwiftData models, so pages pass in what they read and the gallery can show them with
+sample data. `IconButton`, `PillButton`, `IconToggleGroup`, `TagChip`, `SearchField`,
+`MediaCard`, `MediaListRow` with `ColumnHeader`, `QueueRow`, `TagRow`, `SuggestionRow`,
+`ThumbnailView`, `TagSubtitle`, `PageHeader`, `SectionHeading`, `ProgressLine`,
+`VolumeSlider`, `Toast` and `EmptyState`. Buttons resolve their look through
+`InteractiveButtonStyle`, which hands them an `InteractionState`; the
+`forcedInteractionState` environment value overrides it for the gallery.
+
+Menus are custom (A4 in proposal 0003). `MenuItem` describes an entry (action, submenu or
+separator); `MenuPanel` draws a menu and handles ↑ ↓ Return Space → ← Esc; `MenuPresenter`
+shows each menu level in its own borderless, key `MenuWindow` and closes them all on a
+choice, Esc, a click outside, or when another window becomes key. Submenus line up with
+their row from the fixed row heights. `MenuButton` opens a menu below itself; the
+`customContextMenu` modifier registers its view with `ContextMenuRegistry`, whose one
+event monitor opens the smallest registered region's menu on right-click or
+Control-click, so no view is laid over the content.
 
 Seams used by the tests: `PlayerEngine`, `MediaLocator`, `MediaMetadataReading` and
 `BookmarkCreating` are protocols, so `PlaybackController` and `MediaImporter` are

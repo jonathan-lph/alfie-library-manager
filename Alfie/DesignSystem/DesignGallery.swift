@@ -6,16 +6,30 @@ import SwiftUI
 struct DesignGallery: View {
     static let windowID = "design-gallery"
 
+    private enum Page: Hashable { case tokens, components }
+    @State private var page = Page.components
+
     var body: some View {
         ScrollView([.vertical, .horizontal]) {
             VStack(alignment: .leading, spacing: Spacing.xxxl) {
-                Text("Design Gallery").textStyle(.display)
+                PageHeader(title: "Design Gallery") {
+                    PillButton(icon: .grid2x2, label: "Tokens", value: page == .tokens ? "shown" : nil) {
+                        page = .tokens
+                    }
+                    PillButton(icon: .rows2, label: "Components", value: page == .components ? "shown" : nil) {
+                        page = .components
+                    }
+                }
                 setupChecks
-                colours
-                typography
-                states
-                spacingAndRadii
-                icons
+                if page == .tokens {
+                    colours
+                    typography
+                    states
+                    spacingAndRadii
+                    icons
+                } else {
+                    ComponentGallery()
+                }
             }
             .padding(Spacing.xxl)
             .frame(width: 1400, alignment: .leading)
