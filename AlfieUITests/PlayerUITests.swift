@@ -141,7 +141,7 @@ final class PlayerUITests: AlfieUITestCase {
     func test18_typingInSearchDoesNotControlPlayback() {
         launch()
         startPlaying("Alpha")
-        let field = app.windows.firstMatch.searchFields.firstMatch
+        let field = searchField
         field.click()
         field.typeText("a b")
         waitFor(label: "a b", of: field)

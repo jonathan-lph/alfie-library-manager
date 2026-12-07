@@ -84,7 +84,7 @@ C4Component
     title Components — Alfie.app + MediaCatalogueKit
 
     Container_Boundary(ui, "Alfie.app (SwiftUI)") {
-        Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: navigation history, search, view mode, media selection, the open right panel and its width, status and errors.")
+        Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: navigation history, search focus and reveal requests, view mode, media selection, the open right panel and its width, status and errors.")
         Component(names, "NamePromptModel", "@Observable", "The name sheet (new or renamed category or tag) and the offer of an existing tag when a new tag's name is taken.")
         Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
         Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
@@ -99,7 +99,7 @@ C4Component
         Component(store, "CatalogueStore", "Swift", "All catalogue mutations: media, categories, tags (incl. merge), tag assignment, saved playlists.")
         Component(queuesvc, "QueueService", "Swift", "The one persistent queue: enqueue media or a tag's media (deduplicated), insert, remove, reorder, clear, save as playlist.")
         Component(bindings, "KeyBindings", "Pure Swift", "Actions, key chords, defaults, conflict rules, Codable for persistence.")
-        Component(query, "CatalogueQuery", "Pure Swift", "Which items are visible: one tag's (a tag page) or all, searched by title, file name and tag names.")
+        Component(query, "CatalogueQuery", "Pure Swift", "Which items a page shows (one tag's, or all); SearchSuggestions: the tags and files search suggests.")
         Component(nav, "NavigationHistory", "Pure Swift", "The current page (Route) and the pages Back returns to; the rail item to highlight.")
         Component(importer, "MediaImporter + AVMetadataReader", "Swift", "Expands folders, detects kind, de-duplicates, reads title/duration, makes a thumbnail, creates bookmarks.")
         Component(locator, "BookmarkMediaLocator", "Swift", "Resolves a record to a readable URL and manages security-scoped access.")
@@ -259,8 +259,11 @@ creation date, takes embedded artwork or a video poster frame as the thumbnail, 
 once, in the background at launch (`MediaImporter.backfillDateCreated`).
 
 **Browse and search.** The Library shows all media as a grid or a list; a tag page shows
-one tag's (`CatalogueQuery.tagID`). The search field filters by title, file name and tag
-name (`CatalogueQuery`).
+one tag's (`CatalogueQuery.tagID`). Search does not filter a page: `TopBarSearch` asks
+`SearchSuggestions` for matching tags and files and shows them in a dropdown. A tag
+opens its page (`AppModel.open`); a file calls `AppModel.revealInLibrary`, which selects
+it, opens its details and posts a `RevealRequest` the grid scrolls to. ⌘F bumps
+`AppModel.searchFocusRequest`, which focuses the field.
 
 **Navigate.** The rail calls `AppModel.select`, which starts `NavigationHistory` afresh
 on that page; Show Tagged calls `AppModel.open(.tag(id))`, which stacks the tag page so

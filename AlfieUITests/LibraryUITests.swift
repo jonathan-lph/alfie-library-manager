@@ -15,19 +15,43 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(itemCount: 4)
     }
 
-    /// 2. Search by title, by file name (.wav), and by tag name narrows the list.
-    func test02_searchNarrowsTheList() {
+    /// 2. Search suggests tags and files without narrowing the Library (D11). A tag opens its tag page; a
+    /// file shows the Library with it selected and its details open; Return with nothing highlighted does
+    /// nothing; ⌘F puts the caret in the field.
+    func test02_searchSuggestsTagsAndFiles() {
         launch()
-        search("Alpha")
-        waitFor(itemCount: 1)
-        search(".wav")
-        waitFor(itemCount: 3)
-        search("Chill")
-        waitFor(itemCount: 2)
-        setViewMode("List")
-        waitFor(itemCount: 2)
-        search("")
+        search("fo")
+        waitFor(element("suggestion-tag-Focus"))
+        waitFor(element("suggestion-file-Bravo"))
+        waitFor(element("suggestion-file-Charlie"))
+        XCTAssertFalse(element("suggestion-file-Alpha").exists)
         waitFor(itemCount: 4)
+
+        element("suggestion-tag-Focus").click()
+        waitFor(element("tag-page"))
+        waitFor(label: "Focus", of: element("page-title"))
+        waitFor(itemCount: 2)
+        XCTAssertFalse(element("search-suggestions").exists)
+
+        search("Charlie")
+        waitFor(element("suggestion-file-Charlie"))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(element("search-suggestions").exists, "Return with nothing highlighted does nothing")
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        waitFor(element("library-page"))
+        waitFor(element("tag-panel"))
+        waitUntil("Charlie is selected") { element("card-Charlie").isSelected }
+
+        search("zzz")
+        waitFor(element("search-no-results"))
+        app.typeKey(.escape, modifierFlags: [])
+        waitUntil("Esc closes the suggestions") { !element("search-suggestions").exists }
+
+        caption("Alpha").click()
+        app.typeKey("f", modifierFlags: .command)
+        app.typeText("Delta")
+        waitFor(element("suggestion-file-Delta"))
     }
 
     /// 13b. Clicking a thumbnail selects the card and opens the tag panel without playing it.

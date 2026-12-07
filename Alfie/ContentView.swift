@@ -88,9 +88,9 @@ struct ContentView: View {
         model.routeTagID.flatMap { id in tags.first { $0.id == id } }
     }
 
-    /// The Library's items, or a tag page's, narrowed by search.
+    /// The Library's items, or a tag page's.
     private var visibleItems: [MediaItem] {
-        CatalogueQuery(tagID: model.routeTagID, searchText: model.searchText).apply(to: items)
+        CatalogueQuery(tagID: model.routeTagID).apply(to: items)
     }
 
     private var openCategory: (category: TagCategory?, tags: [Tag])? {
@@ -211,15 +211,11 @@ struct ContentView: View {
                 Button("Import Media…") { model.isImporting = true }
             }
         } else if visible.isEmpty {
-            if model.searchText.isEmpty {
-                ContentUnavailableView(
-                    "Nothing Here",
-                    systemImage: "tray",
-                    description: Text("No media carries this tag yet.")
-                )
-            } else {
-                ContentUnavailableView.search(text: model.searchText)
-            }
+            ContentUnavailableView(
+                "Nothing Here",
+                systemImage: "tray",
+                description: Text("No media carries this tag yet.")
+            )
         } else {
             switch model.viewMode {
             case .grid: MediaGridView(items: visible)
@@ -247,58 +243,6 @@ private struct LibraryTagPanel: View {
     var body: some View {
         let selection = model.selection
         TagPanel(items: items.filter { selection.contains($0.id) }, categories: categories, tags: tags)
-    }
-}
-
-/// The search field in the top bar. Until M5 brings suggestions (proposal 0003) it narrows the page live.
-struct TopBarSearch: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        SystemSearchField(text: Binding(get: { model.searchText }, set: { model.searchText = $0 }),
-                          prompt: "Search files and tags")
-    }
-}
-
-/// An `NSSearchField`, so ⌘F can put the caret in it.
-private struct SystemSearchField: NSViewRepresentable {
-    @Environment(AppModel.self) private var model
-    @Binding var text: String
-    let prompt: String
-
-    func makeNSView(context: Context) -> NSSearchField {
-        let field = NSSearchField()
-        field.placeholderString = prompt
-        field.sendsSearchStringImmediately = true
-        field.delegate = context.coordinator
-        // The clear button reports through the action rather than a text change.
-        field.target = context.coordinator
-        field.action = #selector(Coordinator.searchChanged(_:))
-        field.setAccessibilityIdentifier("search")
-        model.searchField = field
-        return field
-    }
-
-    func updateNSView(_ field: NSSearchField, context: Context) {
-        context.coordinator.text = $text
-        if field.stringValue != text { field.stringValue = text }
-        model.searchField = field
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
-
-    final class Coordinator: NSObject, NSSearchFieldDelegate {
-        var text: Binding<String>
-        init(text: Binding<String>) { self.text = text }
-
-        func controlTextDidChange(_ notification: Notification) {
-            guard let field = notification.object as? NSSearchField else { return }
-            text.wrappedValue = field.stringValue
-        }
-
-        @objc func searchChanged(_ field: NSSearchField) {
-            if text.wrappedValue != field.stringValue { text.wrappedValue = field.stringValue }
-        }
     }
 }
 

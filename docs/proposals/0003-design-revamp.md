@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M4 done. M5 onwards not started)
+M0 to M5 done. M6 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -371,6 +371,18 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 - Top-bar field with dropdown, keyboard navigation (↑ ↓ Return Esc), ⌘F focuses it.
 - Choosing a result per D11. Remove the live Library filter and `NSSearchField` wrapper.
 - UI tests: tag result opens the tag page; file result selects it in the Library.
+- Built 2026-12-07:
+  - Kit: `CatalogueQuery` keeps only `tagID`; `SearchSuggestions` matches tags and
+    files (tags up to 3, files up to 6, start-of-name matches first, own-name file
+    matches before tag-only ones). Tests replace the old search ones.
+  - `Shell/TopBarSearch.swift`: the M2 `SearchField` with a dropdown of `SuggestionRow`s
+    hanging under it (the top bar sits above the page). Pointer and arrow keys share
+    one highlight. A "No matching files or tags" row when nothing matches (not drawn).
+  - `AppModel.revealInLibrary` selects the file, opens its details and asks the grid
+    to scroll to it. The list does not scroll to it yet (its rebuild is M7).
+  - Removed: the live filter, `AppModel.searchText`, the `NSSearchField` wrapper.
+  - UI tests: 02 rewritten (suggestions, both results, Return, Esc, ⌘F); 18 uses the
+    new field. Passed: 02, 17, 18 and 31.
 
 ### M6 Library: grid, group and sort
 

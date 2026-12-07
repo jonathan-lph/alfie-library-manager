@@ -52,9 +52,17 @@ A playing video is never shown inside a page; it fills the window (see "Video").
 
 ## Library
 
-- **Search** (top bar): matches title, file name and tag names; case- and
-  accent-insensitive. It narrows the Library or tag page as the user types, until
-  search suggestions replace it (proposal 0003, M5).
+- **Search** (top bar, every page; D11, design pages 2 and 11): typing shows a
+  dropdown under the field. It does not narrow the page.
+  - It lists up to 3 tags whose name matches, then up to 6 files whose title, file
+    name or tags match, each with its tags as plain text (limited like the Library).
+    Matching ignores case and accents; a match at the start comes first, and a file
+    matched by its own name before one matched only through a tag.
+  - Choosing a tag opens its tag page. Choosing a file shows the Library with it
+    selected, scrolled to, and its details open. The field then clears.
+  - ↑ and ↓ move the highlight (the pointer moves it too); Return chooses it, and does
+    nothing with nothing highlighted; Esc closes the dropdown, a second Esc leaves the
+    field. With no match the dropdown says so. ⌘F puts the caret in the field.
 - **View mode** (the header's grid / list switch, remembered): Grid or List.
 - **Import**: File ▸ Import (⌘O), dragging files onto the window, or the empty
   Library's button. While an import runs, the status

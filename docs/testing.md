@@ -36,7 +36,11 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 
 1. The Library lists the four seeded items; the header's switch goes Grid ↔ List and
    keeps the count.
-2. Search by title, by file name (`.wav`), and by tag name narrows the list.
+2. Typing "fo" suggests the Focus tag and the files Bravo and Charlie, and the Library
+   keeps all four items. The tag opens its tag page; choosing Charlie with ↓ and Return
+   shows the Library with Charlie selected and its details open; Return with nothing
+   highlighted does nothing; no match says so; Esc closes the dropdown; ⌘F focuses the
+   field.
 3. Create a category on the Tags page and add a tag in its panel; the tag panel
    offers it.
 4. Click Alpha's caption: the tag panel opens; toggle two chips; both pills appear.
@@ -105,7 +109,7 @@ so tests can reach every part:
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
 | `TagChip` | `<prefix>-<name>`, `<prefix>-remove-<name>` (prefix `chip` by default) |
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
-| `SuggestionRow` | `suggestion-<key>` |
+| `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |

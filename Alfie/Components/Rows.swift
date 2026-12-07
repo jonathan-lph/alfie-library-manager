@@ -226,13 +226,16 @@ struct SuggestionRow: View {
     var isHighlighted = false
     /// Identifier `suggestion-<key>`.
     var key: String
+    /// When set, the owner tracks the pointer and draws it through `isHighlighted`, so the pointer and the
+    /// arrow keys share one highlight.
+    var onHover: ((Bool) -> Void)?
     let action: () -> Void
 
     @State private var isHovered = false
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
-        let highlighted = forced?.isHovered ?? (isHighlighted || isHovered)
+        let highlighted = forced?.isHovered ?? (isHighlighted || (onHover == nil && isHovered))
         Button(action: action) {
             HStack(spacing: Spacing.md) {
                 IconView(icon, size: .medium).foregroundStyle(Theme.textMuted)
@@ -256,7 +259,10 @@ struct SuggestionRow: View {
             }
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .onHover { inside in
+            isHovered = inside
+            onHover?(inside)
+        }
         .accessibilityLabel(title)
         .accessibilityIdentifier("suggestion-\(key)")
     }

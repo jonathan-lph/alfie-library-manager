@@ -13,7 +13,8 @@ struct AppShell<Page: View, Panel: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TopBar()
+            // Above the page, so the search dropdown hanging from it draws over the page.
+            TopBar().zIndex(1)
             HStack(spacing: 0) {
                 NavRail()
                 Rectangle().fill(Theme.surface).frame(width: Metrics.divider)
@@ -107,7 +108,7 @@ private struct TopBar: View {
     var body: some View {
         ZStack {
             TopBarSearch()
-                .frame(width: Metrics.searchFieldLargeWidth, height: Metrics.searchFieldLargeHeight)
+                .frame(height: Metrics.searchFieldLargeHeight)
         }
         .frame(maxWidth: .infinity)
         .frame(height: Metrics.topBarHeight)

@@ -20,32 +20,67 @@ import Testing
         #expect(CatalogueQuery().apply(to: items).count == 3)
         #expect(CatalogueQuery(tagID: UUID()).apply(to: items).isEmpty)
     }
+}
 
-    @Test func searchMatchesTitleAndTagNameIgnoringCaseAndAccents() throws {
+@MainActor
+@Suite struct SearchSuggestionTests {
+    @Test func tagsComeFirstThenFilesMatchedByTitleOrTag() throws {
         let catalogue = try TestCatalogue()
-        let cafe = catalogue.addItem("Café del Mar")
-        catalogue.addItem("Night Drive")
-        let tag = try catalogue.store.createTag(named: "Sunset")
-        catalogue.store.setTag(tag, assigned: true, on: [cafe])
-        let items = catalogue.store.items()
+        let only = catalogue.addItem("only-in-tag")
+        catalogue.addItem("season-1-act-1")
+        catalogue.addItem("Unrelated")
+        let actor = try catalogue.store.createTag(named: "Actor X")
+        catalogue.store.setTag(actor, assigned: true, on: [only])
 
-        #expect(CatalogueQuery(searchText: "cafe").apply(to: items).map(\.title) == ["Café del Mar"])
-        #expect(CatalogueQuery(searchText: "sunset").apply(to: items).map(\.title) == ["Café del Mar"])
-        #expect(CatalogueQuery(searchText: "  ").apply(to: items).count == 2)
-        #expect(CatalogueQuery(searchText: "zzz").apply(to: items).isEmpty)
+        let result = SearchSuggestions.suggestions(for: "act", tags: catalogue.store.tags(), items: catalogue.store.items())
+        #expect(result.map(\.label) == ["tag Actor X", "season-1-act-1", "only-in-tag"],
+                "a title match comes before a match only through a tag")
+        guard case .item(_, _, _, let names) = result[2] else { Issue.record("expected an item"); return }
+        #expect(names == ["Actor X"])
     }
 
-    @Test func searchMatchesTheFileNameEvenWhenTheTitleDiffers() throws {
+    @Test func matchingIgnoresCaseAndAccentsAndPrefersTheStart() throws {
+        let catalogue = try TestCatalogue()
+        catalogue.addItem("Café del Mar")
+        catalogue.addItem("Le café")
+        catalogue.addItem("Night Drive")
+        let items = catalogue.store.items()
+
+        #expect(SearchSuggestions.suggestions(for: "CAFE", tags: [], items: items).map(\.label) == ["Café del Mar", "Le café"])
+        #expect(SearchSuggestions.suggestions(for: "  ", tags: [], items: items).isEmpty)
+        #expect(SearchSuggestions.suggestions(for: "zzz", tags: [], items: items).isEmpty)
+    }
+
+    @Test func matchesTheFileNameEvenWhenTheTitleDiffers() throws {
         let catalogue = try TestCatalogue()
         catalogue.store.addItem(title: "Blue in Green", kind: .audio, duration: 1, path: "/music/track03.flac", bookmark: nil)
         catalogue.addItem("Other")
         let items = catalogue.store.items()
 
-        #expect(CatalogueQuery(searchText: "track03").apply(to: items).map(\.title) == ["Blue in Green"])
-        #expect(CatalogueQuery(searchText: ".flac").apply(to: items).map(\.title) == ["Blue in Green"])
+        #expect(SearchSuggestions.suggestions(for: "track03", tags: [], items: items).map(\.label) == ["Blue in Green"])
+        #expect(SearchSuggestions.suggestions(for: ".flac", tags: [], items: items).map(\.label) == ["Blue in Green"])
+    }
+
+    @Test func eachGroupIsCapped() throws {
+        let catalogue = try TestCatalogue()
+        for index in 1...10 {
+            catalogue.addItem("Clip \(index)")
+            _ = try catalogue.store.createTag(named: "Clip tag \(index)")
+        }
+        let result = SearchSuggestions.suggestions(for: "clip", tags: catalogue.store.tags(), items: catalogue.store.items())
+        #expect(result.filter { if case .tag = $0 { true } else { false } }.count == SearchSuggestions.tagLimit)
+        #expect(result.count == SearchSuggestions.tagLimit + SearchSuggestions.itemLimit)
     }
 }
 
+private extension SearchSuggestion {
+    var label: String {
+        switch self {
+        case .tag(_, let name): return "tag \(name)"
+        case .item(_, let title, _, _): return title
+        }
+    }
+}
 
 @Suite struct FormattingTests {
     @Test func formatsMinutesAndHours() {

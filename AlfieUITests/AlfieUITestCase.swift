@@ -114,8 +114,11 @@ class AlfieUITestCase: XCTestCase {
         XCTAssertEqual(result, .completed, message, file: file, line: line)
     }
 
+    var searchField: XCUIElement { element("search-field") }
+
+    /// Replaces the top bar's search text; suggestions appear under it.
     func search(_ text: String) {
-        let field = app.windows.firstMatch.searchFields.firstMatch
+        let field = searchField
         waitFor(field)
         field.click()
         field.typeKey("a", modifierFlags: .command)

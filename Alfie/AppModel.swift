@@ -63,9 +63,10 @@ final class AppModel {
     /// The page showing, and the pages Back returns to.
     private(set) var history = NavigationHistory()
     var route: Route { history.current }
-    var searchText = ""
-    /// The toolbar's search field, for Find (⌘F).
-    @ObservationIgnored weak var searchField: NSSearchField?
+    /// Bumped by Find (⌘F); the top bar's search field takes focus when it changes.
+    private(set) var searchFocusRequest = 0
+    /// An item a search result asked the Library to scroll to.
+    private(set) var reveal: RevealRequest?
     /// Selected media IDs on the Library or a tag page.
     var selection: Set<UUID> = []
     /// Selected entry IDs in the Queue panel.
@@ -330,11 +331,25 @@ final class AppModel {
         }
     }
 
-    /// Puts the caret in the toolbar search field.
+    /// Puts the caret in the top bar's search field.
     func focusSearch() {
         playerHasFocus = false
-        guard let field = searchField else { return }
-        field.window?.makeFirstResponder(field)
+        searchFocusRequest += 1
+    }
+
+    /// A file chosen in search (D11): the Library with the item selected, its details open and scrolled to.
+    func revealInLibrary(_ itemID: UUID) {
+        video.leave()
+        select(.library)
+        selection = [itemID]
+        showsDetails = true
+        reveal = RevealRequest(itemID: itemID)
+    }
+
+    /// The item the Library should scroll to, once: the request is cleared as it is read.
+    func takeReveal() -> UUID? {
+        defer { reveal = nil }
+        return reveal?.itemID
     }
 
     private func report(_ result: AddResult) {
@@ -418,4 +433,10 @@ final class AppModel {
     func category(withID id: UUID) -> TagCategory? {
         store.category(id: id)
     }
+}
+
+/// Asks the Library to scroll to an item. Each request is new, so asking twice for one item scrolls twice.
+struct RevealRequest: Equatable {
+    let itemID: UUID
+    let token = UUID()
 }

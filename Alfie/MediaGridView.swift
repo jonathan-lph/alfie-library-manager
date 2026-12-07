@@ -59,6 +59,9 @@ struct MediaGridView: View {
             .focusable()
             .focusEffectDisabled()
             .focused($isFocused)
+            // A file chosen in search: scroll to it, whether the grid was showing or has just appeared.
+            .onAppear { scrollToReveal(proxy) }
+            .onChange(of: model.reveal) { _, _ in scrollToReveal(proxy) }
             .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
                 guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
                 let step: Int
@@ -155,6 +158,12 @@ struct MediaGridView: View {
         anchorID = id
         model.showsDetails = true
         withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(id) }
+    }
+
+    private func scrollToReveal(_ proxy: ScrollViewProxy) {
+        guard let id = model.takeReveal() else { return }
+        // After the layout pass that brings the item in, or there is nothing yet to scroll to.
+        DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) }
     }
 
     private func range(from start: UUID, to end: UUID) -> Set<UUID>? {

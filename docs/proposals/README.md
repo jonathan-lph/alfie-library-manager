@@ -23,4 +23,4 @@ and its figures in the commit body. Then the file is deleted; git keeps it.
 
 - [0001 Home list performance](0001-home-list-performance.md): pinned.
 - [0002 Continuous integration](0002-continuous-integration.md): in progress.
-- [0003 Design revamp](0003-design-revamp.md): in progress; M0 to M4 done, M5 (search) next.
+- [0003 Design revamp](0003-design-revamp.md): in progress; M0 to M5 done, M6 (Library grid, group and sort) next.
