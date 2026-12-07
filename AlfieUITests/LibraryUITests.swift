@@ -1,9 +1,9 @@
 import XCTest
 
-/// Home: browsing, search, grid and list, sort, tag limit and dates.
+/// The Library: browsing, search, grid and list, sort, tag limit and dates.
 @MainActor
-final class HomeUITests: AlfieUITestCase {
-    /// 1. Home lists the four seeded items; switching Grid ↔ List keeps the count.
+final class LibraryUITests: AlfieUITestCase {
+    /// 1. The Library lists the four seeded items; the header's switch goes Grid ↔ List and keeps the count.
     func test01_gridAndListShowTheSameItems() {
         launch(tagged: false)
         waitFor(element("card-Alpha"))
@@ -30,17 +30,6 @@ final class HomeUITests: AlfieUITestCase {
         waitFor(itemCount: 4)
     }
 
-    /// 6. Select Chill: 2 items. ⌘-click Focus as well: 1 item (Bravo). No Any/All switch exists.
-    func test06_selectingTagsNarrowsHome() {
-        launch()
-        sidebarTag("Chill").click()
-        waitFor(itemCount: 2)
-        XCUIElement.perform(withKeyModifiers: .command) { sidebarTag("Focus").click() }
-        waitFor(itemCount: 1)
-        waitFor(element("card-Bravo"))
-        XCTAssertFalse(element("match-mode").exists)
-    }
-
     /// 13b. Clicking a thumbnail selects the card and opens the tag panel without playing it.
     func test13b_thumbnailSelectsAndHoverButtonsAct() {
         launch()
@@ -61,13 +50,12 @@ final class HomeUITests: AlfieUITestCase {
         // Double-click plays, in the grid and in the list.
         element("caption-Bravo").doubleClick()
         waitFor(nowPlaying: "Bravo")
-        showHome()
         setViewMode("List")
         element("row-Charlie").doubleClick()
         waitFor(nowPlaying: "Charlie")
     }
 
-    /// 24. The list's sort survives leaving Home: Date Added, newest first, is still applied on return.
+    /// 24. The list's sort survives leaving the Library: Date Added, newest first, is still applied on return.
     func test24_listSortIsKeptAcrossPages() {
         launch(tagged: false)
         setViewMode("List")
@@ -83,9 +71,8 @@ final class HomeUITests: AlfieUITestCase {
         header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
         waitUntil("newest first") { tableTitlesInOrder() == ["Delta", "Charlie", "Bravo", "Alpha"] }
 
-        element("sidebar-tags").click()
-        waitFor(element("tags-new-category"))
-        showHome()
+        showTags()
+        showLibrary()
         waitFor(element("row-Delta"))
         XCTAssertEqual(tableTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
     }
@@ -110,7 +97,7 @@ final class HomeUITests: AlfieUITestCase {
         waitUntil("one row shows 2020") { cells.count >= 1 }
     }
 
-    /// 26. Home shows three tag chips then "+N"; Settings ▸ General changes the limit, All removes "+N".
+    /// 26. The Library shows three tag chips then "+N"; Settings ▸ General changes the limit, All removes "+N".
     func test26_tagLimitSetting() {
         launch()
         select("Bravo")

@@ -1,34 +1,19 @@
 import Foundation
 
-/// Selects media by tags: an item matches if it carries ALL of the chosen tags.
-public struct TagFilter: Equatable, Sendable {
-    public var tagIDs: Set<UUID>
-
-    public init(tagIDs: Set<UUID> = []) {
-        self.tagIDs = tagIDs
-    }
-
-    public var isEmpty: Bool { tagIDs.isEmpty }
-
-    /// An empty filter matches everything.
-    public func matches(_ itemTagIDs: Set<UUID>) -> Bool {
-        tagIDs.isSubset(of: itemTagIDs)
-    }
-}
-
-/// Decides which items are visible for a tag filter and a search string
-/// (matched against titles, file names and tag names).
+/// Decides which items are visible: those carrying one tag (a tag page), or all of them, narrowed by a search
+/// string matched against titles, file names and tag names.
 public struct CatalogueQuery: Equatable, Sendable {
-    public var tagFilter: TagFilter
+    /// Only items with this tag; `nil` for every item.
+    public var tagID: UUID?
     public var searchText: String
 
-    public init(tagFilter: TagFilter = TagFilter(), searchText: String = "") {
-        self.tagFilter = tagFilter
+    public init(tagID: UUID? = nil, searchText: String = "") {
+        self.tagID = tagID
         self.searchText = searchText
     }
 
     public func matches(_ item: MediaItem) -> Bool {
-        guard tagFilter.matches(item.tagIDs) else { return false }
+        if let tagID, !item.tagIDs.contains(tagID) { return false }
         let needle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return true }
         return item.title.localizedStandardContains(needle)
@@ -39,38 +24,6 @@ public struct CatalogueQuery: Equatable, Sendable {
     /// Preserves the order of `items`.
     public func apply(to items: [MediaItem]) -> [MediaItem] {
         items.filter(matches)
-    }
-}
-
-/// What the sidebar can select. Several tags may be selected together; anything else is exclusive.
-public enum SidebarItem: Hashable, Sendable {
-    case home
-    case queue
-    case tags
-    case playlists
-    case tag(UUID)
-
-    public var isTag: Bool {
-        if case .tag = self { return true }
-        return false
-    }
-
-    public var tagID: UUID? {
-        if case .tag(let id) = self { return id }
-        return nil
-    }
-
-    /// Turns a raw multi-selection into a valid one: either a set of tags or exactly one other item.
-    public static func normalize(old: Set<SidebarItem>, new: Set<SidebarItem>) -> Set<SidebarItem> {
-        guard !new.isEmpty else { return old.isEmpty ? [.home] : old }
-        let added = new.subtracting(old)
-        if let exclusive = added.first(where: { !$0.isTag }) {
-            return [exclusive]
-        }
-        if !added.isEmpty {
-            return new.filter(\.isTag)
-        }
-        return new
     }
 }
 

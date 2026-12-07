@@ -45,14 +45,30 @@ class AlfieUITestCase: XCTestCase {
         XCTAssertEqual(result, .completed, "expected “\(label)”, got label “\(element.label)” value “\(String(describing: element.value))”", file: file, line: line)
     }
 
-    var queueCount: XCUIElement { app.staticTexts["queue-count"] }
+    /// The player bar's queue button, whose label carries the queue's length.
+    var queueButton: XCUIElement { element("player-queue") }
 
     func waitFor(queueCount count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        waitFor(label: "\(count) in queue", of: queueCount, file: file, line: line)
+        waitFor(label: "Queue, \(count) items", of: queueButton, file: file, line: line)
     }
 
-    func sidebarTag(_ name: String) -> XCUIElement {
-        app.outlines["sidebar"].descendants(matching: .any).matching(identifier: "sidebar-tag-\(name)").firstMatch
+    /// A tag's row in its category's panel on the Tags page (open it with `openCategory`).
+    func tagRow(_ name: String) -> XCUIElement { element("panel-tag-\(name)") }
+
+    /// Shows the Tags page with `category`'s tags open in the right panel.
+    func openCategory(_ category: String) {
+        showTags()
+        // Clicking the open category's card again closes its panel, so click only to open or switch.
+        // The title is static text, which XCUITest may report in `value` rather than `label`.
+        let title = element("panel-title")
+        let shown = element("category-panel").exists
+            && (title.label.contains(category) || ((title.value as? String) ?? "").contains(category))
+        if !shown {
+            let card = element("tags-category-\(category)")
+            waitFor(card)
+            card.click()
+        }
+        waitFor(element("category-panel"))
     }
 
     func enterName(_ name: String) {
@@ -107,15 +123,11 @@ class AlfieUITestCase: XCTestCase {
         if !text.isEmpty { field.typeText(text) }
     }
 
-    /// Grid is the first segment, List the second (the toolbar shows them as icons).
+    /// The page header's grid / list switch.
     func setViewMode(_ label: String) {
-        let control = element("view-mode")
-        waitFor(control)
-        let index = label == "Grid" ? 0 : 1
-        let radios = control.radioButtons
-        let segment = radios.count > index ? radios.element(boundBy: index) : control.buttons.element(boundBy: index)
-        waitFor(segment)
-        segment.click()
+        let button = element(label == "Grid" ? "view-grid" : "view-list")
+        waitFor(button)
+        button.click()
     }
 
     func waitFor(value: String, of element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
@@ -134,13 +146,19 @@ class AlfieUITestCase: XCTestCase {
         waitFor(label: title, of: nowPlaying, file: file, line: line)
     }
 
-    func showHome() {
-        element("sidebar-home").click()
-        waitFor(element("item-count"))
+    func showLibrary() {
+        element("rail-library").click()
+        waitFor(element("library-page"))
     }
 
-    func showQueuePage() {
-        element("sidebar-queue").click()
+    func showTags() {
+        element("rail-tags").click()
+        waitFor(element("tags-new-category"))
+    }
+
+    /// Opens the Queue panel from the player bar, unless it is open already.
+    func openQueuePanel() {
+        if !element("queue-list").exists { queueButton.click() }
         waitFor(element("queue-list"))
     }
 
@@ -149,6 +167,7 @@ class AlfieUITestCase: XCTestCase {
         addTagToQueue("Chill")
         addTagToQueue("Focus")
         waitFor(queueCount: 3)
+        showLibrary()
         let delta = element("card-Delta")
         waitFor(delta)
         delta.rightClick()
@@ -242,18 +261,10 @@ class AlfieUITestCase: XCTestCase {
         waitFor(element("item-count"))
     }
 
-    func categoryHeader(_ category: String) -> XCUIElement { element("category-header-\(category)") }
-
-    /// New tags in a category come from its sidebar header's context menu.
-    func clickCategoryAdd(_ category: String) {
-        let header = categoryHeader(category)
-        waitFor(header)
-        header.rightClick()
-        app.menuItems["New Tag in \(category)…"].firstMatch.click()
-    }
-
-    func addTagToQueue(_ name: String) {
-        let row = sidebarTag(name)
+    /// Adds a tag's items to the queue from its row on the Tags page. The seeded tags are in Mood.
+    func addTagToQueue(_ name: String, in category: String = "Mood") {
+        openCategory(category)
+        let row = tagRow(name)
         waitFor(row)
         row.rightClick()
         app.menuItems["Add to Queue"].firstMatch.click()

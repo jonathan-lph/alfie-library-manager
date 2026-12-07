@@ -159,7 +159,7 @@ struct CategoryTagsPanel: View {
         let name = category?.name ?? "Uncategorised"
         VStack(spacing: 0) {
             PanelHeader(title: name, subtitle: "\(tags.count) \(tags.count == 1 ? "tag" : "tags")",
-                        close: { model.openCategoryKey = nil }) { EmptyView() }
+                        close: { model.rightPanel = nil }) { EmptyView() }
             VStack(alignment: .leading, spacing: 4) {
                 TextField("Add a tag", text: $newName)
                     .textFieldStyle(.roundedBorder)
@@ -276,7 +276,7 @@ private struct TagListRow: View {
                 .background(.regularMaterial, in: Capsule())
         }
         .contextMenu {
-            Button("Show Media") { model.show(.tag(tag.id)) }
+            Button("Show Tagged") { model.open(.tag(tag.id)) }
                 .disabled(tag.items.isEmpty)
             TagMenu(tag: tag, categories: categories)
             let others = siblings.filter { $0.id != tag.id }

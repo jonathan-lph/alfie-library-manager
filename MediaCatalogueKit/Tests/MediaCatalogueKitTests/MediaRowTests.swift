@@ -33,7 +33,7 @@ import Testing
         let catalogue = try TestCatalogue()
         let (a, b, c) = (catalogue.addItem("A"), catalogue.addItem("B"), catalogue.addItem("C"))
 
-        let rows = MediaRow.rows(for: [a, b, c], sortedBy: HomeSort(), queued: [a.id, b.id], currentID: b.id)
+        let rows = MediaRow.rows(for: [a, b, c], sortedBy: LibrarySort(), queued: [a.id, b.id], currentID: b.id)
 
         #expect(rows.map(\.isQueued) == [true, true, false])
         #expect(rows.map(\.isCurrent) == [false, true, false])
@@ -47,14 +47,14 @@ import Testing
         catalogue.store.setDateCreated(.now, for: short)
         catalogue.store.setDateCreated(.distantFuture, for: long)
         let items = [short, long, none]
-        func titles(_ sort: HomeSort) -> [String] {
+        func titles(_ sort: LibrarySort) -> [String] {
             MediaRow.rows(for: items, sortedBy: sort, queued: [], currentID: nil).map(\.title)
         }
 
-        #expect(titles(HomeSort()) == ["Track 1", "Track 2", "Track 10"])
-        #expect(titles(HomeSort(key: .title, ascending: false)) == ["Track 10", "Track 2", "Track 1"])
-        #expect(titles(HomeSort(key: .duration)) == ["Track 10", "Track 1", "Track 2"])
-        #expect(titles(HomeSort(key: .dateCreated)) == ["Track 1", "Track 10", "Track 2"])
+        #expect(titles(LibrarySort()) == ["Track 1", "Track 2", "Track 10"])
+        #expect(titles(LibrarySort(key: .title, ascending: false)) == ["Track 10", "Track 2", "Track 1"])
+        #expect(titles(LibrarySort(key: .duration)) == ["Track 10", "Track 1", "Track 2"])
+        #expect(titles(LibrarySort(key: .dateCreated)) == ["Track 1", "Track 10", "Track 2"])
     }
 
     @Test func anUnchangedItemGivesAnEqualRow() throws {
@@ -75,20 +75,20 @@ import Testing
     }
 }
 
-@Suite struct HomeSortTests {
+@Suite struct LibrarySortTests {
     @Test func roundTripsThroughItsStoredForm() {
-        for key in HomeSort.Key.allCases {
+        for key in LibrarySort.Key.allCases {
             for ascending in [true, false] {
-                let sort = HomeSort(key: key, ascending: ascending)
-                #expect(HomeSort(stored: sort.stored) == sort)
-                #expect(HomeSort(sort.comparator) == sort)
+                let sort = LibrarySort(key: key, ascending: ascending)
+                #expect(LibrarySort(stored: sort.stored) == sort)
+                #expect(LibrarySort(sort.comparator) == sort)
             }
         }
     }
 
     @Test func rejectsUnknownStoredValues() {
-        #expect(HomeSort(stored: "") == nil)
-        #expect(HomeSort(stored: "colour:asc") == nil)
-        #expect(HomeSort(stored: "title") == nil)
+        #expect(LibrarySort(stored: "") == nil)
+        #expect(LibrarySort(stored: "colour:asc") == nil)
+        #expect(LibrarySort(stored: "title") == nil)
     }
 }

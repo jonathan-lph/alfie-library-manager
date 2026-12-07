@@ -1,6 +1,6 @@
 import Foundation
 
-/// One row of Home's list as plain values, read once from the model.
+/// One row of the Library's list as plain values, read once from the model.
 ///
 /// Reading SwiftData properties while a cell draws is slow, and the first read of a relationship (an item's
 /// tags, a tag's category) can make SwiftUI redraw the whole table, so the cells read only this. Being
@@ -61,10 +61,10 @@ public struct MediaRow: Identifiable, Equatable, Sendable {
         )
     }
 
-    /// Home's list: one row per item, in `sort` order.
+    /// The Library's list: one row per item, in `sort` order.
     @MainActor
     public static func rows(
-        for items: [MediaItem], sortedBy sort: HomeSort, queued: Set<UUID>, currentID: UUID?
+        for items: [MediaItem], sortedBy sort: LibrarySort, queued: Set<UUID>, currentID: UUID?
     ) -> [MediaRow] {
         items.map { MediaRow($0, isQueued: queued.contains($0.id), isCurrent: $0.id == currentID) }
             .sorted(using: sort.comparator)
@@ -78,8 +78,8 @@ public struct MediaRow: Identifiable, Equatable, Sendable {
     }
 }
 
-/// The list's sort: a column and a direction. Kept by the app, so it survives leaving Home and relaunching.
-public struct HomeSort: Equatable, Sendable {
+/// The list's sort: a column and a direction. Kept by the app, so it survives leaving the Library and relaunching.
+public struct LibrarySort: Equatable, Sendable {
     public enum Key: String, CaseIterable, Sendable {
         case title, duration, dateAdded, dateCreated
     }
@@ -87,6 +87,7 @@ public struct HomeSort: Equatable, Sendable {
     public var key: Key
     public var ascending: Bool
 
+    /// Named before Home became the Library; kept so stored sorts carry over.
     public static let storageKey = "homeSort"
 
     public init(key: Key = .title, ascending: Bool = true) {
@@ -107,7 +108,7 @@ public struct HomeSort: Equatable, Sendable {
 
     /// The sort a table comparator stands for; `nil` for a column this type does not know.
     public init?(_ comparator: KeyPathComparator<MediaRow>) {
-        guard let key = Key.allCases.first(where: { HomeSort(key: $0).comparator.keyPath == comparator.keyPath })
+        guard let key = Key.allCases.first(where: { LibrarySort(key: $0).comparator.keyPath == comparator.keyPath })
         else { return nil }
         self.init(key: key, ascending: comparator.order == .forward)
     }

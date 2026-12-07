@@ -2,7 +2,7 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// Home in grid mode. A click on a card selects it (opening the tag panel); its hover buttons play it or add
+/// The Library in grid mode. A click on a card selects it (opening the tag panel); its hover buttons play it or add
 /// it to the queue;
 /// ⌘/⇧-click anywhere on a card extends the selection; arrows move it; Esc clears it.
 struct MediaGridView: View {
@@ -73,7 +73,7 @@ struct MediaGridView: View {
             }
             .onExitCommand {
                 if model.selection.isEmpty {
-                    model.showTagPanel = false
+                    model.showsDetails = false
                 } else {
                     model.selection = []
                 }
@@ -119,19 +119,19 @@ struct MediaGridView: View {
             anchorID = item.id
         case .replace:
             // Clicking the one selected card again deselects it and closes the panel.
-            if model.selection == [item.id] && model.showTagPanel {
+            if model.selection == [item.id] && model.showsDetails {
                 closePanel()
                 return
             }
             model.selection = [item.id]
             anchorID = item.id
         }
-        if !model.selection.isEmpty { model.showTagPanel = true }
+        if !model.selection.isEmpty { model.showsDetails = true }
     }
 
     private func closePanel() {
         model.selection = []
-        model.showTagPanel = false
+        model.showsDetails = false
     }
 
     // MARK: Keyboard
@@ -153,7 +153,7 @@ struct MediaGridView: View {
             model.selection = [id]
         }
         anchorID = id
-        model.showTagPanel = true
+        model.showsDetails = true
         withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(id) }
     }
 
@@ -303,7 +303,7 @@ private struct GridCard: View {
 /// Title, then up to three pills coloured by category and "+N" for the rest.
 private struct Caption: View {
     let item: MediaItem
-    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
+    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {

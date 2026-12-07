@@ -3,14 +3,38 @@ import MediaCatalogueKit
 import Observation
 import SwiftData
 
-/// How Home shows media. Remembered across launches.
-enum HomeViewMode: String, CaseIterable, Identifiable {
+/// How the Library shows media. Remembered across launches.
+enum LibraryViewMode: String, CaseIterable, Identifiable {
     case grid, list
 
+    /// Named before Home became the Library; kept so the stored choice carries over.
     static let storageKey = "homeViewMode"
     var id: String { rawValue }
     var label: String { self == .grid ? "Grid" : "List" }
     var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
+}
+
+/// What the right-hand panel shows. One panel at a time shares the slot (A7 in proposal 0003).
+enum RightPanel: Equatable {
+    /// The selection's tags and metadata (Library and tag pages).
+    case details
+    /// The queue, on any page.
+    case queue
+    /// A category's tags on the Tags page (`AppModel.sectionKey`).
+    case category(String)
+}
+
+/// The right panel's width: one value, shared by every panel, kept between `minimum` and half the window
+/// (A23). Remembered across launches.
+enum RightPanelWidth {
+    static let storageKey = "rightPanelWidth"
+    static let standard = Metrics.rightPanelWidth
+    static let minimum = Metrics.rightPanelMinWidth
+
+    /// `width` limited to what a window `windowWidth` wide allows.
+    static func clamped(_ width: CGFloat, windowWidth: CGFloat) -> CGFloat {
+        min(max(width, minimum), max(minimum, windowWidth / 2))
+    }
 }
 
 /// Composition root and window-level UI state.
@@ -36,29 +60,33 @@ final class AppModel {
     /// Where the player's parts are in the window, for focus tracking.
     @ObservationIgnored var playerFrames: [String: CGRect] = [:]
 
-    private(set) var sidebarSelection: Set<SidebarItem> = [.home]
+    /// The page showing, and the pages Back returns to.
+    private(set) var history = NavigationHistory()
+    var route: Route { history.current }
     var searchText = ""
     /// The toolbar's search field, for Find (⌘F).
     @ObservationIgnored weak var searchField: NSSearchField?
-    /// Selected media IDs on Home.
+    /// Selected media IDs on the Library or a tag page.
     var selection: Set<UUID> = []
-    /// Selected entry IDs on the Queue page or in an open playlist.
+    /// Selected entry IDs in the Queue panel.
     var entrySelection: Set<UUID> = []
-    /// The saved playlist opened from the Playlists page, if any. Its items show in the side panel.
-    var openPlaylistID: UUID?
-    /// The category opened on the Tags page (`sectionKey`), if any. Its tags show in the side panel.
-    var openCategoryKey: String?
-    /// The tag panel on Home.
-    var showTagPanel = false
-    var viewMode: HomeViewMode {
+    /// The open right-hand panel, if any.
+    var rightPanel: RightPanel?
+    /// The right panel's width as the user left it; `RightPanelWidth.clamped` fits it to the window.
+    var rightPanelWidth: CGFloat {
         didSet {
-            // UI-test runs neither read nor change the user's preference.
-            if !isUITesting { UserDefaults.standard.set(viewMode.rawValue, forKey: HomeViewMode.storageKey) }
+            if !isUITesting { UserDefaults.standard.set(Double(rightPanelWidth), forKey: RightPanelWidth.storageKey) }
         }
     }
-    var homeSort: HomeSort {
+    var viewMode: LibraryViewMode {
         didSet {
-            if !isUITesting { UserDefaults.standard.set(homeSort.stored, forKey: HomeSort.storageKey) }
+            // UI-test runs neither read nor change the user's preference.
+            if !isUITesting { UserDefaults.standard.set(viewMode.rawValue, forKey: LibraryViewMode.storageKey) }
+        }
+    }
+    var librarySort: LibrarySort {
+        didSet {
+            if !isUITesting { UserDefaults.standard.set(librarySort.stored, forKey: LibrarySort.storageKey) }
         }
     }
     /// Collapsed tag-category sections (category ID, or `uncategorisedKey`), shared by sidebar and tag panel.
@@ -93,11 +121,13 @@ final class AppModel {
             playback: playback,
             usesFullScreen: !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil
         )
-        viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: HomeViewMode.storageKey)
-            .flatMap(HomeViewMode.init(rawValue:)) ?? .grid
-        homeSort = isUITesting ? HomeSort() : UserDefaults.standard.string(forKey: HomeSort.storageKey)
-            .flatMap(HomeSort.init(stored:)) ?? HomeSort()
-        names = NamePromptModel(store: store, queue: queue)
+        viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: LibraryViewMode.storageKey)
+            .flatMap(LibraryViewMode.init(rawValue:)) ?? .grid
+        let storedWidth = UserDefaults.standard.double(forKey: RightPanelWidth.storageKey)
+        rightPanelWidth = isUITesting || storedWidth == 0 ? RightPanelWidth.standard : CGFloat(storedWidth)
+        librarySort = isUITesting ? LibrarySort() : UserDefaults.standard.string(forKey: LibrarySort.storageKey)
+            .flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
+        names = NamePromptModel(store: store)
         errorMessage = startupError
         if isUITesting {
             playback.setVolume(0)
@@ -117,32 +147,76 @@ final class AppModel {
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
-        // The video screen opens over the Queue page, with the player focused.
+        // The video screen opens with the Queue panel beside it, and the player focused.
         video.onWatch = { [weak self] in
             guard let self else { return }
-            if sidebarSelection != [.queue] { show(.queue) }
+            rightPanel = .queue
             playerHasFocus = true
         }
     }
 
-    // MARK: Sidebar
+    // MARK: Navigation
 
-    func selectSidebar(_ new: Set<SidebarItem>) {
-        let normalized = SidebarItem.normalize(old: sidebarSelection, new: new)
-        guard normalized != sidebarSelection else { return }
-        sidebarSelection = normalized
+    /// A rail item: its page, afresh.
+    func select(_ item: RailItem) {
+        guard history.stack != [item.route] else { return }
+        history.select(item)
+        pageDidChange()
+    }
+
+    /// Opens a page from the current one; Back returns here.
+    func open(_ route: Route) {
+        guard route != self.route else { return }
+        history.open(route)
+        pageDidChange()
+    }
+
+    func goBack() {
+        guard history.canGoBack else { return }
+        history.goBack()
+        pageDidChange()
+    }
+
+    /// A new page starts with nothing selected. The Queue panel stays; the other panels belong to their page.
+    private func pageDidChange() {
         selection = []
-        entrySelection = []
-        openPlaylistID = nil
-        openCategoryKey = nil
+        if rightPanel != .queue { rightPanel = nil }
     }
 
-    func show(_ item: SidebarItem) {
-        selectSidebar([item])
+    /// The tag a tag page shows, if the current page is one.
+    var routeTagID: UUID? {
+        if case .tag(let id) = route { return id }
+        return nil
     }
 
-    var selectedTagIDs: Set<UUID> {
-        Set(sidebarSelection.compactMap(\.tagID))
+    // MARK: Right panel
+
+    /// The details panel, on the pages that have one.
+    var showsDetails: Bool {
+        get { rightPanel == .details }
+        set {
+            if newValue { rightPanel = .details } else if rightPanel == .details { rightPanel = nil }
+        }
+    }
+
+    var showsQueue: Bool { rightPanel == .queue }
+
+    func toggleQueue() {
+        rightPanel = showsQueue ? nil : .queue
+    }
+
+    /// Details only belong to the pages that list media.
+    var pageHasDetails: Bool {
+        switch route {
+        case .library, .tag: return true
+        case .tags: return false
+        }
+    }
+
+    /// The category whose tags the panel shows on the Tags page (`sectionKey`), if any.
+    var openCategoryKey: String? {
+        if case .category(let key) = rightPanel { return key }
+        return nil
     }
 
     func isCollapsed(_ category: TagCategory?) -> Bool {
@@ -168,11 +242,7 @@ final class AppModel {
         report(queue.enqueue(tag: tag))
     }
 
-    func addToQueue(_ playlist: Playlist) {
-        report(queue.enqueue(playlist: playlist))
-    }
-
-    /// Adds whatever was dragged onto the queue (sidebar row, Queue page, player bar).
+    /// Adds whatever was dragged onto the queue (Queue panel, player bar).
     @discardableResult
     func addToQueue(_ payloads: [CatalogueDrag]) -> Bool {
         var items: [MediaItem] = []
@@ -202,11 +272,11 @@ final class AppModel {
         MediaRow.dragIDs(for: item.id, selection: selection, order: order)
     }
 
-    /// A Play button on an item: plays it, shows the Queue page, and puts a video in full screen.
+    /// A Play button on an item: plays it, opens the Queue panel, and puts a video in full screen.
     func playNow(_ item: MediaItem) {
         playback.playNow(item)
         playerHasFocus = playback.hasItem
-        show(.queue)
+        rightPanel = .queue
         if item.kind == .video { video.watch() }
     }
 
@@ -227,11 +297,7 @@ final class AppModel {
 
     func toggleCategory(_ category: TagCategory?) {
         let key = Self.sectionKey(category)
-        openCategoryKey = openCategoryKey == key ? nil : key
-    }
-
-    func togglePlaylist(_ playlist: Playlist) {
-        openPlaylistID = openPlaylistID == playlist.id ? nil : playlist.id
+        rightPanel = openCategoryKey == key ? nil : .category(key)
     }
 
     // MARK: Shortcuts
@@ -249,8 +315,8 @@ final class AppModel {
         case .addSelectionToQueue:
             let items = store.items(ids: Array(selection)).sorted(using: SortDescriptor(\.title))
             if !items.isEmpty { addToQueue(items) }
-        case .showQueue: show(.queue)
-        case .toggleTagPanel: showTagPanel.toggle()
+        case .showQueue: toggleQueue()
+        case .toggleTagPanel: if pageHasDetails { showsDetails.toggle() }
         case .find: focusSearch()
         case .importMedia: isImporting = true
         }
@@ -307,19 +373,16 @@ final class AppModel {
     }
 
     func delete(_ tag: Tag) {
-        deselect(.tag(tag.id))
+        let wasShowing = route == .tag(tag.id)
+        history.removeTag(tag.id)
+        if wasShowing { pageDidChange() }
         store.delete(tag)
     }
 
     func delete(_ category: TagCategory) {
-        if openCategoryKey == Self.sectionKey(category) { openCategoryKey = nil }
+        if openCategoryKey == Self.sectionKey(category) { rightPanel = nil }
         collapsedSections.remove(Self.sectionKey(category))
         store.delete(category)
-    }
-
-    func delete(_ playlist: Playlist) {
-        if openPlaylistID == playlist.id { openPlaylistID = nil }
-        store.delete(playlist)
     }
 
     func move(_ tag: Tag, to category: TagCategory?) {
@@ -346,12 +409,5 @@ final class AppModel {
 
     func category(withID id: UUID) -> TagCategory? {
         store.category(id: id)
-    }
-
-    private func deselect(_ item: SidebarItem) {
-        guard sidebarSelection.contains(item) else { return }
-        var remaining = sidebarSelection
-        remaining.remove(item)
-        sidebarSelection = remaining.isEmpty ? [.home] : remaining
     }
 }

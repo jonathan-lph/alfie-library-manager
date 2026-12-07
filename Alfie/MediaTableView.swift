@@ -1,8 +1,8 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// Home in list mode: a sortable table. Click selects (opening the tag panel); each row's buttons play it
-/// or add it to the queue. The sort is kept in the model, so it survives leaving Home and relaunching.
+/// The Library in list mode: a sortable table. Click selects (opening the tag panel); each row's buttons play it
+/// or add it to the queue. The sort is kept in the model, so it survives leaving the Library and relaunching.
 ///
 /// Cells read only `MediaRow` values, built by the caller, never the SwiftData models: a model read while
 /// drawing is slow and can redraw the whole table. The body does not read the selection either, so a click
@@ -11,16 +11,16 @@ struct MediaTableView: View {
     @Environment(AppModel.self) private var model
     let rows: [MediaRow]
     let items: [MediaItem]
-    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
+    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
     var body: some View {
         @Bindable var model = model
         let order = rows.map(\.id)
         let limit = tagLimit
         let sortOrder = Binding<[KeyPathComparator<MediaRow>]>(
-            get: { [model.homeSort.comparator] },
+            get: { [model.librarySort.comparator] },
             set: { newValue in
-                if let first = newValue.first, let sort = HomeSort(first) { model.homeSort = sort }
+                if let first = newValue.first, let sort = LibrarySort(first) { model.librarySort = sort }
             }
         )
 
@@ -101,7 +101,7 @@ private struct TagPanelFollowsSelection: View {
     var body: some View {
         Color.clear
             .onChange(of: model.selection) { _, selection in
-                model.showTagPanel = !selection.isEmpty
+                model.showsDetails = !selection.isEmpty
             }
     }
 }

@@ -9,9 +9,6 @@ enum NamePrompt: Equatable {
     /// A new tag in a category (`nil`: uncategorised), assigned to `assignTo` right away.
     case newTag(categoryID: UUID?, assignTo: [UUID])
     case renameTag(UUID)
-    case newPlaylist(adding: [UUID])
-    case renamePlaylist(UUID)
-    case saveQueue
 
     var title: String {
         switch self {
@@ -19,17 +16,13 @@ enum NamePrompt: Equatable {
         case .renameCategory: return "Rename Category"
         case .newTag: return "New Tag"
         case .renameTag: return "Rename Tag"
-        case .newPlaylist: return "New Playlist"
-        case .renamePlaylist: return "Rename Playlist"
-        case .saveQueue: return "Save Queue as Playlist"
         }
     }
 
     var confirmLabel: String {
         switch self {
-        case .newCategory, .newTag, .newPlaylist: return "Create"
-        case .renameCategory, .renameTag, .renamePlaylist: return "Rename"
-        case .saveQueue: return "Save"
+        case .newCategory, .newTag: return "Create"
+        case .renameCategory, .renameTag: return "Rename"
         }
     }
 }
@@ -42,7 +35,7 @@ struct ExistingTagOffer: Equatable {
     let itemIDs: [UUID]
 }
 
-/// The name sheet (new or renamed category, tag or playlist; saving the queue) and the offer of an
+/// The name sheet (new or renamed category or tag) and the offer of an
 /// existing tag that a taken tag name can lead to.
 @MainActor
 @Observable
@@ -55,16 +48,14 @@ final class NamePromptModel {
     @ObservationIgnored private var pendingTagOffer: ExistingTagOffer?
 
     @ObservationIgnored private let store: CatalogueStore
-    @ObservationIgnored private let queue: QueueService
     /// For the status bar and the error alert, which the app model holds.
     @ObservationIgnored var onStatus: ((String) -> Void)?
     @ObservationIgnored var onError: ((String) -> Void)?
     /// Called as a sheet opens.
     @ObservationIgnored var onPrompt: (() -> Void)?
 
-    init(store: CatalogueStore, queue: QueueService) {
+    init(store: CatalogueStore) {
         self.store = store
-        self.queue = queue
     }
 
     func prompt(_ prompt: NamePrompt, initialText: String = "") {
@@ -101,16 +92,6 @@ final class NamePromptModel {
                 if let tag = store.tag(id: id) {
                     try store.rename(tag, to: text)
                 }
-            case .newPlaylist(let itemIDs):
-                let playlist = try store.createPlaylist(named: text)
-                store.add(store.items(ids: itemIDs), to: playlist)
-            case .renamePlaylist(let id):
-                if let playlist = store.playlist(id: id) {
-                    try store.rename(playlist, to: text)
-                }
-            case .saveQueue:
-                let playlist = try queue.saveAsPlaylist(named: text)
-                onStatus?("Saved “\(playlist.name)”")
             }
         } catch {
             onError?(error.localizedDescription)

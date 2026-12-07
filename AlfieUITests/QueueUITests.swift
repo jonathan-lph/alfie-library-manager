@@ -1,9 +1,9 @@
 import XCTest
 
-/// The queue and saved playlists: adding, dragging, reordering, removing, saving.
+/// The queue: adding, dragging, reordering, removing. (Playlists are deferred, D14 in proposal 0003.)
 @MainActor
 final class QueueUITests: AlfieUITestCase {
-    /// 7 (first half). Add to Queue on Chill: badge 2. On Focus: badge 3, one already in queue.
+    /// 7 (first half). Add to Queue on Chill: the queue holds 2. On Focus: 3, one already in queue.
     func test07_addTagsToQueue() {
         launch()
         waitFor(queueCount: 0)
@@ -14,33 +14,34 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(label: "Added 1, 1 already in queue", of: app.staticTexts["status-message"])
     }
 
-    /// 7 (second half). Clear, then drag Chill onto Queue: badge 2.
+    /// 7 (second half). Clear, then drag Chill from the Tags page onto the player bar: the queue holds 2.
     func test07b_dragATagOntoTheQueue() {
         launch()
         addTagToQueue("Chill")
         waitFor(queueCount: 2)
-        showQueuePage()
+        openQueuePanel()
         element("queue-clear").click()
         waitFor(queueCount: 0)
+        openCategory("Mood")
         // click(forDuration:thenDragTo:) starts a real drag session; press(forDuration:thenDragTo:) does not.
-        sidebarTag("Chill").click(forDuration: 0.8, thenDragTo: element("sidebar-queue"))
+        tagRow("Chill").click(forDuration: 0.8, thenDragTo: element("player-bar"))
         waitFor(queueCount: 2)
     }
 
-    /// 8. Add Delta through its context menu; the Queue page lists four items in order.
+    /// 8. Add Delta through its context menu; the Queue panel lists four items in order.
     func test08_queuePageListsItemsInOrder() {
         launch()
         buildFourItemQueue()
-        showQueuePage()
+        openQueuePanel()
         waitFor(element("queue-row-Delta"))
         XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
     }
 
-    /// WP5 check: the queue can be reordered by dragging on the Queue page.
+    /// WP5 check: the queue can be reordered by dragging in the Queue panel.
     func test08b_queueCanBeReordered() {
         launch()
         buildFourItemQueue()
-        showQueuePage()
+        openQueuePanel()
         let delta = element("queue-row-Delta"), alpha = element("queue-row-Alpha")
         waitFor(delta)
         delta.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click(
@@ -64,21 +65,20 @@ final class QueueUITests: AlfieUITestCase {
         buildFourItemQueue()
         play("Alpha")
         waitFor(nowPlaying: "Alpha")
-        // Play shows the Queue page; go back to Home for the next one.
+        // Play opens the Queue panel beside the Library.
         waitFor(element("queue-list"))
-        showHome()
         play("Charlie")
         waitFor(nowPlaying: "Charlie")
         waitFor(queueCount: 4)
     }
 
-    /// 10. Remove the playing item on the Queue page: the next one plays.
+    /// 10. Remove the playing item in the Queue panel: the next one plays.
     func test10_removingThePlayingItemPlaysTheNext() {
         launch()
         buildFourItemQueue()
         play("Charlie")
         waitFor(nowPlaying: "Charlie")
-        showQueuePage()
+        openQueuePanel()
         let row = element("queue-row-Charlie")
         waitFor(row)
         row.rightClick()
@@ -87,50 +87,5 @@ final class QueueUITests: AlfieUITestCase {
         // Moving on to a video by itself does not go full screen; only the user's Play does.
         XCTAssertFalse(element("video-screen").exists)
         waitFor(queueCount: 3)
-    }
-
-    /// 11. Save as Playlist "Evening", Clear (badge 0), then Add to Queue from "Evening": four items.
-    /// Adding "Evening" again adds none.
-    func test11_saveClearAndRefillFromAPlaylist() {
-        launch()
-        buildFourItemQueue()
-        showQueuePage()
-        element("queue-save").click()
-        enterName("Evening")
-        element("queue-clear").click()
-        waitFor(queueCount: 0)
-        element("sidebar-playlists").click()
-        let add = element("playlist-add-Evening")
-        waitFor(add)
-        add.click()
-        waitFor(queueCount: 4)
-        add.click()
-        waitFor(label: "All 4 already in queue", of: app.staticTexts["status-message"])
-        waitFor(queueCount: 4)
-        showQueuePage()
-        XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
-    }
-
-    /// 21. Playlists page: a saved playlist opens its items in the side panel; trash removes one.
-    func test21_playlistPanelShowsAndRemovesItems() {
-        launch()
-        addTagToQueue("Chill")
-        waitFor(queueCount: 2)
-        showQueuePage()
-        element("queue-save").click()
-        enterName("Evening")
-        element("sidebar-playlists").click()
-        let card = element("playlist-Evening")
-        waitFor(card)
-        card.click()
-        waitFor(element("playlist-detail"))
-        waitFor(element("panel-item-Alpha"))
-        waitFor(element("panel-item-Bravo"))
-        hoverRow("panel-item-Alpha")
-        waitFor(element("panel-remove-Alpha"))
-        clickHoverButton(element("panel-remove-Alpha"))
-        waitUntil("Alpha is removed") { !element("panel-item-Alpha").exists }
-        XCTAssertTrue(element("panel-item-Bravo").exists)
-        XCTAssertFalse(element("tag-panel").exists)
     }
 }

@@ -31,8 +31,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .volumeDown: return "Volume Down"
         case .mute: return "Mute"
         case .addSelectionToQueue: return "Add Selection to Queue"
-        case .showQueue: return "Show Queue"
-        case .toggleTagPanel: return "Show / Hide Tag Panel"
+        case .showQueue: return "Show / Hide Queue"
+        case .toggleTagPanel: return "Show / Hide Details"
         case .find: return "Find"
         case .importMedia: return "Import Media…"
         }

@@ -44,10 +44,10 @@ C4Container
     Person(user, "Media owner")
 
     System_Boundary(sys, "Alfie") {
-        Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. Native window: sidebar, home grid/list, Queue, Tags and Playlists pages, tag panel, player bar, settings.")
+        Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. One window: top bar, rail, Library / tag page / Tags page, a right panel (details, Queue or a category), player bar; settings.")
         Container(kit, "MediaCatalogueKit", "Swift package, linked in-process", "Domain model and all behaviour: catalogue, tag categories, tagging, the queue, playlists, import, thumbnails, playback. No UI code.")
         ContainerDb(db, "Catalogue store", "SwiftData on SQLite", "Media records (title, kind, duration, bookmark, thumbnail), tag categories, tags, the queue, saved playlists. Lives in the app's sandbox container.")
-        ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override (hidden; the app is dark only), home view mode (grid / list), home list sort, tags shown per item, keyboard bindings, skip interval.")
+        ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override (hidden; the app is dark only), Library view mode (grid / list), Library list sort, tags shown per item, right panel width, keyboard bindings, skip interval.")
     }
 
     System_Ext(fs, "File system", "Linked media files")
@@ -84,13 +84,13 @@ C4Component
     title Components — Alfie.app + MediaCatalogueKit
 
     Container_Boundary(ui, "Alfie.app (SwiftUI)") {
-        Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: sidebar selection, search, view mode, media selection, open playlist and category, status and errors.")
-        Component(names, "NamePromptModel", "@Observable", "The name sheet (new or renamed category, tag, playlist; saving the queue) and the offer of an existing tag when a new tag's name is taken.")
+        Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: navigation history, search, view mode, media selection, the open right panel and its width, status and errors.")
+        Component(names, "NamePromptModel", "@Observable", "The name sheet (new or renamed category or tag) and the offer of an existing tag when a new tag's name is taken.")
         Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
-        Component(sidebar, "SidebarView", "SwiftUI", "Quick links (Home, Queue, Tags, Playlists) and one section per tag category. Tags and media can be dragged onto Queue to add them.")
-        Component(home, "HomeView", "SwiftUI", "Search plus grid (MediaGridView) or list (MediaTableView) of media.")
+        Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
+        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaTableView) and the Tags page; picks the right panel.")
         Component(panel, "TagPanel", "SwiftUI", "Opens on selection. Toggle chips per category edit the tags of all selected media; metadata in a two-column grid.")
-        Component(pages, "QueuePage / TagsPage / PlaylistsPage", "SwiftUI", "Edit the queue; manage categories and bulk-edit tags; browse saved playlists.")
+        Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue; manage categories and their tags.")
         Component(chrome, "PlayerBar, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
         Component(keys, "ShortcutRouter + KeyboardSettings", "AppKit event monitor + SwiftUI", "Maps key presses to actions using the bindings. Keys without ⌘ act only while the player has focus. Settings pane records and validates shortcuts.")
     }
@@ -99,7 +99,8 @@ C4Component
         Component(store, "CatalogueStore", "Swift", "All catalogue mutations: media, categories, tags (incl. merge), tag assignment, saved playlists.")
         Component(queuesvc, "QueueService", "Swift", "The one persistent queue: enqueue media or a tag's media (deduplicated), insert, remove, reorder, clear, save as playlist.")
         Component(bindings, "KeyBindings", "Pure Swift", "Actions, key chords, defaults, conflict rules, Codable for persistence.")
-        Component(query, "CatalogueQuery + TagFilter", "Pure Swift", "Which items are visible: search over title, file name and tag names; narrowed to media with all selected tags.")
+        Component(query, "CatalogueQuery", "Pure Swift", "Which items are visible: one tag's (a tag page) or all, searched by title, file name and tag names.")
+        Component(nav, "NavigationHistory", "Pure Swift", "The current page (Route) and the pages Back returns to; the rail item to highlight.")
         Component(importer, "MediaImporter + AVMetadataReader", "Swift", "Expands folders, detects kind, de-duplicates, reads title/duration, makes a thumbnail, creates bookmarks.")
         Component(locator, "BookmarkMediaLocator", "Swift", "Resolves a record to a readable URL and manages security-scoped access.")
         Component(playback, "PlaybackController", "@Observable", "Now playing, transport, play-now, seek by interval, error skipping. Follows the queue and drives the engine.")
@@ -112,8 +113,9 @@ C4Component
     System_Ext(fs, "File system")
     System_Ext(av, "AVFoundation")
 
-    Rel(sidebar, appmodel, "Selects quick link or tags; adds to queue")
+    Rel(shell, appmodel, "Selects rail item; resizes the panel")
     Rel(home, appmodel, "Binds to")
+    Rel(appmodel, nav, "Opens pages, goes back")
     Rel(panel, appmodel, "Binds to")
     Rel(pages, appmodel, "Binds to")
     Rel(chrome, appmodel, "Binds to")
@@ -223,8 +225,8 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
 - Deleting a category keeps its tags (they become uncategorised). Deleting a tag or a
   playlist never deletes media. Deleting media removes the record only, never the file.
 - A playlist holds ordered *entries*. Exactly one playlist has `isQueue = true`: it is
-  created on first launch, cannot be renamed or deleted, and is hidden from the
-  Playlists page.
+  created on first launch, cannot be renamed or deleted, and is never listed as a saved
+  playlist.
 - No playlist — the queue or a saved one — holds an item twice; adding skips items
   already present. (Repeats are deferred.)
 - Enqueueing a tag copies the tag's current items (title order); it is a snapshot, not
@@ -256,13 +258,26 @@ creation date, takes embedded artwork or a video poster frame as the thumbnail, 
 `CatalogueStore.addItem`. Items imported before the creation date was recorded are read
 once, in the background at launch (`MediaImporter.backfillDateCreated`).
 
-**Browse and search.** Home shows all media as a grid or a list. The search field
-filters by title, file name and tag name (`CatalogueQuery`). Selecting tags in the
-sidebar narrows Home to media with all of them (`TagFilter`).
+**Browse and search.** The Library shows all media as a grid or a list; a tag page shows
+one tag's (`CatalogueQuery.tagID`). The search field filters by title, file name and tag
+name (`CatalogueQuery`).
+
+**Navigate.** The rail calls `AppModel.select`, which starts `NavigationHistory` afresh
+on that page; Show Tagged calls `AppModel.open(.tag(id))`, which stacks the tag page so
+Back (the page's arrow, ⌘[) returns. A page change clears the selection and closes the
+details and category panels; the Queue panel stays. The right panel is one
+`AppModel.rightPanel` value, so opening one panel replaces another; its width is one
+remembered value, fitted to the window by `RightPanelWidth.clamped`.
+
+**Window chrome.** The window hides its title bar. `WindowChrome` makes the title bar as
+tall as the top bar so the window's buttons sit centred in it, and applies that again
+after each resize and full-screen change, since AppKit lays the title bar out afresh.
+SwiftUI content takes the top bar's clicks, so `WindowDragArea`, behind the bar, moves
+the window and handles a double-click as the system's title-bar setting says.
 
 The list never reads the SwiftData models while drawing. `ContentView` filters once per
 redraw and builds a `MediaRow` per visible item (`MediaRow.rows`, sorted by the kept
-`HomeSort`). Each row holds plain values: title, kind, duration, dates, tag chips as name
+`LibrarySort`). Each row holds plain values: title, kind, duration, dates, tag chips as name
 and colour, and whether the item is queued or current. The table's cells read only
 these, and since rows are `Equatable`, an unchanged one is not redrawn. The table body
 doesn't read the selection: a drag reads it when it starts (`MediaRow.dragIDs`), and a
@@ -272,7 +287,7 @@ table, not once per row.
 **Tag in bulk.** Clicking a caption (or a row) selects media and opens `TagPanel`.
 Toggling a chip calls `CatalogueStore.setTag` for every selected item.
 
-**Build a queue.** Adding a tag (*Add to Queue*, or dragging it onto Queue) →
+**Build a queue.** Adding a tag (*Add to Queue*, or dragging it onto the player bar) →
 `QueueService.enqueue(tag:)`; adding media, or *Add All to Queue* →
 `QueueService.enqueue(items:)`. Both
 skip items already queued and report how many were added.
@@ -280,7 +295,7 @@ skip items already queued and report how many were added.
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant S as SidebarView
+    participant S as TagsPage
     participant Q as QueueService
     participant DB as Catalogue store
     participant P as PlaybackController
@@ -297,14 +312,14 @@ jump to the item if queued, else `QueueService.insert(item, after: current)` and
 loaded, the item is appended to the end of the queue. Either way it starts at its resume marker.
 The rest of the queue is untouched. Nothing replaces the queue; only *Clear* empties it.
 
-**Save a playlist.** Queue page → *Save as Playlist…* → `QueueService.saveAsPlaylist`.
-A saved playlist returns to the queue through *Add to Queue*.
+**Playlists** have no UI for now (proposal 0003, D14). `QueueService.saveAsPlaylist`
+and the stored playlists stay in the kit.
 
 **Keyboard.** A key press reaches `ShortcutRouter` (a local key-down monitor), which
 asks `KeyBindings` for the action. A chord with ⌘ or ⌃ is performed wherever focus is.
 A chord without (Space, ← / → by default) is performed only if `AppModel.playerHasFocus`
 is true and an item is loaded; otherwise the event is passed through untouched, so
-arrows and Space keep their normal meaning in the grid, sidebar and text fields.
+arrows and Space keep their normal meaning in the grid, the panels and text fields.
 Player focus is set when playback is started or the player is clicked, and cleared
 when any other view takes focus. While a video is on screen the player always has the keys,
 from any of the app's windows (in macOS full screen the toolbar is a window of its own),
@@ -315,8 +330,8 @@ the current shortcut.
 
 | Level | Tooling | Covers |
 |---|---|---|
-| Unit | Swift Testing, `swift test --package-path MediaCatalogueKit` | Tag filter, query, store (incl. categories, merge), queue service, play-order cursor, importer, thumbnails, playback controller, key bindings, selection rules |
-| E2E | XCUITest, `AlfieUITests` | Real app, real `AVPlayer`: browse grid/list, search, bulk-tag in the panel, build a queue from tags and items, play now, save a playlist, transport, keyboard shortcuts |
+| Unit | Swift Testing, `swift test --package-path MediaCatalogueKit` | Query, navigation history, store (incl. categories, merge), queue service, play-order cursor, importer, thumbnails, playback controller, key bindings |
+| E2E | XCUITest, `AlfieUITests` | Real app, real `AVPlayer`: browse grid/list, search, bulk-tag in the panel, build a queue from tags and items, play now, navigation and the right panel, transport, keyboard shortcuts |
 
 In E2E runs the app is launched with `-ui-testing`: it uses an in-memory store and
 imports generated media (`SilentWAV`, `TestVideo`) through the real import pipeline,

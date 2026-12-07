@@ -2,8 +2,8 @@
 
 A native macOS app for cataloguing your audio and video files. Files are linked by
 reference and never copied or moved. You organise them with tags grouped into
-categories (Genre, Actor, Mood…), build a play queue from tags or single items, save
-queues as playlists, and play everything in the built-in player, with full-screen video.
+categories (Genre, Actor, Mood…), build a play queue from tags or single items, and play
+everything in the built-in player, with full-screen video.
 
 - SwiftUI, SwiftData and AVFoundation; macOS 14 or later.
 - `Alfie/`: the app (views, app model, player).
@@ -41,7 +41,7 @@ real catalogue or settings.
 open -n dd/Build/Products/Debug/Alfie.app --env UITEST_SCENARIO=tagged --args -ui-testing
 ```
 
-To check how Home performs at size, `UITEST_SCENARIO=large` seeds 150 tagged items
+To check how the Library performs at size, `UITEST_SCENARIO=large` seeds 150 tagged items
 without media files instead (`UITEST_ITEM_COUNT` sets another number):
 
 ```bash

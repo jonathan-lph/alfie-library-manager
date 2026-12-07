@@ -3,7 +3,7 @@ import XCTest
 /// The player: video, transport, keyboard focus and shortcuts.
 @MainActor
 final class PlayerUITests: AlfieUITestCase {
-    /// 13. Delta shows a thumbnail and no video on Home. Playing it switches to the Queue page and fills the
+    /// 13. Delta shows a thumbnail and no video in the Library. Playing it opens the Queue panel and fills the
     /// window with the video; Esc returns to the queue list and pauses; the bar's button reopens it.
     func test13_videoPlaysFullScreen() {
         launch(tagged: false)
@@ -15,7 +15,7 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Delta")
         waitFor(element("video-screen"))
         waitFor(element("video-surface"))
-        XCTAssertFalse(element("sidebar").exists)
+        XCTAssertFalse(element("rail").exists)
         press(.escape)
         waitFor(element("queue-list"))
         XCTAssertFalse(element("video-surface").exists)
@@ -30,6 +30,7 @@ final class PlayerUITests: AlfieUITestCase {
         launch()
         addTagToQueue("Chill")
         waitFor(queueCount: 2)
+        showLibrary()
         play("Alpha")
         waitFor(nowPlaying: "Alpha")
         element("player-next").click()
@@ -71,7 +72,7 @@ final class PlayerUITests: AlfieUITestCase {
     func test17_clickingElsewhereReturnsKeysToTheGrid() {
         launch()
         startPlaying("Alpha")
-        showHome()
+        showLibrary()
         select("Bravo")
         press(.space)
         expectNoChange(to: "Play", of: playPause(), "Space must not pause while the grid has the keys")

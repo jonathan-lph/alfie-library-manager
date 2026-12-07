@@ -18,7 +18,7 @@ struct AlfieApp: App {
         // Every UI-test launch starts from the system appearance and the default tag limit.
         if AppearanceMode.store !== UserDefaults.standard {
             AppearanceMode.store.removeObject(forKey: AppearanceMode.storageKey)
-            AppearanceMode.store.removeObject(forKey: HomeTagLimit.storageKey)
+            AppearanceMode.store.removeObject(forKey: LibraryTagLimit.storageKey)
         }
     }
 
@@ -34,8 +34,9 @@ struct AlfieApp: App {
                 .task { await model.backfillDateCreated() }
         }
         .defaultSize(width: 1100, height: 700)
+        // The top bar stands in for the title bar (WindowChrome).
+        .windowStyle(.hiddenTitleBar)
         .commands {
-            SidebarCommands()
             AppCommands(model: model)
             #if DEBUG
             DebugCommands()
@@ -102,8 +103,9 @@ struct SettingsView: View {
     }
 }
 
-/// How many tag chips Home shows per item before "+N". 0 means all of them.
-enum HomeTagLimit {
+/// How many tag chips the Library shows per item before "+N". 0 means all of them.
+enum LibraryTagLimit {
+    /// Named before Home became the Library; kept so the stored limit carries over.
     static let storageKey = "homeTagLimit"
     static let defaultValue = 3
     static let choices = [1, 2, 3, 5, 0]
@@ -112,13 +114,13 @@ enum HomeTagLimit {
 }
 
 struct GeneralSettingsView: View {
-    @AppStorage(HomeTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = HomeTagLimit.defaultValue
+    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
     var body: some View {
         Form {
-            Picker("Tags shown per item on Home", selection: $tagLimit) {
-                ForEach(HomeTagLimit.choices, id: \.self) { limit in
-                    Text(HomeTagLimit.label(limit)).tag(limit)
+            Picker("Tags shown per item in the Library", selection: $tagLimit) {
+                ForEach(LibraryTagLimit.choices, id: \.self) { limit in
+                    Text(LibraryTagLimit.label(limit)).tag(limit)
                 }
             }
             .accessibilityIdentifier("tag-limit-picker")
@@ -136,7 +138,6 @@ struct AppCommands: Commands {
             Divider()
             Button("New Tag…") { model.names.prompt(.newTag(categoryID: nil, assignTo: [])) }
             Button("New Category…") { model.names.prompt(.newCategory) }
-            Button("New Playlist…") { model.names.prompt(.newPlaylist(adding: [])) }
         }
 
         CommandGroup(replacing: .textEditing) {
@@ -144,8 +145,13 @@ struct AppCommands: Commands {
         }
 
         CommandGroup(after: .toolbar) {
-            item(.toggleTagPanel, title: model.showTagPanel ? "Hide Tag Panel" : "Show Tag Panel")
-            item(.showQueue)
+            Button("Back") { model.goBack() }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(!model.history.canGoBack)
+            Divider()
+            item(.toggleTagPanel, title: model.showsDetails ? "Hide Details" : "Show Details",
+                 disabled: !model.pageHasDetails)
+            item(.showQueue, title: model.showsQueue ? "Hide Queue" : "Show Queue")
             Divider()
         }
 

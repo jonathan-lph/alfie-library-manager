@@ -1,6 +1,28 @@
 import MediaCatalogueKit
 import SwiftUI
 
+/// The Queue panel (D6): a header with Clear (D15) and the collapse button, then the queue. Rebuilt in M11.
+struct QueuePanel: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let count = model.queue.count
+        VStack(spacing: 0) {
+            PanelHeader(title: "Queue", subtitle: "\(count) \(count == 1 ? "item" : "items")",
+                        close: model.toggleQueue) {
+                PillButton(icon: .trash2, label: "Clear") {
+                    model.entrySelection = []
+                    model.queue.clear()
+                }
+                .disabled(model.queue.entries.isEmpty)
+                .accessibilityIdentifier("queue-clear")
+            }
+            QueuePage()
+                .frame(maxHeight: .infinity)
+        }
+    }
+}
+
 /// The queue: reorder by dragging, remove, double-click to jump.
 struct QueuePage: View {
     @Environment(AppModel.self) private var model

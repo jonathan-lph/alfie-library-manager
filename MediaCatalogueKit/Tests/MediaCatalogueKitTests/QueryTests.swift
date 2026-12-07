@@ -2,26 +2,9 @@ import Foundation
 import Testing
 @testable import MediaCatalogueKit
 
-@Suite struct TagFilterTests {
-    let a = UUID(), b = UUID(), c = UUID()
-
-    @Test func emptyFilterMatchesEverything() {
-        #expect(TagFilter().matches([]))
-        #expect(TagFilter().matches([a]))
-    }
-
-    @Test func matchesOnlyItemsWithEveryTag() {
-        let filter = TagFilter(tagIDs: [a, b])
-        #expect(filter.matches([a, b]))
-        #expect(filter.matches([a, b, c]))
-        #expect(!filter.matches([a]))
-        #expect(!filter.matches([a, c]))
-    }
-}
-
 @MainActor
 @Suite struct CatalogueQueryTests {
-    @Test func severalTagsShowOnlyItemsCarryingAllOfThem() throws {
+    @Test func aTagShowsOnlyItemsCarryingIt() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
         let bravo = catalogue.addItem("Bravo")
@@ -32,11 +15,10 @@ import Testing
         catalogue.store.setTag(focus, assigned: true, on: [bravo, charlie])
         let items = catalogue.store.items()
 
-        let all = CatalogueQuery(tagFilter: TagFilter(tagIDs: [chill.id, focus.id]))
-        #expect(all.apply(to: items).map(\.title) == ["Bravo"])
-
-        let single = CatalogueQuery(tagFilter: TagFilter(tagIDs: [chill.id]))
-        #expect(single.apply(to: items).map(\.title) == ["Alpha", "Bravo"])
+        #expect(CatalogueQuery(tagID: chill.id).apply(to: items).map(\.title) == ["Alpha", "Bravo"])
+        #expect(CatalogueQuery(tagID: focus.id).apply(to: items).map(\.title) == ["Bravo", "Charlie"])
+        #expect(CatalogueQuery().apply(to: items).count == 3)
+        #expect(CatalogueQuery(tagID: UUID()).apply(to: items).isEmpty)
     }
 
     @Test func searchMatchesTitleAndTagNameIgnoringCaseAndAccents() throws {
@@ -64,37 +46,6 @@ import Testing
     }
 }
 
-@Suite struct SidebarSelectionTests {
-    let tagA = SidebarItem.tag(UUID()), tagB = SidebarItem.tag(UUID())
-
-    @Test func severalTagsCanBeSelectedTogether() {
-        #expect(SidebarItem.normalize(old: [tagA], new: [tagA, tagB]) == [tagA, tagB])
-    }
-
-    @Test func addingATagToAQuickLinkKeepsOnlyTheTag() {
-        #expect(SidebarItem.normalize(old: [.home], new: [.home, tagA]) == [tagA])
-    }
-
-    @Test func addingANonTagReplacesTheTags() {
-        #expect(SidebarItem.normalize(old: [tagA, tagB], new: [tagA, tagB, .playlists]) == [.playlists])
-        #expect(SidebarItem.normalize(old: [tagA], new: [.tags]) == [.tags])
-    }
-
-    @Test func queueIsAnExclusiveQuickLink() {
-        #expect(SidebarItem.normalize(old: [tagA, tagB], new: [tagA, tagB, .queue]) == [.queue])
-        #expect(SidebarItem.normalize(old: [.home], new: [.home, .queue]) == [.queue])
-        #expect(SidebarItem.normalize(old: [.queue], new: [.queue, tagA]) == [tagA])
-    }
-
-    @Test func deselectingOneTagKeepsTheOthers() {
-        #expect(SidebarItem.normalize(old: [tagA, tagB], new: [tagB]) == [tagB])
-    }
-
-    @Test func selectionNeverBecomesEmpty() {
-        #expect(SidebarItem.normalize(old: [tagA], new: []) == [tagA])
-        #expect(SidebarItem.normalize(old: [], new: []) == [.home])
-    }
-}
 
 @Suite struct FormattingTests {
     @Test func formatsMinutesAndHours() {

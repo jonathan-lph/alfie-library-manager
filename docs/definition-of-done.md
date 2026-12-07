@@ -97,11 +97,11 @@ Updated in the same commit as the change:
 
 - [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`.
   - **Types:** `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `chore`.
-  - **Scopes:** the area changed: `home`, `sidebar`, `toolbar`, `tags`, `player`,
-    `settings`, `ui` (several app areas), `kit`, `app`. Omit the scope for repository-wide
+  - **Scopes:** the area changed: `library`, `shell` (top bar, rail, panels), `queue`,
+    `tags`, `player`, `settings`, `ui` (several app areas), `kit`, `app`. Omit the scope for repository-wide
     changes (`docs: …`, `build: …`).
   - **Summary:** lower case, imperative, no full stop, at most 72 characters, saying what
-    changes for the user (`feat(home): remember the list sort`).
+    changes for the user (`feat(library): remember the list sort`).
   - **Body** (optional): why, not what, wrapped at 72 characters.
 - **One meaningful increment per commit:** a feature or fix together with its tests and
   doc updates. The app builds and the tests pass at every commit. Unrelated changes go in

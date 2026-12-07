@@ -2,7 +2,7 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// Up to `limit` chips (the Settings ▸ General limit; 0 for all), then "+N" for the rest (Home's list and
+/// Up to `limit` chips (the Settings ▸ General limit; 0 for all), then "+N" for the rest (the Library's list and
 /// grid). The caller reads the limit once, rather than every row keeping its own `@AppStorage`.
 struct LimitedTagChips: View {
     let chips: [MediaRow.Chip]

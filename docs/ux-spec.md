@@ -10,78 +10,57 @@ system controls, SF Symbols and system colours; rebuilt ones use the design syst
 Media is organised with **tags grouped into categories**. Listening and watching is
 organised around **one queue**: the list of what is playing and what comes next. It
 always exists. Users build it ad hoc — add a tag to it to queue everything with that
-tag, add or remove single items — and may save it as a named playlist. Saved
-playlists are the exception, not the main route.
+tag, add or remove single items. Saved playlists exist in the catalogue but have no UI
+for now (proposal 0003, D14).
 
 ## Window layout
 
 ```
-┌────────────┬────────────────────────────────────────────┬──────────────┐
-│ Sidebar    │ Toolbar: title · page buttons │ 🔍 search (fixed width)    │
-│            ├────────────────────────────────────────────┬──────────────┤
-│ Home       │                                            │ Side panel   │
-│ Queue   12 │   Detail: Home grid/list, Queue, Tags page │ (Home: tags; │
-│ Tags       │   or Playlists page                        │ Tags/Playl.: │
-│ Playlists  │                                            │ PRODUCER   ＋│
-│            │                                            │ [tag] [tag]  │
-│ PRODUCER   │                                            │ [tag][tag]   │
-│  tag       ├────────────────────────────────────────────┤ ACTOR      ＋│
-│ ACTOR      │ status: "12 items" · last message          │ Kind   Audio │
-├────────────┴────────────────────────────────────────────┴──────────────┤
-│ Player bar: ⏮ ⏯ ⏭ · title + scrubber · shuffle, repeat, volume, queue  │
-└────────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────┐
+│ ● ● ●                  🔍 Search files and tags                       │ top bar
+├──────┬──────────────────────────────────────────────┬─────────────────┤
+│ [▥]  │ ← Library                         [▦] [▤]    │ Right panel  [⇥]│
+│ [◇]  │                                              │ details, Queue  │
+│ rail │  page: Library, a tag page, or Tags          │ or a category's │
+│      │                                              │ tags            │
+│      ├──────────────────────────────────────────────┤                 │
+│      │ status: "12 items" · last message            │                 │
+├──────┴──────────────────────────────────────────────┴─────────────────┤
+│ Player bar                                                            │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
-The side panel belongs to the page: on Home it is the tag panel, on the Tags page the
-open category's tags, on the Playlists page the open playlist's items. The Queue page
-has none. The panel slides in from the right edge of the detail area, its divider
-with it; the page narrows in one step and the sidebar never moves.
+- **Top bar**, across the full width on every page: the window's own buttons, centred in
+  the bar, and the search field in the middle. It stands in for the title bar: dragging
+  it moves the window and double-clicking it zooms (or whatever System Settings says).
+- **Rail**: Library and Tags. The current page's item is highlighted; a tag page keeps
+  Library highlighted.
+- **Pages**: the Library, a tag page (one tag's media) and the Tags page. A page opened
+  from another (a tag page from the Tags page) has a back arrow, and View ▸ Back (⌘[)
+  returns to where the user came from. The rail starts afresh, with nothing to go back
+  to.
+- **Right panel**: one slot, holding one panel at a time. The details panel (the
+  selection's tags and metadata) belongs to the Library and tag pages; a category's tags
+  to the Tags page; the Queue panel shows on every page. Opening one replaces the other;
+  the collapse button at its top right closes it. Changing page closes the details and
+  category panels and keeps the Queue panel.
+- The panel slides in over the page's right edge; the page narrows in one step. Its
+  leading edge resizes it: drag between 360 pt and half the window; double-click to
+  return to the standard width (580 pt). One width, remembered, for every panel.
 
 A playing video is never shown inside a page; it fills the window (see "Video").
 
-## Sidebar
+## Library
 
-**Section 1 — quick links** (no header): Home, Queue, Tags, Playlists.
-
-- **Queue** shows a count badge. Tags and media can be dragged onto it to add them
-  (see "Queue").
-
-**Section 2 — tags**, one collapsible section per tag category (e.g. Producer, Actor,
-Genre), in creation order:
-
-- Header: category name, with a chevron at the trailing edge that shows only while the
-  pointer is over the header. Clicking anywhere on the header collapses or expands the
-  section. The chevron's side has the same padding as the name's (allowing for the
-  icon's own bounding box).
-- Rows: the category's tags, alphabetical, each with its item count. Rows are text
-  only (no icon) and use the small sidebar row size; the quick links keep the
-  regular size. A row can be dragged onto Queue
-  to add the tag.
-- Header context menu: New Tag in <category>…, Rename, Colour, Delete Category.
-- Tag context menu: Add to Queue, Rename, Move to Category ▸, Delete Tag.
-- An **Uncategorised** section appears only while uncategorised tags exist.
-
-Selection: a quick link is exclusive. Tags can be multi-selected (⌘-click, ⇧-click);
-selecting tags shows Home **narrowed** to media that has *all* of them. There is no
-Any/All switch: **selecting tags narrows, adding tags to the queue widens.** (The
-selection rule is implemented and tested in `SidebarItem.normalize`.)
-
-## Home
-
-- **Search** (toolbar): matches title, file name and tag names; case- and
-  accent-insensitive. Combines with the sidebar tag filter.
-- **View mode** (toolbar segmented control, remembered): Grid or List.
-- **Import** (toolbar, tray-and-arrow icon): Home only. While an import runs, the status
+- **Search** (top bar): matches title, file name and tag names; case- and
+  accent-insensitive. It narrows the Library or tag page as the user types, until
+  search suggestions replace it (proposal 0003, M5).
+- **View mode** (the header's grid / list switch, remembered): Grid or List.
+- **Import**: File ▸ Import (⌘O), dragging files onto the window, or the empty
+  Library's button. While an import runs, the status
   bar shows a progress bar, "Importing N of M", and **Stop**. Stopping keeps what was
   imported so far, and the summary begins "Import stopped." Only one import runs at a
   time: starting another meanwhile says so in the status bar.
-
-### Toolbar
-
-Each page's buttons sit in one group; the search field is always its own group after
-them, at a fixed width so it never collapses to an icon (`.searchable` did while the
-sidebar animated). Home: view mode, Import. Queue: Save as Playlist…, Clear. Tags: New
-Category. Playlists: New Playlist (text-badge-plus icon).
 
 ### Grid mode
 
@@ -104,21 +83,25 @@ columns; cards never resize.
   queued), so a batch can be queued before anything plays. Only Play plays.
 - **Caption**: title (one line), then tag pills coloured by category, up to the limit
   in Settings ▸ General (three by default), and "+N" for the rest. Clicking "+N" selects the card (opening the panel).
-- Can be dragged onto Queue or a saved playlist to add it.
-- Context menu: Play Now, Add to Queue, Add to Playlist ▸, Show in Finder,
-  Remove from Catalogue.
+- Can be dragged onto the player bar or the Queue panel to add it.
+- Context menu: Play Now, Add to Queue, Show in Finder, Remove from Catalogue.
 
 ### List mode
 
 Sortable table: Play / Add to Queue buttons, Title, Tags (pills, limited as in the
-grid), Duration, Date Created, Date Added. The sort is remembered when leaving Home
+grid), Duration, Date Created, Date Added. The sort is remembered when leaving the Library
 and across launches. Date Created comes from the file's metadata (for a video without
 a creation-date tag, the container's own creation time) and is empty when the file
 has none. Row click selects (opens the tag panel); double-click or the row's Play button
 plays. Clicking empty space clears the selection and closes the panel.
 Same dragging and context menu.
 
-## Tag panel (right side)
+## Tag page
+
+One tag's media: the back arrow, the tag's name, the grid / list switch, and the same
+grid or list as the Library. It opens from Show Tagged on the Tags page.
+
+## Details panel (right side)
 
 What "select" means: **selecting media opens this panel, and the panel edits the
 tags of everything selected.**
@@ -126,8 +109,7 @@ tags of everything selected.**
 - Header: thumbnail and title for one item; "N items selected" for several.
 - **Tags**
   - Filter field at the top (filters tag names across all categories).
-  - One block per category, in sidebar order, collapsible (shares the sidebar's
-    collapsed state). Header: name and **＋** (new tag in that category, assigned to
+  - One block per category, in creation order, collapsible. Header: name and **＋** (new tag in that category, assigned to
     the selection immediately). If the category already has a tag of that name, an
     alert offers **Use Existing Tag**, which assigns that tag instead.
   - Tags are **toggle chips in a wrapping flow**, coloured by category: applied tags
@@ -136,7 +118,7 @@ tags of everything selected.**
     tags shows the first rows and "Show all N".
   - Chip states: **on** (every selected item has it), **off** (none), **mixed** (some
     — shown with a dash; one click sets it on all, a second removes it from all).
-  - Right-clicking a chip shows the tag's menu (as in the sidebar): Add to Queue,
+  - Right-clicking a chip shows the tag's menu: Add to Queue,
     Rename…, Move to Category ▸, Delete Tag.
   - Changes apply immediately; there is no Save button.
 - **Metadata**, below the tags, as a **two-column grid** (label left, value right):
@@ -145,7 +127,8 @@ tags of everything selected.**
   several items selected: Items, Total duration.
 - The panel opens on the first selection and stays open (so the grid reflows once,
   not on every click). It closes when the selection is cleared (a click on empty space or
-  on the selected card), with Esc, or with View ▸ Hide Tag Panel (⌥⌘I).
+  on the selected card), with Esc, with its collapse button, or with View ▸ Hide Details
+  (⌥⌘I).
 
 ## Queue
 
@@ -162,39 +145,39 @@ next. It is saved with the catalogue and survives relaunch.
 - Two ways to add, always both available:
   - **Add to Queue** on a card's hover button or row button, in the context menu and by
     shortcut;
-  - **dragging** the tag or media onto the sidebar Queue row, the Queue page, or the
+  - **dragging** the tag (from the Tags page) or media onto the Queue panel or the
     player bar.
 - No list holds an item twice. An item already in the queue is skipped, and the status
   bar reports "Added 14, 3 already in queue".
-- Adding several tags gives their union. For media that has *both* of two tags,
-  select the two tags (Home narrows), select the cards and use Add to Queue.
+- Adding several tags gives their union.
 
 **Playing**
 
-- **Play now** (a Play button, or double-click on the Queue page or in a playlist): if the item is in the queue, jump to
+- **Play now** (a Play button, or double-click in the Queue panel): if the item is in the queue, jump to
   it; otherwise insert it right after the current item and jump to it. The rest of the
   queue is kept.
 - Nothing ever replaces the queue. The only way to discard it is the **Clear**
-  button on the Queue page (to play just one tag: Clear, then add the tag).
+  button in the Queue panel (to play just one tag: Clear, then add the tag).
 - When the last item ends, playback stops; the queue stays as it is.
 
-**Queue page** (quick link, or the queue button in the player bar)
+**Queue panel** (the queue button in the player bar, or View ▸ Show Queue, ⌘U; both
+toggle it). Playing an item opens it.
 
+- Header: "Queue", the item count, **Clear**, and the collapse button.
 - Ordered list: thumbnail, title, tags, duration. The playing row is highlighted.
 - Drag to reorder; Delete or the context menu removes an item; double-click jumps.
-- Toolbar: **Save as Playlist…**, **Clear**.
 - Empty state explains: "Add a tag or media to start a queue."
 
 **Shuffle and repeat** change the play order only; the queue list keeps its order.
 
 ## Video
 
-- Any Play button (Home, a playlist, double-click on the Queue page) shows the Queue
-  page. For a video it also puts the window into macOS full screen, showing only the
+- Any Play button (the Library, a tag page, double-click in the Queue panel) opens the
+  Queue panel. For a video it also puts the window into macOS full screen, showing only the
   video with the player bar beneath it. The bar's full-screen button does the same.
 - Nothing else enters full screen: the queue moving on to a video by itself does not.
-- Esc, the bar's buttons, or leaving full screen returns to the Queue page and
-  **pauses** the video. The toolbar, sidebar and page are as they were.
+- Esc, the bar's buttons, or leaving full screen returns to the page, with the Queue
+  panel open, and **pauses** the video.
 - When playback moves to an audio item or stops, full screen ends by itself.
 - A later iteration may float the controls over the video instead.
 
@@ -205,32 +188,24 @@ For managing categories and their tags.
 - The page shows one **card per category**: name, tag count and a **colour dot**.
   Choosing a colour from the dot recolours every tag in the category (tags always
   take their category's colour; uncategorised tags are grey). An Uncategorised card
-  appears while uncategorised tags exist. Toolbar: **New Category**.
-- **Clicking a card opens the side panel** with that category's tags (click again or ✕
-  to close).
+  appears while uncategorised tags exist. The page header has **New category**.
+- **Clicking a card opens the right panel** with that category's tags (click again or
+  the collapse button to close).
   - At the top, an always-present **Add a tag** field: type a name, Return adds it and
     keeps the caret there for the next one.
   - Rows: name and item count; a **trash** button shows on hover. An unused tag is
     deleted at once; a tag on media asks first.
-  - Row context menu: Show Media, Add to Queue, Rename, Move to Category ▸, Merge
+  - Row context menu: Show Tagged (opens the tag page), Add to Queue, Rename, Move to Category ▸, Merge
     Into ▸ (another tag of the category), Delete.
-  - A row can be dragged onto Queue to add the tag, or onto another category card to
-    move it there.
+  - A row can be dragged onto the player bar to add the tag, or onto another category
+    card to move it there.
 - Card context menu: Rename, Colour, Move Up / Down, Delete Category (tags are kept,
   uncategorised).
 
-## Playlists page
+## Playlists
 
-Saved playlists are rare, so they live behind one quick link.
-
-- One **card per playlist**: name, item count, total duration, and an Add to Queue
-  button.
-- **Clicking a card opens the side panel** with its ordered items: drag to reorder,
-  trash on hover removes, double-click plays now. Its ⋯ menu: Add to Queue, Rename,
-  Delete.
-- Media dragged onto a card or the panel is added to that playlist.
-- Like the queue, a saved playlist holds each item once.
-- A playlist is created by **Save as Playlist…** on the Queue page, or empty from here.
+Deferred (proposal 0003, D14): no Playlists page, no Add to Playlist, no Save as
+Playlist. Stored playlists are kept untouched.
 
 ## Player bar
 
@@ -243,7 +218,7 @@ more than 3 s in. Dragging a tag or media onto the bar adds it to the queue.
 
 Every action below has a shortcut that the user can change in **Settings ▸ General**
 
-- **Tags shown per item on Home**: 1, 2, 3 (default), 5 or All.
+- **Tags shown per item in the Library**: 1, 2, 3 (default), 5 or All.
 
 **Settings ▸ Keyboard**.
 
@@ -257,8 +232,8 @@ Every action below has a shortcut that the user can change in **Settings ▸ Gen
 | Volume up / down | ⌘↑ / ⌘↓ |
 | Mute | ⌘M is taken by Minimise; default unassigned |
 | Add selection to Queue | ⌘↩ |
-| Show Queue | ⌘U |
-| Show / hide tag panel | ⌥⌘I |
+| Show / hide Queue | ⌘U |
+| Show / hide details | ⌥⌘I |
 | Find (focus search) | ⌘F |
 | Import media | ⌘O |
 
@@ -269,8 +244,8 @@ Every action below has a shortcut that the user can change in **Settings ▸ Gen
   the selection or the caret, Space types a space.
 - The player is the video surface plus the player bar. It takes focus when the user
   **starts playback** (a Play button, double-click, the bar's play button) or **clicks it**.
-  It loses focus when the user clicks or tabs anywhere else — the grid, the sidebar,
-  the tag panel, a text field.
+  It loses focus when the user clicks or tabs anywhere else — the grid, the rail,
+  the details panel, a text field.
 - While a video is on screen the player always has the keys, wherever the user clicks
   or tabs (the video, the bar, the full-screen toolbar), except in a text field.
 - Focus is visible: a focus ring on the video surface, or on the player bar when the
@@ -280,7 +255,7 @@ Every action below has a shortcut that the user can change in **Settings ▸ Gen
 
 Other rules:
 
-- Fixed, not configurable: Esc (clear selection / close), Delete (remove), ⌘A, ⌘Q,
+- Fixed, not configurable: Esc (clear selection / close), Delete (remove), ⌘[ (Back), ⌘A, ⌘Q,
   ⌘W, ⌘, and the other system-standard shortcuts.
 - Menus and tooltips always show the current binding, not the default.
 - A rebound shortcut follows the same rule: without ⌘ or ⌃ it needs player focus.
@@ -304,13 +279,17 @@ Other rules:
 | Typeface and icons | PP Mori, bundled; Lucide icons, bundled as template SVGs. No SF Symbols in redesigned screens (D2, D3). |
 | Selecting | Card click (or row click) selects and opens the tag panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
-| Tags quick link | Category cards; a category's tags are edited in the side panel. |
-| Side panel | Inside the detail area, per page; never on the Queue page. |
-| Video | Plays in macOS full screen from the Queue page; never previewed on Home. |
-| Many tags per category | Collapsible sections in the sidebar and the panel. |
+| Navigation | A rail with Library and Tags; no sidebar, no tag sections. A tag is reached from the Tags page and opens a single-tag page (D5). |
+| Right panel | One slot shared by the details, Queue and category panels; resizable from its leading edge, one remembered width (A7, D18, A23). |
+| Queue | A right-hand panel opened from the player bar, not a page (D6). |
+| Tags page | Category cards; a category's tags are edited in the right panel. |
+| Video | Plays in macOS full screen; never previewed in the Library. |
+| Many tags per category | Collapsible sections in the details panel. |
 | Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
 | Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
-| Several tags selected | Home narrows to media with all of them. No Any/All switch. |
+| Several tags | No narrowing by several tags; a tag page shows one tag (D5). |
+| Playlists | Deferred: no playlist UI; stored playlists are kept (D14). |
+| Library | "Home" is called the Library everywhere (A8). |
 | Duplicates | No list holds an item twice (queue and saved playlists). Repeats are deferred. |
 | Persistence | The queue survives relaunch. |
 | Mixed state | Dash chip; first click applies to all selected. |
@@ -318,7 +297,7 @@ Other rules:
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |
 | Play now with nothing loaded | The item is appended to the end of the queue and played. |
 | Language | English only. No localisation is planned. |
-| Catalogue size | Home stays responsive (scrolling, selecting, searching) with up to 1,000 items. Typical use is a few hundred videos. |
+| Catalogue size | The Library stays responsive (scrolling, selecting, searching) with up to 1,000 items. Typical use is a few hundred videos. |
 | Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch. An item played to its end starts over next time. |
 
 ## Open points

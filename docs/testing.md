@@ -27,28 +27,29 @@ building the data through the UI.
 ## Scenarios
 
 Each is a `testNN_whatItShows` method whose doc comment states it, in the class for its
-area: `HomeUITests`, `TaggingUITests`, `QueueUITests` or `PlayerUITests`. All of them
+area: `LibraryUITests`, `NavigationUITests`, `TaggingUITests`, `QueueUITests` or
+`PlayerUITests`. All of them
 inherit launching and the query helpers from `AlfieUITestCase`. Number new scenarios
 after the last one, whichever class they go in; a variant of an existing one gets a
 letter. Wait on a condition (`waitFor`, `waitUntil`, `waitUntilStill`) rather than a
 fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 
-1. Home lists the four seeded items; switching Grid ↔ List keeps the count.
+1. The Library lists the four seeded items; the header's switch goes Grid ↔ List and
+   keeps the count.
 2. Search by title, by file name (`.wav`), and by tag name narrows the list.
-3. Create a category, add a tag with its ＋; it appears in the sidebar and the panel.
+3. Create a category on the Tags page and add a tag in its panel; the tag panel
+   offers it.
 4. Click Alpha's caption: the tag panel opens; toggle two chips; both pills appear.
 5. ⌘-select Alpha and Charlie: a chip on only one shows mixed; clicking it tags both.
    5b. A chip toggled with three items selected changes all three.
-6. Select Chill: 2 items. ⌘-click Focus as well: 1 item (Bravo). No Any/All switch
-   exists.
-7. "Add to Queue" on Chill: badge 2. On Focus: badge 3 and the status reports one
-   already in queue. 7b. Clear, then drag Chill onto Queue: badge 2.
-8. Add Delta through its context menu; Queue page lists four items in order.
-   8b. The queue can be reordered by dragging on the Queue page.
+6. Retired with multi-tag narrowing (proposal 0003, D5).
+7. "Add to Queue" on Chill (Tags page): the queue holds 2. On Focus: 3, and the status
+   reports one already in queue. 7b. Clear, then drag Chill onto the player bar: 2.
+8. Add Delta through its context menu; the Queue panel lists four items in order.
+   8b. The queue can be reordered by dragging in the Queue panel.
 9. Click Charlie's thumbnail while Alpha plays: Charlie plays, queue still has four.
-10. Remove the playing item on the Queue page: the next one plays.
-11. Save as Playlist "Evening", Clear (badge 0), then Add to Queue from "Evening":
-    four items. Adding "Evening" again adds none.
+10. Remove the playing item in the Queue panel: the next one plays.
+11. Retired with the playlist UI (D14).
 12. Not an E2E test: queue persistence across relaunch is covered by the kit's unit
     tests.
 13. Delta shows a thumbnail and the video surface appears when it plays.
@@ -64,21 +65,29 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 19. In Settings ▸ Keyboard, rebind Play / Pause to K: K toggles playback and Space no
     longer does. Assigning K to a second action is refused with a conflict message.
     Restore Defaults brings Space back.
-20. Tags page: open Mood, add "Calm" (it appears in the sidebar), then trash it.
-    Closing the panel leaves the cards.
-21. Playlists page: a saved playlist opens its items in the side panel; trash removes
-    one.
+20. Tags page: open Mood, add "Calm", then trash it. Closing the panel leaves the cards.
+21. Retired with the playlist UI (D14).
 22. Creating a tag whose name exists in the category offers the existing tag;
     accepting tags the selection with it and adds no second tag.
 23. Right-clicking a chip in the tag panel renames the tag everywhere, then deletes it.
-24. The list's sort survives leaving Home.
+24. The list's sort survives leaving the Library.
 25. Delta's embedded creation date shows in the list's Date Created column and the tag
     panel; the audio items leave it empty.
-26. Home shows three tag chips then "+N"; Settings ▸ General changes the limit.
+26. The Library shows three tag chips then "+N"; Settings ▸ General changes the limit.
 27. In the video screen the keys stay with the player wherever the user clicks.
+28. The rail switches between the Library and Tags; Show Tagged opens a tag page with
+    the Library highlighted; Back returns to the Tags page; the rail starts afresh.
+29. The details and Queue panels share the right slot; the queue button and ⌥⌘I toggle
+    them.
+30. Dragging the panel's leading edge narrows it; double-clicking the edge restores it.
+31. Dragging the top bar moves the window; double-clicking it zooms and unzooms.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
-Queue", and cover dragging only where dragging is the behaviour (7b, 8b).
+Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
+
+The queue's length is read from the player bar's queue button (`player-queue`, labelled
+"Queue, N items"), so it can be checked with the Queue panel closed. Tags are reached on
+the Tags page: `openCategory` opens a category's panel and `tagRow` finds a tag in it.
 
 ## Component identifiers
 
@@ -95,6 +104,7 @@ so tests can reach every part:
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>` |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
+| Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
 
 Hover-only buttons (Play and Add to queue on a card, a row's actions) exist only while
@@ -110,8 +120,11 @@ These are easy to break again. Add any new one you hit.
   (`UITEST_SCENARIO`).
 - **Queries:** look elements up inside `app.windows.firstMatch`; queries rooted at the
   app miss sheet contents. SwiftUI static text is reported in `value`, not `label`.
-- **Sidebar section headers** are merged into one accessibility element, so the
-  category ＋ is clicked by position (and offered to VoiceOver as a named action).
+- **Resizing by drag:** the panel's edge is a SwiftUI drag gesture, which needs the
+  slow form, `click(forDuration:thenDragTo:withVelocity:thenHoldForDuration:)`;
+  `press(forDuration:thenDragTo:)` did not move it.
+- **Window position:** UI-test launches share the app's saved window frame with normal
+  launches, so a test that moves or zooms the window puts it back.
 - **Grid ⌘/⇧-click:** SwiftUI tap gestures in the grid never receive modified clicks,
   so a local event monitor (`ModifierClickRouter` in `MediaGridView.swift`) handles
   them from the cards' frames. Opening the tag panel reflows the grid, so tests wait

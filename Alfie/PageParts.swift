@@ -1,7 +1,7 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// A side panel's title row with a close button.
+/// A side panel's title row with the collapse button that closes it (A7).
 struct PanelHeader<Actions: View>: View {
     let title: String
     let subtitle: String
@@ -21,13 +21,8 @@ struct PanelHeader<Actions: View>: View {
             }
             Spacer()
             actions
-            Button(action: close) {
-                Image(systemName: "xmark")
-            }
-            .buttonStyle(.borderless)
-            .help("Close")
-            .accessibilityLabel("Close")
-            .accessibilityIdentifier("panel-close")
+            IconButton(.panelRightClose, label: "Close Panel", size: .medium, action: close)
+                .accessibilityIdentifier("panel-close")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

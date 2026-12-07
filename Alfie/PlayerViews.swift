@@ -131,13 +131,13 @@ struct PlayerBar: View {
 
                     Button {
                         model.video.leave()
-                        model.show(.queue)
+                        model.toggleQueue()
                     } label: {
                         Label("\(model.queue.count)", systemImage: "list.bullet.below.rectangle")
                             .labelStyle(.titleAndIcon)
                             .monospacedDigit()
                     }
-                    .help("Show Queue")
+                    .help(model.showsQueue ? "Hide Queue" : "Show Queue")
                     .accessibilityLabel("Queue, \(model.queue.count) items")
                     .accessibilityIdentifier("player-queue")
                 }

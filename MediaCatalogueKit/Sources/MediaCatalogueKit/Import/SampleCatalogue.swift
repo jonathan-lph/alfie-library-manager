@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A large catalogue without media files, for checking by hand how Home performs at size
+/// A large catalogue without media files, for checking by hand how the Library performs at size
 /// (`UITEST_SCENARIO=large`). Every item is a video with a thumbnail and 3–5 tags across three categories.
 /// The links point nowhere, so playing an item reports it missing. The same count always gives the same
 /// catalogue.

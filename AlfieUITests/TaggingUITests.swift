@@ -3,22 +3,19 @@ import XCTest
 /// Tagging: categories, the tag panel, the Tags page and the existing-tag offer.
 @MainActor
 final class TaggingUITests: AlfieUITestCase {
-    /// 3. Create a category, add a tag from its header menu; it appears in the sidebar and the panel. Clicking
-    /// the header collapses and expands it.
+    /// 3. Create a category on the Tags page and add a tag in its panel; the tag panel offers it.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
-        element("sidebar-tags").click()
+        showTags()
         element("tags-new-category").click()
         enterName("Genre")
-        clickCategoryAdd("Genre")
-        enterName("Jazz")
-        waitFor(sidebarTag("Jazz"))
-        categoryHeader("Genre").click()
-        waitFor(value: "collapsed", of: categoryHeader("Genre"))
-        XCTAssertFalse(sidebarTag("Jazz").exists)
-        categoryHeader("Genre").click()
-        waitFor(sidebarTag("Jazz"))
-        element("sidebar-home").click()
+        openCategory("Genre")
+        let field = element("panel-new-tag")
+        waitFor(field)
+        field.click()
+        field.typeText("Jazz\r")
+        waitFor(tagRow("Jazz"))
+        showLibrary()
         select("Alpha")
         waitFor(value: "off", of: chip("Jazz"))
     }
@@ -69,24 +66,20 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(caption("Bravo").label.contains("Focus"))
     }
 
-    /// 20. Tags page: open Mood, add "Calm" with the field (it appears in the sidebar), then trash it.
-    /// Closing the panel leaves the cards.
+    /// 20. Tags page: open Mood, add "Calm" with the field, then trash it. Closing the panel leaves the cards.
     func test20_tagsPageAddsAndDeletesTags() {
         launch()
-        element("sidebar-tags").click()
+        openCategory("Mood")
         let card = element("tags-category-Mood")
-        waitFor(card)
-        card.click()
         let field = element("panel-new-tag")
         waitFor(field)
         field.click()
         field.typeText("Calm\r")
-        waitFor(sidebarTag("Calm"))
-        waitFor(element("panel-tag-Calm"))
+        waitFor(tagRow("Calm"))
         hoverRow("panel-tag-Calm")
         waitFor(element("panel-delete-Calm"))
         clickHoverButton(element("panel-delete-Calm"))
-        waitUntil("Calm is deleted") { !sidebarTag("Calm").exists }
+        waitUntil("Calm is deleted") { !tagRow("Calm").exists }
         element("panel-close").click()
         waitUntil("the panel closes") { !element("category-panel").exists }
         XCTAssertTrue(card.exists)
@@ -104,9 +97,11 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertTrue(use.waitForExistence(timeout: 10), "the existing-tag offer appears")
         use.click()
         waitFor(value: "on", of: chip("Focus"))
-        let focusRows = app.outlines["sidebar"].descendants(matching: .any).matching(identifier: "sidebar-tag-Focus")
+        openCategory("Mood")
+        waitFor(tagRow("Focus"))
+        let focusRows = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "panel-tag-Focus")
         XCTAssertEqual(focusRows.count, 1, "no second Focus tag")
-        XCTAssertFalse(sidebarTag("focus").exists)
+        XCTAssertFalse(tagRow("focus").exists)
     }
 
     /// 23. Right-clicking a chip in the tag panel renames the tag everywhere, then deletes it.
@@ -117,13 +112,12 @@ final class TaggingUITests: AlfieUITestCase {
         chip("Chill").rightClick()
         app.menuItems["Rename…"].firstMatch.click()
         clearAndType("Calm")
-        waitFor(sidebarTag("Calm"))
         waitFor(value: "on", of: chip("Calm"))
-        XCTAssertFalse(sidebarTag("Chill").exists)
+        XCTAssertFalse(chip("Chill").exists)
 
         chip("Calm").rightClick()
         app.menuItems["Delete Tag"].firstMatch.click()
-        waitUntil("Calm is deleted") { !sidebarTag("Calm").exists && !chip("Calm").exists }
+        waitUntil("Calm is deleted") { !chip("Calm").exists }
         XCTAssertTrue(chip("Focus").exists)
     }
 }

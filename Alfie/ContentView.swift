@@ -8,18 +8,18 @@ struct ContentView: View {
     @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query(sort: \TagCategory.position) private var categories: [TagCategory]
-    @Query(filter: #Predicate<Playlist> { !$0.isQueue }, sort: \Playlist.dateCreated) private var playlists: [Playlist]
 
     var body: some View {
         @Bindable var model = model
         @Bindable var names = model.names
 
-        // The normal layout stays in place under the video, so leaving full screen finds the toolbar, sidebar
-        // and page exactly as they were.
+        // The normal layout stays in place under the video, so leaving full screen finds the page exactly as
+        // it was.
         ZStack {
-            VStack(spacing: 0) {
-                splitView
-                if !model.video.isWatching { PlayerBar() }
+            AppShell(showsPanel: showsPanel) {
+                page
+            } panel: {
+                rightPanel
             }
             .accessibilityHidden(model.video.isWatching)
             if model.video.isWatching {
@@ -81,100 +81,16 @@ struct ContentView: View {
         }
     }
 
-    private var splitView: some View {
-        @Bindable var model = model
-
-        return NavigationSplitView {
-            SidebarView(categories: categories, tags: tags)
-                .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 320)
-        } detail: {
-            detail
-                .navigationTitle(title)
-                .toolbar { toolbar }
-        }
-    }
-
     // MARK: Derived state
 
-    private var page: SidebarItem {
-        model.sidebarSelection.count == 1 && !(model.sidebarSelection.first?.isTag ?? true)
-            ? model.sidebarSelection.first!
-            : .home
+    /// The tag a tag page shows, while it exists.
+    private var routeTag: Tag? {
+        model.routeTagID.flatMap { id in tags.first { $0.id == id } }
     }
 
-    private var selectedTags: [Tag] {
-        let ids = model.selectedTagIDs
-        return tags.filter { ids.contains($0.id) }
-    }
-
-    /// Home's items: search plus the sidebar's tags (an item must have all of them).
+    /// The Library's items, or a tag page's, narrowed by search.
     private var visibleItems: [MediaItem] {
-        let filter = TagFilter(tagIDs: model.selectedTagIDs)
-        return CatalogueQuery(tagFilter: filter, searchText: model.searchText).apply(to: items)
-    }
-
-    private var title: String {
-        switch page {
-        case .queue: return "Queue"
-        case .tags: return "Tags"
-        case .playlists: return "Playlists"
-        case .home, .tag:
-            return selectedTags.isEmpty ? "Home" : selectedTags.map(\.name).joined(separator: " + ")
-        }
-    }
-
-    // MARK: Views
-
-    /// The page, then the side panel when the page has one open. The panel is part of the detail column,
-    /// so opening it narrows the page and leaves the sidebar where it is.
-    private var detail: some View {
-        // Filtered once per redraw, for both the page and the status bar.
-        let visible = visibleItems
-        // The panel slides in over the page's right edge with its divider. The page itself resizes in one step,
-        // unanimated, so its cards reflow once instead of zooming through every intermediate width.
-        return ZStack(alignment: .trailing) {
-            VStack(spacing: 0) {
-                Group {
-                    switch page {
-                    case .queue: QueuePage()
-                    case .tags: TagsPage(categories: categories, tags: tags)
-                    case .playlists: PlaylistsPage(playlists: playlists)
-                    case .home, .tag: home(visible)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Divider()
-                StatusBar(count: statusCount(visible), message: model.statusMessage,
-                          importProgress: model.importProgress, cancelImport: model.cancelImport)
-            }
-            .frame(minWidth: 360)
-            .padding(.trailing, hasSidePanel ? Self.panelWidth : 0)
-            .animation(nil, value: hasSidePanel)
-            if hasSidePanel {
-                sidePanel
-                    .frame(width: Self.panelWidth)
-                    .frame(maxHeight: .infinity)
-                    .background(Color(nsColor: .windowBackgroundColor))
-                    .overlay(alignment: .leading) {
-                        Rectangle().fill(.separator).frame(width: 1)
-                    }
-                    .transition(.move(edge: .trailing))
-            }
-        }
-        .clipped()
-        .animation(.easeOut(duration: 0.22), value: hasSidePanel)
-    }
-
-    private static let panelWidth: CGFloat = 300
-
-
-    /// Media count for Home and Queue; the card pages have their counts on the cards.
-    private func statusCount(_ visible: [MediaItem]) -> Int? {
-        switch page {
-        case .queue: return model.queue.count
-        case .home, .tag: return visible.count
-        case .tags, .playlists: return nil
-        }
+        CatalogueQuery(tagID: model.routeTagID, searchText: model.searchText).apply(to: items)
     }
 
     private var openCategory: (category: TagCategory?, tags: [Tag])? {
@@ -186,39 +102,106 @@ struct ContentView: View {
         return categories.first { AppModel.sectionKey($0) == key }.map { ($0, $0.sortedTags) }
     }
 
-    private var openPlaylist: Playlist? {
-        model.openPlaylistID.flatMap { id in playlists.first { $0.id == id } }
-    }
-
-    private var hasSidePanel: Bool {
-        switch page {
-        case .home, .tag: return model.showTagPanel
-        case .tags: return openCategory != nil
-        case .playlists: return openPlaylist != nil
-        case .queue: return false
+    /// A panel shows only on the pages it belongs to; the Queue panel on every page.
+    private var showsPanel: Bool {
+        switch model.rightPanel {
+        case nil: return false
+        case .queue: return true
+        case .details: return model.pageHasDetails
+        case .category: return model.route == .tags && openCategory != nil
         }
     }
 
+    // MARK: Views
+
+    /// The page, then the status bar (until toasts replace it, M13).
+    private var page: some View {
+        // Filtered once per redraw, for both the page and the status bar.
+        let visible: [MediaItem] = visibleItems
+        let count: Int? = model.route == .tags ? nil : visible.count
+        return VStack(spacing: 0) {
+            Group {
+                switch model.route {
+                case .library:
+                    mediaPage(title: "Library", onBack: nil, visible)
+                case .tag:
+                    mediaPage(title: routeTag?.name ?? "", onBack: backAction, visible)
+                case .tags:
+                    tagsPage
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            StatusBar(count: count, message: model.statusMessage,
+                      importProgress: model.importProgress, cancelImport: model.cancelImport)
+        }
+        .frame(minWidth: 360)
+    }
+
+    private var backAction: (() -> Void)? {
+        guard model.history.canGoBack else { return nil }
+        return { model.goBack() }
+    }
+
+    private var tagsPage: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(title: "Tags") {
+                PillButton(icon: .bookPlus, label: "New category") { model.names.prompt(.newCategory) }
+                    .accessibilityIdentifier("tags-new-category")
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.top, Spacing.lg)
+            TagsPage(categories: categories, tags: tags)
+        }
+    }
+
+    /// The Library or a tag page: the header with the grid / list switch, then the media.
+    private func mediaPage(title: String, onBack: (() -> Void)?, _ visible: [MediaItem]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(title: title, onBack: onBack) {
+                IconToggleGroup(
+                    options: [
+                        .init(value: LibraryViewMode.grid, icon: .grid2x2, label: "Grid", identifier: "view-grid"),
+                        .init(value: LibraryViewMode.list, icon: .rows2, label: "List", identifier: "view-list"),
+                    ],
+                    selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })
+                )
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.top, Spacing.lg)
+            media(visible)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(model.route == .library ? "library-page" : "tag-page")
+    }
+
     @ViewBuilder
-    private var sidePanel: some View {
-        switch page {
-        case .home, .tag:
-            HomeTagPanel(items: items, categories: categories, tags: tags)
-        case .tags:
+    private var rightPanel: some View {
+        switch model.rightPanel {
+        case .details:
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    IconButton(.panelRightClose, label: "Close Panel", size: .medium) { model.showsDetails = false }
+                        .accessibilityIdentifier("panel-close")
+                }
+                .padding(.horizontal, Spacing.md)
+                .padding(.top, Spacing.sm)
+                LibraryTagPanel(items: items, categories: categories, tags: tags)
+            }
+        case .queue:
+            QueuePanel()
+        case .category:
             if let open = openCategory {
                 CategoryTagsPanel(category: open.category, tags: open.tags, categories: categories)
             }
-        case .playlists:
-            if let playlist = openPlaylist {
-                PlaylistItemsPanel(playlist: playlist)
-            }
-        case .queue:
+        case nil:
             EmptyView()
         }
     }
 
     @ViewBuilder
-    private func home(_ visible: [MediaItem]) -> some View {
+    private func media(_ visible: [MediaItem]) -> some View {
         if items.isEmpty {
             ContentUnavailableView {
                 Label("No Media", systemImage: "music.note.list")
@@ -232,9 +215,7 @@ struct ContentView: View {
                 ContentUnavailableView(
                     "Nothing Here",
                     systemImage: "tray",
-                    description: Text(selectedTags.count > 1
-                        ? "No media carries all of the selected tags."
-                        : "No media carries this tag yet.")
+                    description: Text("No media carries this tag yet.")
                 )
             } else {
                 ContentUnavailableView.search(text: model.searchText)
@@ -245,7 +226,7 @@ struct ContentView: View {
             case .list:
                 MediaTableView(
                     rows: MediaRow.rows(
-                        for: visible, sortedBy: model.homeSort, queued: Set(model.queue.itemIDs),
+                        for: visible, sortedBy: model.librarySort, queued: Set(model.queue.itemIDs),
                         currentID: model.playback.currentItem?.id
                     ),
                     items: visible
@@ -253,50 +234,11 @@ struct ContentView: View {
             }
         }
     }
-
-    @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            if page == .home {
-                Picker("View", selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })) {
-                    ForEach(HomeViewMode.allCases) { mode in
-                        Label(mode.label, systemImage: mode.symbol).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .help("Show media as a grid or a list")
-                .accessibilityIdentifier("view-mode")
-
-                Button {
-                    model.isImporting = true
-                } label: {
-                    Label("Import", systemImage: "tray.and.arrow.down")
-                }
-                .help("Import media files or folders")
-                .accessibilityIdentifier("import")
-            }
-            // Every page's buttons are declared here, so the search field's group always comes after them.
-            pageButtons
-        }
-        // A fixed-width field rather than `.searchable`, whose toolbar item collapses to an icon while the
-        // sidebar animates and expands again after.
-        // Its own glass group, apart from the page's buttons.
-        if #available(macOS 26, *) {
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-        }
-        // It may narrow (never below 140 pt) so the toolbar never runs out of room and shows its overflow
-        // chevron mid-animation.
-        ToolbarItem(placement: .primaryAction) {
-            ToolbarSearchField(text: Binding(get: { model.searchText }, set: { model.searchText = $0 }),
-                               prompt: "Search titles, files and tags")
-                .frame(minWidth: 140, idealWidth: 220, maxWidth: 220)
-        }
-    }
 }
 
-/// The tag panel for Home's selection. Its own view, so a selection change redraws the panel and not the
+/// The tag panel for the Library's selection. Its own view, so a selection change redraws the panel and not the
 /// whole window (which would filter the catalogue again and hand the grid or table a new array).
-private struct HomeTagPanel: View {
+private struct LibraryTagPanel: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
     let categories: [TagCategory]
@@ -308,8 +250,18 @@ private struct HomeTagPanel: View {
     }
 }
 
-/// The toolbar's search field: an `NSSearchField` that keeps its width.
-private struct ToolbarSearchField: NSViewRepresentable {
+/// The search field in the top bar. Until M5 brings suggestions (proposal 0003) it narrows the page live.
+struct TopBarSearch: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        SystemSearchField(text: Binding(get: { model.searchText }, set: { model.searchText = $0 }),
+                          prompt: "Search files and tags")
+    }
+}
+
+/// An `NSSearchField`, so ⌘F can put the caret in it.
+private struct SystemSearchField: NSViewRepresentable {
     @Environment(AppModel.self) private var model
     @Binding var text: String
     let prompt: String
@@ -346,50 +298,6 @@ private struct ToolbarSearchField: NSViewRepresentable {
 
         @objc func searchChanged(_ field: NSSearchField) {
             if text.wrappedValue != field.stringValue { text.wrappedValue = field.stringValue }
-        }
-    }
-}
-
-extension ContentView {
-    @ViewBuilder
-    private var pageButtons: some View {
-        switch page {
-        case .queue:
-            let isEmpty = model.queue.entries.isEmpty
-            Button {
-                model.names.prompt(.saveQueue)
-            } label: {
-                Label("Save as Playlist…", systemImage: "square.and.arrow.down")
-            }
-            .disabled(isEmpty)
-            .accessibilityIdentifier("queue-save")
-
-            Button {
-                model.entrySelection = []
-                model.queue.clear()
-            } label: {
-                Label("Clear", systemImage: "trash")
-            }
-            .disabled(isEmpty)
-            .accessibilityIdentifier("queue-clear")
-        case .tags:
-            Button {
-                model.names.prompt(.newCategory)
-            } label: {
-                Label("New Category", systemImage: "folder.badge.plus")
-            }
-            .help("New Category")
-            .accessibilityIdentifier("tags-new-category")
-        case .playlists:
-            Button {
-                model.names.prompt(.newPlaylist(adding: []))
-            } label: {
-                Label("New Playlist", systemImage: "text.badge.plus")
-            }
-            .help("New Playlist")
-            .accessibilityIdentifier("playlists-new")
-        case .home, .tag:
-            EmptyView()
         }
     }
 }

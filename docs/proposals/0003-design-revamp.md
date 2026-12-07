@@ -1,8 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 and M1 done. M2 built and waiting for sign-off in the gallery; M3 onwards not
-started)
+M0 to M3 done. M4 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -267,7 +266,7 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 | `EmptyState` | none | Icon, sentence, optional button; proposed for sign-off |
 
 - Done when: every component is in the gallery in every state; no page uses them yet.
-- **Built 2026-12-07, waiting for sign-off** in Debug ▸ Design Gallery ▸ Components.
+- **Done 2026-12-07** (signed off by Jonathan after the review below).
   Notes:
   - The list row is `MediaListRow`: the kit already has a `MediaRow` value type. The old
     views that clashed are renamed until their screens are rebuilt (`QueueListRow`,
@@ -313,6 +312,31 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 - UI tests: navigation between Library and Tags; panel slot opens and closes; dragging
   the edge changes the panel's width.
 - Done when: the old pages render inside the new shell.
+- **Built 2026-12-07.** Notes:
+  - Kit: `CatalogueQuery` takes one `tagID` (multi-tag `TagFilter` and `SidebarItem`
+    removed with their tests); `NavigationHistory` and `Route` hold the page and the
+    back stack, with tests.
+  - `Alfie/Shell/`: `AppShell` (top bar, rail, page, resizable right-panel slot, player
+    bar), `WindowChrome` (title bar as tall as the top bar, traffic lights centred) and
+    `WindowDragArea` (the top bar drags and zooms the window; SwiftUI content takes its
+    clicks before the title bar does).
+  - The playing-screen route is not added yet: nothing opens it until M4's thumbnail.
+  - Kept until their milestone: the top bar's search is the old `NSSearchField` with
+    the live filter (M5); the status bar (M13); Play opens the Queue panel and a video
+    still goes full screen (M11). The old Queue page sits in the Queue panel under a
+    header with Clear and the collapse button; the old panels gained the collapse
+    button. The Library and tag page have a `PageHeader` with the grid / list switch;
+    the Tags page has one with a "New category" pill.
+  - Playlist UI removed (D14): `PlaylistsPage.swift` deleted (git history keeps it for
+    M14), Add to Playlist, Save as Playlist and the playlist name prompts. The kit is
+    untouched.
+  - Home → Library (A8) in types, UI text, tests and docs. The stored preference keys
+    keep their old names (`homeViewMode`, `homeSort`, `homeTagLimit`) so settings carry
+    over.
+  - View menu: Back (⌘[), Show / Hide Details (⌥⌘I), Show / Hide Queue (⌘U).
+  - UI tests: retired 06, 11, 21; rewritten 01, 03, 07, 07b, 08, 08b, 09, 10, 13, 17,
+    20, 22, 23, 24 (tags are reached on the Tags page; the queue length is read from
+    the player bar's queue button); new 28 to 31. The full suite passed on 2026-12-07.
 
 ### M4 Player bar
 
