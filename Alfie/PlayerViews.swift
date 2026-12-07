@@ -2,11 +2,11 @@ import AVKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// Transport, scrubber and volume, pinned to the bottom of the window.
+/// The bar along the bottom of the window (design page 3): the seekable progress line on its top edge; the
+/// current item's thumbnail, title and tags; the transport in the middle; shuffle, repeat, volume, the
+/// queue and full screen on the right. Dropping files or tags on it adds them to the queue.
 struct PlayerBar: View {
     @Environment(AppModel.self) private var model
-    @State private var scrubPosition: Double?
-    @State private var isScrubbing = false
     @State private var isTargeted = false
 
     /// For audio the ring sits on the bar; for video it sits on the video surface instead.
@@ -16,137 +16,27 @@ struct PlayerBar: View {
 
     var body: some View {
         let playback = model.playback
-        let hasItem = playback.hasItem
-
-        VStack(spacing: 0) {
-            Divider()
-            HStack(spacing: 16) {
-                HStack(spacing: 10) {
-                    Button { playback.previous() } label: {
-                        Image(systemName: "backward.fill")
-                    }
-                    .help("Previous")
-                    .accessibilityLabel("Previous")
-                    .accessibilityIdentifier("player-previous")
-
-                    Button { model.playButton() } label: {
-                        Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title2)
-                            .frame(width: 24)
-                    }
-                    .help(playback.isPlaying ? "Pause" : "Play")
-                    .accessibilityLabel(playback.isPlaying ? "Pause" : "Play")
-                    .accessibilityIdentifier("player-play-pause")
-
-                    Button { playback.next() } label: {
-                        Image(systemName: "forward.fill")
-                    }
-                    .help("Next")
-                    .accessibilityLabel("Next")
-                    .accessibilityIdentifier("player-next")
-                }
-                .buttonStyle(.borderless)
-                .disabled(!hasItem && model.queue.isEmpty)
-
-                VStack(spacing: 2) {
-                    Text(playback.currentItem?.title ?? "Not Playing")
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(hasItem ? .primary : .secondary)
-                        .lineLimit(1)
-                        .accessibilityIdentifier("now-playing-title")
-                    HStack(spacing: 8) {
-                        Text(DurationFormatter.string(from: scrubPosition ?? playback.currentTime))
-                            .accessibilityIdentifier("player-elapsed")
-                        Slider(
-                            value: Binding(
-                                get: { scrubPosition ?? playback.currentTime },
-                                set: { value in
-                                    // While dragging, only preview; other changes (VoiceOver, scripting) seek now.
-                                    if isScrubbing { scrubPosition = value } else { playback.seek(to: value) }
-                                }
-                            ),
-                            in: 0...max(playback.duration, 0.1)
-                        ) { editing in
-                            isScrubbing = editing
-                            if !editing, let position = scrubPosition {
-                                playback.seek(to: position)
-                                scrubPosition = nil
-                            }
-                        }
-                        .controlSize(.small)
-                        .accessibilityLabel("Position")
-                        .accessibilityIdentifier("player-scrubber")
-                        Text(DurationFormatter.string(from: playback.duration))
-                    }
-                    .font(.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .disabled(!hasItem)
-                }
-                .frame(maxWidth: .infinity)
-
-                HStack(spacing: 10) {
-                    Button { playback.toggleShuffle() } label: {
-                        Image(systemName: "shuffle")
-                            .foregroundStyle(playback.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                    }
-                    .help(playback.isShuffled ? "Shuffle: On" : "Shuffle: Off")
-                    .accessibilityLabel("Shuffle")
-                    .accessibilityValue(playback.isShuffled ? "On" : "Off")
-                    .accessibilityIdentifier("player-shuffle")
-
-                    Button { playback.cycleRepeatMode() } label: {
-                        Image(systemName: playback.repeatMode == .one ? "repeat.1" : "repeat")
-                            .foregroundStyle(playback.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
-                    }
-                    .help("Repeat: \(playback.repeatMode.rawValue.capitalized)")
-                    .accessibilityLabel("Repeat")
-                    .accessibilityValue(playback.repeatMode.rawValue.capitalized)
-                    .accessibilityIdentifier("player-repeat")
-
-                    Image(systemName: "speaker.fill")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    Slider(
-                        value: Binding(
-                            get: { Double(playback.volume) },
-                            set: { playback.setVolume(Float($0)) }
-                        ),
-                        in: 0...1
-                    )
-                    .controlSize(.small)
-                    .frame(width: 80)
-                    .accessibilityLabel("Volume")
-                    .accessibilityIdentifier("player-volume")
-
-                    if playback.currentItem?.kind == .video {
-                        Button { model.video.toggle() } label: {
-                            Image(systemName: model.video.isWatching
-                                ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
-                        }
-                        .help(model.video.isWatching ? "Exit Full Screen" : "Watch Full Screen")
-                        .accessibilityLabel(model.video.isWatching ? "Exit Full Screen" : "Watch Full Screen")
-                        .accessibilityIdentifier("player-watch")
-                    }
-
-                    Button {
-                        model.video.leave()
-                        model.toggleQueue()
-                    } label: {
-                        Label("\(model.queue.count)", systemImage: "list.bullet.below.rectangle")
-                            .labelStyle(.titleAndIcon)
-                            .monospacedDigit()
-                    }
-                    .help(model.showsQueue ? "Hide Queue" : "Show Queue")
-                    .accessibilityLabel("Queue, \(model.queue.count) items")
-                    .accessibilityIdentifier("player-queue")
-                }
-                .buttonStyle(.borderless)
+        ZStack(alignment: .top) {
+            // The sides take what the transport leaves, so the transport stays centred in the window.
+            HStack(spacing: Spacing.lg) {
+                PlayerNowPlaying()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                PlayerTransport()
+                    .fixedSize()
+                PlayerOptions()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Spacing.lg)
+            .frame(height: Metrics.playerBarHeight)
+            .frame(maxHeight: .infinity)
+
+            ProgressLine(progress: playback.duration > 0 ? playback.currentTime / playback.duration : 0) {
+                playback.seek(to: $0 * playback.duration)
+            }
+            .disabled(!playback.hasItem)
         }
-        .background(isTargeted ? AnyShapeStyle(Color.accentColor.opacity(0.2)) : AnyShapeStyle(.bar))
+        .frame(height: Metrics.playerBarHeight)
+        .background(isTargeted ? Theme.surface : Theme.base)
         .playerFocusRing(showsFocus, cornerRadius: 4)
         .reportsPlayerFrame("bar")
         .accessibilityElement(children: .contain)
@@ -154,6 +44,129 @@ struct PlayerBar: View {
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             model.addToQueue(payloads)
         } isTargeted: { isTargeted = $0 }
+    }
+}
+
+/// The current item: its thumbnail (click to see it playing, D20), title and tags (A22).
+private struct PlayerNowPlaying: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
+
+    var body: some View {
+        let item = model.playback.currentItem
+        HStack(spacing: Spacing.md) {
+            Button { model.showPlayingScreen() } label: {
+                ThumbnailView(image: item.flatMap(ThumbnailCache.shared.image(for:)), kind: item?.kind ?? .video)
+                    .frame(width: Metrics.playerThumbnailWidth)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(item?.kind != .video)
+            .help("Show Playing Screen")
+            .accessibilityLabel("Show Playing Screen")
+            .accessibilityIdentifier("player-thumbnail")
+
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(item?.title ?? "Not Playing")
+                    .textStyle(.body)
+                    .foregroundStyle(item == nil ? Theme.textMuted : Theme.text)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("now-playing-title")
+                if let item, !item.tags.isEmpty {
+                    TagSubtitle(
+                        tags: MediaRow.Chip.chips(for: item.tags).map { SubtitleTag(id: $0.id, name: $0.name) },
+                        limit: tagLimit,
+                        onTag: { model.open(.tag($0.id)) },
+                        identifier: "player-subtitle"
+                    )
+                }
+            }
+        }
+    }
+}
+
+/// Elapsed, rewind, previous, play / pause, next, fast-forward, total.
+private struct PlayerTransport: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let playback = model.playback
+        let canPlay = playback.hasItem || !model.queue.isEmpty
+        HStack(spacing: Spacing.sm) {
+            time(playback.currentTime)
+                .accessibilityIdentifier("player-elapsed")
+                .padding(.trailing, Spacing.xs)
+            IconButton(.rewind, label: "Rewind") { model.perform(.rewind) }
+                .disabled(!playback.hasItem)
+                .accessibilityIdentifier("player-rewind")
+            IconButton(.skipBack, label: "Previous") { playback.previous() }
+                .disabled(!canPlay)
+                .accessibilityIdentifier("player-previous")
+            IconButton(playback.isPlaying ? .pauseFilled : .playFilled,
+                       label: playback.isPlaying ? "Pause" : "Play", size: .large) { model.playButton() }
+                .disabled(!canPlay)
+                .accessibilityIdentifier("player-play-pause")
+            IconButton(.skipForward, label: "Next") { playback.next() }
+                .disabled(!canPlay)
+                .accessibilityIdentifier("player-next")
+            IconButton(.fastForward, label: "Fast Forward") { model.perform(.fastForward) }
+                .disabled(!playback.hasItem)
+                .accessibilityIdentifier("player-fast-forward")
+            time(playback.duration)
+                .accessibilityIdentifier("player-total")
+                .padding(.leading, Spacing.xs)
+        }
+    }
+
+    private func time(_ seconds: TimeInterval) -> some View {
+        Text(DurationFormatter.string(from: seconds))
+            .font(FontFace.regular.monospacedDigitFont(size: TextStyle.caption.size))
+            .foregroundStyle(Theme.textMuted)
+            .opacity(model.playback.hasItem ? 1 : 0)
+    }
+}
+
+/// Shuffle, repeat, volume, the queue and full screen.
+private struct PlayerOptions: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let playback = model.playback
+        HStack(spacing: Spacing.sm) {
+            IconButton(.shuffle, label: playback.isShuffled ? "Shuffle: On" : "Shuffle: Off",
+                       isToggled: playback.isShuffled) { playback.toggleShuffle() }
+                .accessibilityIdentifier("player-shuffle")
+            IconButton(playback.repeatMode == .one ? .repeat1 : .repeat,
+                       label: "Repeat: \(playback.repeatMode.rawValue.capitalized)",
+                       isToggled: playback.repeatMode != .off) { playback.cycleRepeatMode() }
+                .accessibilityIdentifier("player-repeat")
+            IconButton(volumeIcon, label: playback.isMuted ? "Unmute" : "Mute",
+                       isToggled: false) { playback.toggleMute() }
+                .accessibilityIdentifier("player-mute")
+            VolumeSlider(value: Binding(
+                get: { playback.isMuted ? 0 : Double(playback.volume) },
+                set: { playback.setVolume(Float($0)) }
+            ))
+            .padding(.trailing, Spacing.sm)
+            IconButton(.listVideo, label: model.showsQueue ? "Hide Queue" : "Show Queue",
+                       isToggled: model.showsQueue) {
+                model.video.leave()
+                model.toggleQueue()
+            }
+            // The label carries the length: the bar no longer shows it.
+            .accessibilityLabel("Queue, \(model.queue.count) items")
+            .accessibilityIdentifier("player-queue")
+            IconButton(model.video.isWatching ? .minimize : .maximize,
+                       label: model.video.isWatching ? "Exit Full Screen" : "Full Screen") { model.video.toggle() }
+                .disabled(playback.currentItem?.kind != .video)
+                .accessibilityIdentifier("player-full-screen")
+        }
+    }
+
+    private var volumeIcon: Icon {
+        let playback = model.playback
+        if playback.isMuted || playback.volume == 0 { return .volumeX }
+        return playback.volume < 0.5 ? .volume1 : .volume2
     }
 }
 

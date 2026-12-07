@@ -209,10 +209,22 @@ Playlist. Stored playlists are kept untouched.
 
 ## Player bar
 
-Previous, play/pause, next; title; scrubber with elapsed/total; shuffle; repeat
-(off / all / one); volume; a full-screen button while a video is current; queue button
-with count. Previous restarts the item when
-more than 3 s in. Dragging a tag or media onto the bar adds it to the queue.
+Design page 3. Along its top edge, the progress line: click or drag to seek; it
+thickens under the pointer (A20).
+
+- **Left:** the current item's thumbnail, title and tags. The tags are links to their
+  tag pages, limited like the Library's with "+N" (A22). Clicking the thumbnail opens
+  the playing screen (D20); until that screen exists (M11) it opens a video's video
+  screen and does nothing for audio.
+- **Centre, centred in the window:** elapsed, rewind, previous, play / pause, next,
+  fast-forward, total. Rewind and fast-forward jump by the Settings skip interval.
+  Previous restarts the item when more than 3 s in.
+- **Right:** shuffle and repeat (off / all / one), drawn toggled while on; the speaker,
+  which mutes and unmutes and shows the level (muted, low, high); the volume bar; the
+  queue button, toggled while the Queue panel is open; full screen, for a video only.
+
+The queue button shows no count; its accessibility label carries it ("Queue, N
+items"). Dragging a tag or media onto the bar adds it to the queue.
 
 ## Keyboard
 

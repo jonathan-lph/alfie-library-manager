@@ -287,6 +287,14 @@ final class AppModel {
         if item.kind == .video { video.watch() }
     }
 
+    /// The player bar's thumbnail: shows the current item playing (D20). Until the playing screen arrives
+    /// (M11) that is the video screen, so only a video has one.
+    func showPlayingScreen() {
+        guard playback.currentItem?.kind == .video else { return }
+        playerHasFocus = true
+        video.watch()
+    }
+
     /// The play button: starts or toggles playback and gives the player focus.
     func playButton() {
         playback.togglePlayPause()

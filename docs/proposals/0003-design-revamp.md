@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M3 done. M4 onwards not started)
+M0 to M4 done. M5 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -348,6 +348,19 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 - Keeps: adding by dragging onto the bar, the player-focus ring.
 - UI tests: buttons present and toggling; queue button opens and closes the panel on
   any page; the thumbnail opens the playing screen.
+- Built 2026-12-07:
+  - `PlayerBar` rebuilt from the M2 components (`ProgressLine`, `IconButton`,
+    `VolumeSlider`, `ThumbnailView`, `TagSubtitle`). The transport is centred in the
+    window whatever the sides hold. The speaker mutes and unmutes and shows the level.
+  - The subtitle shows all the item's tags by name, limited like the Library, until
+    M6 brings the featured-category rule (D8).
+  - The thumbnail calls `AppModel.showPlayingScreen()`, which opens the video screen
+    for a video and does nothing for audio until M11 builds the playing screen. Full
+    screen still uses the video screen (D7 and D20 land in M11).
+  - The queue button no longer shows the count; its accessibility label keeps it.
+  - `ProgressLine` and `VolumeSlider` report themselves as sliders to accessibility.
+  - UI tests: 13 and 14 updated (`player-full-screen`, clicking `player-progress`);
+    new 32. Passed: all Player tests and 07b.
 
 ### M5 Search
 

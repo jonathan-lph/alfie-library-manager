@@ -99,15 +99,10 @@ struct ProgressLine: View {
         .frame(height: Metrics.progressLineHoverHeight)
         .animation(Motion.hover, value: thick)
         .onHover { isHovered = $0 }
-        .accessibilityElement()
-        .accessibilityLabel("Position")
-        .accessibilityValue("\(Int((progress * 100).rounded())) percent")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: onSeek(min(progress + 0.05, 1))
-            case .decrement: onSeek(max(progress - 0.05, 0))
-            @unknown default: break
-            }
+        // A real slider to accessibility, so VoiceOver and UI tests can set it like any other.
+        .accessibilityRepresentation {
+            Slider(value: Binding(get: { progress }, set: { onSeek($0) }), in: 0...1)
+                .accessibilityLabel("Position")
         }
         .accessibilityIdentifier("player-progress")
     }
@@ -138,15 +133,8 @@ struct VolumeSlider: View {
             )
         }
         .frame(width: Metrics.volumeSliderWidth, height: Metrics.chipHeight)
-        .accessibilityElement()
-        .accessibilityLabel("Volume")
-        .accessibilityValue("\(Int((value * 100).rounded())) percent")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: value = min(value + 0.1, 1)
-            case .decrement: value = max(value - 0.1, 0)
-            @unknown default: break
-            }
+        .accessibilityRepresentation {
+            Slider(value: $value, in: 0...1).accessibilityLabel("Volume")
         }
         .accessibilityIdentifier("player-volume")
     }

@@ -21,7 +21,7 @@ final class PlayerUITests: AlfieUITestCase {
         XCTAssertFalse(element("video-surface").exists)
         // Leaving the video pauses it.
         waitFor(label: "Play", of: playPause())
-        element("player-watch").click()
+        element("player-full-screen").click()
         waitFor(element("video-surface"))
     }
 
@@ -40,9 +40,59 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Play", of: playPause())
         playPause().click()
         waitFor(label: "Pause", of: playPause())
-        element("player-scrubber").adjust(toNormalizedSliderPosition: 0.95)
+        // Clicking the progress line seeks; near its end the last item finishes.
+        element("player-progress").coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).click()
         waitFor(nowPlaying: "Not Playing")
         waitFor(queueCount: 2)
+    }
+
+    /// 32. The player bar (page 3): shuffle and repeat show their state, mute toggles, rewind and
+    /// fast-forward are there, the queue button opens and closes the Queue panel on any page, and the
+    /// thumbnail of a playing video opens the playing screen.
+    func test32_playerBarButtons() {
+        launch(tagged: false)
+        for id in ["player-rewind", "player-previous", "player-play-pause", "player-next", "player-fast-forward",
+                   "player-progress", "player-volume", "player-full-screen"] {
+            XCTAssertTrue(element(id).exists, "\(id) is on the bar")
+        }
+
+        let shuffle = element("player-shuffle")
+        XCTAssertFalse(shuffle.isSelected)
+        shuffle.click()
+        waitUntil("shuffle shows it is on") { shuffle.isSelected }
+        shuffle.click()
+        waitUntil("shuffle shows it is off") { !shuffle.isSelected }
+
+        let repeatButton = element("player-repeat")
+        repeatButton.click()
+        waitFor(label: "Repeat: All", of: repeatButton)
+        XCTAssertTrue(repeatButton.isSelected)
+        repeatButton.click()
+        waitFor(label: "Repeat: One", of: repeatButton)
+        repeatButton.click()
+        waitFor(label: "Repeat: Off", of: repeatButton)
+        XCTAssertFalse(repeatButton.isSelected)
+
+        // UI tests start muted at volume 0; Mute and Unmute swap.
+        let mute = element("player-mute")
+        let before = mute.label
+        mute.click()
+        waitUntil("mute toggles") { mute.label != before }
+
+        showTags()
+        queueButton.click()
+        waitFor(element("queue-list"))
+        XCTAssertTrue(queueButton.isSelected)
+        queueButton.click()
+        waitUntil("the Queue panel closes") { !element("queue-list").exists }
+        showLibrary()
+
+        startPlaying("Delta")
+        waitFor(element("video-screen"))
+        press(.escape)
+        waitUntil("the video screen closes") { !element("video-screen").exists }
+        element("player-thumbnail").click()
+        waitFor(element("video-screen"))
     }
 
     /// 16. Click Alpha's thumbnail (player takes focus): Space pauses and resumes; → moves elapsed time

@@ -81,6 +81,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     them.
 30. Dragging the panel's leading edge narrows it; double-clicking the edge restores it.
 31. Dragging the top bar moves the window; double-clicking it zooms and unzooms.
+32. The player bar: shuffle and repeat show their state, mute toggles, the queue button
+    opens and closes the Queue panel on the Tags page, and a playing video's thumbnail
+    opens the video screen.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -105,7 +108,7 @@ so tests can reach every part:
 | `SuggestionRow` | `suggestion-<key>` |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
-| Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
+| Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
 
 Hover-only buttons (Play and Add to queue on a card, a row's actions) exist only while
 the pointer is over the item: hover first. A custom menu is its own window; query its
@@ -115,6 +118,9 @@ rows from `app` (`app.buttons["menu-item-Add to queue"]`), not from the card.
 
 These are easy to break again. Add any new one you hit.
 
+- **Custom sliders:** the progress line and volume bar report themselves as sliders,
+  but `adjust(toNormalizedSliderPosition:)` fails on them ("Unable to get expected
+  orientation attribute"). Click a point on them instead.
 - **Launch arguments:** pass only flag-style arguments (`-ui-testing`). A `-key value`
   pair stops the window from opening under XCUITest. Pass data through the environment
   (`UITEST_SCENARIO`).
