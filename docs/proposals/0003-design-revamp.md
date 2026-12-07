@@ -1,7 +1,8 @@
 # 0003 Design revamp
 
-**Status: Accepted** (planned 2026-12-07; all assumptions confirmed the same day;
-nothing built yet)
+**Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
+M0's docs are done; M0 waits on the Figma values and the PP Mori files, and nothing is
+built yet)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -190,16 +191,32 @@ one at a time while old screens keep working inside the new shell.
 
 ### M0 Groundwork (docs only)
 
-- Collect the Figma values and the PP Mori files (open point 1).
-- Change the Definition of Done: replace "System colours, materials and SF Symbols
-  only" with "design tokens and Lucide icons only; no literal colours, fonts or sizes
-  in views"; clarify that bundled fonts and icons are assets, not dependencies.
-- Add the decisions in section 2 to ux-spec.md "Decisions taken" as each milestone
-  lands (not all at once: the spec describes the app as it is).
-- List the UI tests that each milestone will retire or rewrite (sidebar tags, Queue
-  page, playlists, colours, status bar, toolbar search, full-screen-on-play).
-- Done when: the Definition of Done is updated and the Figma values and font files are
-  in hand.
+- **Left:** collect the Figma values and the PP Mori files (open point 1).
+- Done: the Definition of Done now says design tokens and Lucide icons only, bundled
+  fonts and icons are assets, and unrebuilt screens keep system styling until their
+  milestone.
+- Ongoing: add the decisions in section 2 to ux-spec.md "Decisions taken" as each
+  milestone lands (not all at once: the spec describes the app as it is).
+- Done: the UI tests each milestone retires or rewrites. "Rewrite" keeps the scenario
+  with new queries; "retire" deletes it with its feature. Tests not listed survive
+  with at most identifier changes from the Home → Library rename (A8).
+
+  | Milestone | Rewrite | Retire |
+  |---|---|---|
+  | M3 | test01 (Library, new toggle), test13b (panel slot) | test06 (multi-tag narrowing, D5) |
+  | M3 / M14 | | test11, test21 (playlists, D14) |
+  | M4 | test14 (transport buttons), test17 (click the bar) | |
+  | M5 | test02 (suggestions instead of live filter, D11), test18 (top-bar field) | |
+  | M6 | test26 (subtitle "+N" and tag limit) | |
+  | M7 | test24 (sort from the Sort pill), test25 (Date Created is a sort, not a column) | |
+  | M8 | test04, test05, test05b (chips and search field, A11, A12), test22, test23 (chip menu) | |
+  | M10 | test03 (category columns, no sidebar), test20 (Tags page, no sidebar) | |
+  | M11 | test08, test08b, test10 (Queue panel), test07, test07b (no badge; drag a tag onto the panel or bar) | |
+  | M11 | test13, test27 (playing screen, no full screen on play, D7, D20) | |
+  | M12 | | test15 (appearance hidden, D1) |
+  | M13 | status-bar assertions in test07 ("already in queue" moves to the toast) | |
+
+- Done when: the Figma values and font files are in hand.
 
 ### M1 Design system
 

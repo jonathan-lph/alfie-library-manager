@@ -5,8 +5,12 @@ refactor, whoever makes it.
 
 ## 1. Behaviour
 
-- Swift 6 language mode, main-actor UI state, no third-party dependencies.
-- System colours, materials and SF Symbols only, so both appearances work unchanged.
+- Swift 6 language mode, main-actor UI state, no third-party dependencies. Bundled
+  fonts and icon files are assets, not dependencies.
+- Design tokens and Lucide icons only (`Alfie/DesignSystem/`): no literal colours,
+  fonts or sizes in views, and no SF Symbols in the app's own UI. Screens not yet
+  rebuilt for the design revamp ([proposal 0003](proposals/0003-design-revamp.md))
+  keep their system styling until their milestone.
 - Never copy, move or delete the user's media files.
 - Everything that can be dragged onto Queue also has "Add to Queue".
 - In UI text and code, say "add" (to the queue), never "drop".
