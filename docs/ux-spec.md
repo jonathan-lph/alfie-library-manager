@@ -222,6 +222,8 @@ thickens under the pointer (A20).
 - **Right:** shuffle and repeat (off / all / one), drawn toggled while on; the speaker,
   which mutes and unmutes and shows the level (muted, low, high); the volume bar; the
   queue button, toggled while the Queue panel is open; full screen, for a video only.
+  These are small buttons, smaller than the design draws them, so the transport stands
+  out (a deliberate change from page 3).
 
 The queue button shows no count; its accessibility label carries it ("Queue, N
 items"). Dragging a tag or media onto the bar adds it to the queue.

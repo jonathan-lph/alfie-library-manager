@@ -126,7 +126,8 @@ private struct PlayerTransport: View {
     }
 }
 
-/// Shuffle, repeat, volume, the queue and full screen.
+/// Shuffle, repeat, volume, the queue and full screen. Small buttons, smaller than design page 3 draws them,
+/// so the transport stands out.
 private struct PlayerOptions: View {
     @Environment(AppModel.self) private var model
 
@@ -134,14 +135,14 @@ private struct PlayerOptions: View {
         let playback = model.playback
         HStack(spacing: Spacing.sm) {
             IconButton(.shuffle, label: playback.isShuffled ? "Shuffle: On" : "Shuffle: Off",
-                       isToggled: playback.isShuffled) { playback.toggleShuffle() }
+                       size: .small, isToggled: playback.isShuffled) { playback.toggleShuffle() }
                 .accessibilityIdentifier("player-shuffle")
             IconButton(playback.repeatMode == .one ? .repeat1 : .repeat,
                        label: "Repeat: \(playback.repeatMode.rawValue.capitalized)",
-                       isToggled: playback.repeatMode != .off) { playback.cycleRepeatMode() }
+                       size: .small, isToggled: playback.repeatMode != .off) { playback.cycleRepeatMode() }
                 .accessibilityIdentifier("player-repeat")
             IconButton(volumeIcon, label: playback.isMuted ? "Unmute" : "Mute",
-                       isToggled: false) { playback.toggleMute() }
+                       size: .small) { playback.toggleMute() }
                 .accessibilityIdentifier("player-mute")
             VolumeSlider(value: Binding(
                 get: { playback.isMuted ? 0 : Double(playback.volume) },
@@ -149,7 +150,7 @@ private struct PlayerOptions: View {
             ))
             .padding(.trailing, Spacing.sm)
             IconButton(.listVideo, label: model.showsQueue ? "Hide Queue" : "Show Queue",
-                       isToggled: model.showsQueue) {
+                       size: .small, isToggled: model.showsQueue) {
                 model.video.leave()
                 model.toggleQueue()
             }
@@ -157,7 +158,7 @@ private struct PlayerOptions: View {
             .accessibilityLabel("Queue, \(model.queue.count) items")
             .accessibilityIdentifier("player-queue")
             IconButton(model.video.isWatching ? .minimize : .maximize,
-                       label: model.video.isWatching ? "Exit Full Screen" : "Full Screen") { model.video.toggle() }
+                       label: model.video.isWatching ? "Exit Full Screen" : "Full Screen", size: .small) { model.video.toggle() }
                 .disabled(playback.currentItem?.kind != .video)
                 .accessibilityIdentifier("player-full-screen")
         }

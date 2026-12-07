@@ -358,6 +358,8 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
     for a video and does nothing for audio until M11 builds the playing screen. Full
     screen still uses the video screen (D7 and D20 land in M11).
   - The queue button no longer shows the count; its accessibility label keeps it.
+  - After review: the right-hand buttons are small (24 pt, 16 pt icons), smaller than
+    the design, at the user's request.
   - `ProgressLine` and `VolumeSlider` report themselves as sliders to accessibility.
   - UI tests: 13 and 14 updated (`player-full-screen`, clicking `player-progress`);
     new 32. Passed: all Player tests and 07b.
