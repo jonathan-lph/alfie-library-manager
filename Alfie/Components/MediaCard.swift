@@ -65,6 +65,7 @@ struct MediaCard: View {
                 TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "card-subtitle-\(key)")
             }
         }
+        .unforcedInteractionState()
         .padding(Spacing.sm)
         .background {
             RoundedRectangle(cornerRadius: Radius.thumbnail + Spacing.sm)

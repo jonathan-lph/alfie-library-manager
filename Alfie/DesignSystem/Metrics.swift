@@ -38,6 +38,8 @@ enum IconSize: CGFloat, CaseIterable {
     case small = 16
     case medium = 20
     case large = 24
+    /// Only in large icon buttons.
+    case xlarge = 28
 }
 
 /// Sizes of the square icon buttons (design page 1), each with the glyph it carries.
@@ -50,7 +52,7 @@ enum IconButtonSize: CGFloat, CaseIterable {
         switch self {
         case .small: return .small
         case .medium: return .medium
-        case .large: return .large
+        case .large: return .xlarge
         }
     }
 
@@ -92,10 +94,10 @@ enum Metrics {
     static let tagCountWidth: CGFloat = 16
     static let queueThumbnailWidth: CGFloat = 120
     static let playerThumbnailWidth: CGFloat = 80
-    static let progressLineHeight: CGFloat = 3
-    static let progressLineHoverHeight: CGFloat = 6
+    static let progressLineHeight: CGFloat = 4
+    static let progressLineHoverHeight: CGFloat = 8
     static let volumeSliderWidth: CGFloat = 112
-    static let volumeSliderHeight: CGFloat = 3
+    static let volumeSliderHeight: CGFloat = 4
     static let toastMaxWidth: CGFloat = 420
     static let emptyStateIconSize: CGFloat = 48
 }

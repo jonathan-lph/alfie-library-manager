@@ -283,6 +283,14 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
     a click elsewhere, tag links. Not checked: right-click (the tools cannot send one)
     and plain clicks on cards and rows (a click on the gallery in the background only
     activates the window). Both are covered by M6's UI tests.
+  - First review (2026-12-07), all done: the large icon button carries a 28 pt glyph
+    (new `IconSize.xlarge`); the progress line is 4 pt (8 under the pointer) and the
+    volume bar 4 pt; the empty-state icon sits on a rounded square; clicking the ⋯ that
+    opened a menu closes it; buttons inside cards and rows stay dimmed until the pointer
+    is on them, in the gallery's forced states too, and the list row's Play is dimmed
+    like the others; menus have no border (the window's own shadow drew a light rim,
+    so the menu draws its shadow itself). Not rechecked by hand: the gallery stopped
+    answering the accessibility tools, so the menu toggle and border are unverified.
 
 ### M3 App shell and navigation
 

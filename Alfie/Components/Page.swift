@@ -207,7 +207,7 @@ struct EmptyState: View {
             IconView(icon, size: .large)
                 .foregroundStyle(Theme.textMuted)
                 .frame(width: Metrics.emptyStateIconSize, height: Metrics.emptyStateIconSize)
-                .background(Theme.surface, in: Circle())
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.button))
             Text(message)
                 .textStyle(.body)
                 .foregroundStyle(Theme.textMuted)

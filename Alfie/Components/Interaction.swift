@@ -67,3 +67,11 @@ extension View {
         modifier(HoverState(isHovered: isHovered))
     }
 }
+
+extension View {
+    /// Stops a forced state reaching the buttons inside a card or row: they stay dimmed until the pointer is
+    /// on them, as in the app.
+    func unforcedInteractionState() -> some View {
+        environment(\.forcedInteractionState, nil)
+    }
+}

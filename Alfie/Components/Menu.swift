@@ -219,7 +219,12 @@ extension MenuPanel {
 // MARK: - Presenting
 
 /// A borderless panel holding one menu. It becomes key so the menu gets the keyboard.
+///
+/// The window has no shadow of its own, since macOS rims shadowed windows with a light outline; the menu
+/// draws `menuElevation()` instead, inside a transparent `margin` round the menu.
 final class MenuWindow: NSPanel {
+    static let margin = Elevation.menuRadius + Elevation.menuY
+
     /// 0 for the top menu, 1 for its submenu, and so on.
     let depth: Int
     let items: [MenuItem]
@@ -230,7 +235,7 @@ final class MenuWindow: NSPanel {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        hasShadow = false
         self.level = .popUpMenu
         isReleasedWhenClosed = false
         hidesOnDeactivate = true
@@ -239,6 +244,9 @@ final class MenuWindow: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// The menu's own frame, without the shadow margin.
+    var menuFrame: NSRect { frame.insetBy(dx: Self.margin, dy: Self.margin) }
 }
 
 /// Opens, stacks and closes menu windows. One menu (with its submenus) is open at a time.
@@ -247,6 +255,11 @@ final class MenuPresenter {
     static let shared = MenuPresenter()
 
     private var windows: [MenuWindow] = []
+    /// The view whose button opened the open menu, so a second click on it closes the menu.
+    private weak var source: MenuAnchor?
+    /// A source whose menu the current click just closed: the click's button action must not reopen it.
+    private weak var closedSource: MenuAnchor?
+    private var closedSourceMonitor: Any?
     private var mouseMonitor: Any?
     private var observers: [NSObjectProtocol] = []
 
@@ -258,6 +271,18 @@ final class MenuPresenter {
         show(items, level: 0, highlightFirst: false) { size in
             NSPoint(x: anchor.minX, y: anchor.minY - Spacing.xs - size.height)
         }
+    }
+
+    /// Shows a menu below `anchor`'s view, or closes it if this click on that view just closed it.
+    func present(_ items: [MenuItem], from anchor: MenuAnchor) {
+        if closedSource === anchor, NSApp.currentEvent?.type == .leftMouseUp {
+            clearClosedSource()
+            return
+        }
+        clearClosedSource()
+        guard let rect = anchor.screenRect else { return }
+        present(items, below: rect)
+        source = anchor
     }
 
     /// Shows a menu with its top-left corner at the pointer (right-click).
@@ -272,12 +297,12 @@ final class MenuPresenter {
         if windows.count > level, openRows[level] == row { return }
         close(from: level)
         guard level > 0, windows.count >= level else { return }
-        let parent = windows[level - 1]
-        let rowTop = parent.frame.maxY - MenuPanel.offset(ofRow: row, in: parent.items)
+        let parent = windows[level - 1].menuFrame
+        let rowTop = parent.maxY - MenuPanel.offset(ofRow: row, in: windows[level - 1].items)
         openRows[level] = row
         show(items, level: level, highlightFirst: highlightFirst) { size in
             // The submenu's first row lines up with the row that opened it.
-            NSPoint(x: parent.frame.maxX - Spacing.xs, y: rowTop + Spacing.xs - size.height)
+            NSPoint(x: parent.maxX - Spacing.xs, y: rowTop + Spacing.xs - size.height)
         }
     }
 
@@ -292,7 +317,10 @@ final class MenuPresenter {
             window.close()
         }
         if let top = windows.last { top.makeKey() }
-        if windows.isEmpty { stopWatching() }
+        if windows.isEmpty {
+            source = nil
+            stopWatching()
+        }
     }
 
     func closeAll() { close(from: 0) }
@@ -302,13 +330,17 @@ final class MenuPresenter {
     ) {
         let window = MenuWindow(depth: level, items: items)
         let firstSelectable = highlightFirst ? items.firstIndex(where: \.isSelectable) : nil
+        let margin = MenuWindow.margin
         let panel = MenuPanel(items: items, level: level, initialHighlight: firstSelectable)
+            .menuElevation()
+            .padding(margin)
             .environment(\.colorScheme, .dark)
         let host = NSHostingView(rootView: panel)
-        let size = host.fittingSize
-        host.frame = NSRect(origin: .zero, size: size)
+        let size = NSSize(width: host.fittingSize.width - 2 * margin, height: host.fittingSize.height - 2 * margin)
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
         window.contentView = host
-        window.setFrame(fitted(NSRect(origin: origin(size), size: size)), display: false)
+        let menuFrame = fitted(NSRect(origin: origin(size), size: size))
+        window.setFrame(menuFrame.insetBy(dx: -margin, dy: -margin), display: false)
         windows.append(window)
         window.makeKeyAndOrderFront(nil)
         startWatching()
@@ -330,7 +362,7 @@ final class MenuPresenter {
         // A click anywhere outside the menus closes them, and still reaches what was clicked.
         mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
             MainActor.assumeIsolated {
-                if !(event.window is MenuWindow) { MenuPresenter.shared.closeAll() }
+                if !(event.window is MenuWindow) { MenuPresenter.shared.closeForClick(event) }
             }
             return event
         }
@@ -346,6 +378,30 @@ final class MenuPresenter {
                 }
             },
         ]
+    }
+
+    /// Closes the menus for a click outside them. A click on the button that opened them is remembered, so
+    /// its action, which runs when the button is released, doesn't open the menu again.
+    private func closeForClick(_ event: NSEvent) {
+        if event.type == .leftMouseDown, let source, let rect = source.screenRect,
+           rect.contains(NSEvent.mouseLocation) {
+            closedSource = source
+            let time = event.timestamp
+            // Forgotten at the next click, in case the button was never released over itself.
+            closedSourceMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { event in
+                if event.timestamp != time {
+                    MainActor.assumeIsolated { MenuPresenter.shared.clearClosedSource() }
+                }
+                return event
+            }
+        }
+        closeAll()
+    }
+
+    private func clearClosedSource() {
+        closedSource = nil
+        if let closedSourceMonitor { NSEvent.removeMonitor(closedSourceMonitor) }
+        closedSourceMonitor = nil
     }
 
     private func stopWatching() {
@@ -381,8 +437,7 @@ final class MenuAnchor {
 
     /// Opens `items` below the anchored view.
     func present(_ items: [MenuItem]) {
-        guard let rect = screenRect else { return }
-        MenuPresenter.shared.present(items, below: rect)
+        MenuPresenter.shared.present(items, from: self)
     }
 }
 

@@ -30,7 +30,7 @@ struct MediaListRow: View {
         HStack(spacing: Spacing.md) {
             Group {
                 if active {
-                    IconButton(.play, label: "Play", size: .small, style: .bare(Theme.text), action: onPlay)
+                    IconButton(.play, label: "Play", size: .small, action: onPlay)
                         .accessibilityIdentifier("row-play-\(key)")
                 } else {
                     IconView(kind == .video ? .film : .audioLines, size: .small)
@@ -64,6 +64,7 @@ struct MediaListRow: View {
             .opacity(active ? 1 : 0)
             .allowsHitTesting(active)
         }
+        .unforcedInteractionState()
         .font(FontFace.regular.monospacedDigitFont(size: TextStyle.caption.size))
         .foregroundStyle(Theme.textMuted)
         .padding(.horizontal, Spacing.sm)
@@ -155,6 +156,7 @@ struct QueueRow: View {
             .opacity(state.isHovered ? 1 : 0)
             .allowsHitTesting(state.isHovered)
         }
+        .unforcedInteractionState()
         .padding(Spacing.xs)
         .interactiveBackground(.row, state: state, in: RoundedRectangle(cornerRadius: Radius.thumbnail))
         .trackingHover($isHovered)
@@ -198,6 +200,7 @@ struct TagRow: View {
             .opacity(state.isHovered ? 1 : 0)
             .allowsHitTesting(state.isHovered)
         }
+        .unforcedInteractionState()
         .padding(.horizontal, Spacing.sm)
         .frame(height: Metrics.tagRowHeight)
         .contentShape(Rectangle())
