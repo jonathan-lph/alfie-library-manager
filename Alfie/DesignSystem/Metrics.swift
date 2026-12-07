@@ -102,17 +102,17 @@ enum Metrics {
     static let emptyStateIconSize: CGFloat = 48
 }
 
-/// The shadow under menus and dropdowns, the only raised surfaces.
+/// The shadow under menus and dropdowns, the only raised surfaces: very light, x 0, y 0, blur 8, 10% black.
 enum Elevation {
-    static let menuRadius: CGFloat = 12
-    static let menuY: CGFloat = 4
-    static let menuOpacity = 0.45
+    /// Figma's blur 8; SwiftUI's shadow radius is half the blur.
+    static let menuBlur: CGFloat = 8
+    static let menuOpacity = 0.1
 }
 
 extension View {
     /// The shadow under a menu or dropdown.
     func menuElevation() -> some View {
-        shadow(color: Theme.black.opacity(Elevation.menuOpacity), radius: Elevation.menuRadius, y: Elevation.menuY)
+        shadow(color: Theme.black.opacity(Elevation.menuOpacity), radius: Elevation.menuBlur / 2)
     }
 }
 

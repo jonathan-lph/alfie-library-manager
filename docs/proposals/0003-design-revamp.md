@@ -289,8 +289,12 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
     opened a menu closes it; buttons inside cards and rows stay dimmed until the pointer
     is on them, in the gallery's forced states too, and the list row's Play is dimmed
     like the others; menus have no border (the window's own shadow drew a light rim,
-    so the menu draws its shadow itself). Not rechecked by hand: the gallery stopped
-    answering the accessibility tools, so the menu toggle and border are unverified.
+    so the menu draws its shadow itself: x 0, y 0, blur 8, 10% black, the only shadow
+    allowed). Right-click never opened a menu: the registry did not store its entries
+    and the menu closed on the click that opened it; both fixed. Checked by hand: the
+    ⋯ toggle, no border, right-click on the sample box and a card, row buttons dimmed
+    until hovered. Plain clicks on cards are still left to M6 (the gallery's live cards
+    have no selection).
 
 ### M3 App shell and navigation
 

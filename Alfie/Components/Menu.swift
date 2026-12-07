@@ -223,7 +223,7 @@ extension MenuPanel {
 /// The window has no shadow of its own, since macOS rims shadowed windows with a light outline; the menu
 /// draws `menuElevation()` instead, inside a transparent `margin` round the menu.
 final class MenuWindow: NSPanel {
-    static let margin = Elevation.menuRadius + Elevation.menuY
+    static let margin = Elevation.menuBlur
 
     /// 0 for the top menu, 1 for its submenu, and so on.
     let depth: Int
@@ -501,7 +501,13 @@ final class ContextMenuRegistry {
     private var monitor: Any?
 
     func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem]) {
-        entries[ObjectIdentifier(anchor), default: Entry(anchor: anchor, items: items)].items = items
+        // `Entry` is a class: setting `items` through `entries[_, default:]` would only read the default and
+        // never store it.
+        if let entry = entries[ObjectIdentifier(anchor)] {
+            entry.items = items
+        } else {
+            entries[ObjectIdentifier(anchor)] = Entry(anchor: anchor, items: items)
+        }
         startIfNeeded()
     }
 
@@ -536,7 +542,9 @@ final class ContextMenuRegistry {
         }
         let items = entry.items()
         guard !items.isEmpty else { return false }
-        MenuPresenter.shared.present(items, at: point)
+        // After this click is handled: opened now, the menu's own click watcher would see this same click
+        // as one outside the menu and close it at once.
+        DispatchQueue.main.async { MenuPresenter.shared.present(items, at: point) }
         return true
     }
 }
