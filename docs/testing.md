@@ -94,12 +94,14 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     opens the video screen.
 33. Group by Mood: headings Chill, Focus, No Mood in that order, Bravo under two of
     them (a screenshot `grouped-by-mood` is kept). Sort descending reorders within a
-    group; Group ▸ None removes the headings. A card's ⋯ menu offers A10's four actions.
+    group; Group ▸ None removes the headings. A card's ⋯ menu offers A10's four actions,
+    and clicking ⋯ does not select the card.
 34. Resting the pointer on Delta's thumbnail plays its preview frames (the thumbnail's
     value turns "preview"); leaving restores the poster frame. Audio cards have none.
-35. The list: a click on Charlie's row opens the details; hover Bravo's row, Add to queue;
-    hover Alpha's row, Play; Delta's ⋯ menu offers A10's four actions; grouped by Mood,
-    each of the three groups has its own column header.
+35. The list: Delta's ⋯ menu offers A10's four actions and Bravo's Add to queue queues
+    it, and neither opens the details (a button's click never reaches its row); a click
+    on Charlie's row opens them; hover Alpha's row, Play; grouped by Mood, each of the
+    three groups has its own column header.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

@@ -189,6 +189,8 @@ final class LibraryUITests: AlfieUITestCase {
         }
         app.buttons["menu-item-Add to queue"].firstMatch.click()
         waitFor(queueCount: 1)
+        // The ⋯ button takes its own click: the card is not selected and the details stay closed.
+        XCTAssertFalse(element("tag-panel").exists)
     }
 
     /// 34. Resting the pointer on a video card plays its preview frames (A24); leaving shows the poster frame
@@ -206,29 +208,35 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertNotEqual(element("card-thumb-Alpha").value as? String, "preview")
     }
 
-    /// 35. The list (page 12): a click selects a row and opens the details; the row's hover Play plays it,
-    /// Add to queue queues it, and ⋯ offers A10's actions. Grouped, each group has its own header.
+    /// 35. The list (page 12): ⋯ offers A10's actions and Add to queue queues the row, neither selecting it;
+    /// a click selects a row and opens the details; the row's hover Play plays it. Grouped, each group has its
+    /// own header.
     func test35_listRows() {
         launch()
         setViewMode("List")
         waitFor(element("row-Charlie"))
-        element("row-Charlie").click()
-        waitFor(element("tag-panel"))
-        waitFor(element("row-Charlie"), labelContains: "Focus")
 
-        element("row-Bravo").hover()
-        element("row-queue-Bravo").click()
-        waitFor(queueCount: 1)
-        element("row-Alpha").hover()
-        element("row-play-Alpha").click()
-        waitFor(nowPlaying: "Alpha")
-
+        // A row's buttons take their own clicks: neither selects the row or opens the details.
         element("row-Delta").hover()
         element("row-more-Delta").click()
         for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
             XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
         }
         app.typeKey(.escape, modifierFlags: [])
+        element("row-Bravo").hover()
+        element("row-queue-Bravo").click()
+        waitFor(queueCount: 1)
+        usleep(500_000)
+        XCTAssertFalse(element("tag-panel").exists)
+
+        element("row-Charlie").click()
+        waitFor(element("tag-panel"))
+        waitFor(element("row-Charlie"), labelContains: "Focus")
+
+        element("row-Alpha").hover()
+        element("row-play-Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+
 
         element("library-group").click()
         app.buttons["menu-item-Mood"].firstMatch.click()
