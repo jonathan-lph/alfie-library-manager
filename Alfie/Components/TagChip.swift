@@ -19,28 +19,33 @@ struct TagChip: View {
     var identifierPrefix = "chip"
 
     @State private var isHovered = false
+    @State private var isCrossHovered = false
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
-        let hovered = forced?.isHovered ?? isHovered
+        // An applied chip does nothing when clicked, so only its cross reacts to the pointer. An outlined
+        // chip adds its tag to everything selected, so the whole chip does.
+        let hovered = variant == .partial && (forced?.isHovered ?? isHovered)
+        let crossHovered = forced?.isHovered ?? (variant == .partial ? isHovered : isCrossHovered)
         HStack(spacing: Spacing.xs) {
-            Button { onTap?() } label: {
-                Text(name)
-                    .textStyle(.caption)
-                    .lineLimit(1)
-                    .foregroundStyle(variant == .partial && !hovered ? Theme.textMuted : Theme.text)
+            Group {
+                if let onTap {
+                    Button(action: onTap) { nameText(hovered: hovered) }
+                        .buttonStyle(.plain)
+                } else {
+                    nameText(hovered: hovered)
+                }
             }
-            .buttonStyle(.plain)
-            .disabled(onTap == nil)
             .accessibilityIdentifier("\(identifierPrefix)-\(name)")
             .accessibilityLabel(variant == .partial ? "\(name), on some selected items" : name)
 
             Button(action: onRemove) {
                 IconView(.x, size: .xsmall)
-                    .foregroundStyle(hovered ? Theme.text : Theme.textMuted)
+                    .foregroundStyle(crossHovered ? Theme.text : Theme.textMuted)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onHover { isCrossHovered = $0 }
             .help("Remove \(name)")
             .accessibilityLabel("Remove \(name)")
             .accessibilityIdentifier("\(identifierPrefix)-remove-\(name)")
@@ -51,7 +56,7 @@ struct TagChip: View {
             let shape = RoundedRectangle(cornerRadius: Radius.chip)
             switch variant {
             case .applied:
-                shape.fill(hovered ? Theme.surfaceStrong : Theme.surface)
+                shape.fill(Theme.surface)
             case .partial:
                 shape.fill(hovered ? Theme.surface : .clear)
                     .overlay { shape.strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline) }
@@ -60,5 +65,12 @@ struct TagChip: View {
         .opacity(forced?.isEnabled == false ? StateStyle.disabledOpacity : 1)
         .trackingHover($isHovered)
         .accessibilityElement(children: .contain)
+    }
+
+    private func nameText(hovered: Bool) -> some View {
+        Text(name)
+            .textStyle(.caption)
+            .lineLimit(1)
+            .foregroundStyle(variant == .partial && !hovered ? Theme.textMuted : Theme.text)
     }
 }

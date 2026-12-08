@@ -160,12 +160,14 @@ Design pages 8, 12 and 13.
 - **Tags**: one block per category, featured categories first (D8), then the rest in
   their order. Each block is the category's name, then its **chips** (the tags the
   selection has, A–Z) and an add-tag field, "Search <category>…", in one wrapping row.
-  - A chip's **×** removes the tag from every selected item. Right-clicking a chip opens
+  - A chip's **×** removes the tag from every selected item. Clicking the chip itself does
+    nothing, so only the × reacts to the pointer. Right-clicking a chip opens
     the **tag menu** (A14): Show tagged, Add to queue, Rename…, Move to category ▸,
     Merge into ▸ (another tag of the category), then Delete tag. Deleting a tag that is
     on media, and merging, ask first.
   - With several items selected, a tag only some of them have is an **outlined** chip
-    (A12). Clicking it adds the tag to all of them; its × removes it from all.
+    (A12). Clicking it adds the tag to all of them, so the whole chip reacts to the
+    pointer; its × removes it from all.
   - **The add-tag field** opens a dropdown while it has focus: the category's tags the
     selection does not all have yet, those starting with what was typed first, then
     A–Z (all of them before anything is typed). Typing a new name puts **"create"** at
@@ -173,7 +175,8 @@ Design pages 8, 12 and 13.
     name that exists in the category (ignoring case and accents) is offered as that tag
     instead, so there is never a second one. ↑ ↓ move the highlight (the first row is
     highlighted once something is typed), Return or a click adds it, and the field
-    empties, ready for the next. Esc closes the dropdown, then leaves the field.
+    empties and keeps the focus, ready for the next. A click anywhere else (blank space,
+    a chip) leaves the field. Esc closes the dropdown, then leaves the field.
   - Changes apply immediately; there is no Save button.
 - **Metadata**, below a line under the tags, as a **two-column grid** with no
   background (A13; label left, value right):

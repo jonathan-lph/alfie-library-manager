@@ -108,8 +108,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     three groups has its own column header.
 36. In Delta's details, typing "Dreamy" in Mood's field offers "create"; clicking it
     makes the tag and adds it (a screenshot `add-tag-dropdown` is kept); clicking the
-    Chill suggestion adds Chill; Dreamy's × removes it, and the tag stays on the Tags
-    page.
+    Chill suggestion adds Chill and the field keeps the focus; a click on the Chill chip,
+    then on the panel's title, leaves the field; Dreamy's × removes it, and the tag stays
+    on the Tags page.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

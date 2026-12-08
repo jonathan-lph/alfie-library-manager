@@ -45,7 +45,7 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(element("tag-panel"))
         waitFor(chip("Chill"), labelContains: "on some")
         chip("Chill").click()
-        waitUntil("Chill is on both") { chip("Chill").label == "Chill" }
+        waitUntil("Chill is on both") { chip("Chill").exists && !chip("Chill").label.contains("on some") }
         waitFor(card("Charlie"), labelContains: "Chill")
     }
 
@@ -60,7 +60,7 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(element("tag-panel"))
         waitFor(chip("Focus"), labelContains: "on some")
         chip("Focus").click()
-        waitUntil("Focus is on all three") { chip("Focus").label == "Focus" }
+        waitUntil("Focus is on all three") { chip("Focus").exists && !chip("Focus").label.contains("on some") }
         for title in ["Alpha", "Bravo", "Delta"] {
             waitFor(card(title), labelContains: "Focus")
         }
@@ -135,7 +135,8 @@ final class TaggingUITests: AlfieUITestCase {
     }
 
     /// 36. "Create" in a category's dropdown makes a new tag there and tags the selection; clicking a
-    /// suggestion with the pointer adds it; the chip's cross removes it.
+    /// suggestion with the pointer adds it and the field keeps the focus; a click on a chip or on blank space
+    /// leaves the field; the chip's cross removes it.
     func test36_createTagFromTheDetailPanel() {
         launch()
         select("Delta")
@@ -159,11 +160,25 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(chill)
         chill.click()
         waitFor(chip("Chill"))
+        // The field keeps the focus after adding, ready for another tag...
+        waitUntil("the field keeps focus") { hasFocus(field) }
+        // ...and loses it on a click elsewhere: an applied chip (which does nothing), then blank space.
+        chip("Chill").click()
+        waitUntil("a click on a chip leaves the field") { !hasFocus(field) }
+        XCTAssertTrue(chip("Chill").exists)
+        field.click()
+        waitUntil("the field has focus") { hasFocus(field) }
+        element("panel-title").click()
+        waitUntil("a click on blank space leaves the field") { !hasFocus(field) }
 
         element("panel-chip-remove-Dreamy").click()
         waitUntil("Dreamy is removed") { !chip("Dreamy").exists }
         XCTAssertFalse(card("Delta").label.contains("Dreamy"))
         openCategory("Mood")
         waitFor(tagRow("Dreamy"))
+    }
+
+    private func hasFocus(_ element: XCUIElement) -> Bool {
+        (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
     }
 }

@@ -1,3 +1,4 @@
+import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
@@ -80,6 +81,8 @@ private struct CategoryTags: View {
     @State private var highlighted: Int?
     @State private var isDismissed = false
     @FocusState private var isFocused: Bool
+    @State private var region = FieldRegion()
+    @State private var watcher = ClickOutsideWatcher()
 
     var body: some View {
         let shared = sharedTagIDs
@@ -105,11 +108,12 @@ private struct CategoryTags: View {
                 SearchField(placeholder: "Search \(category.name)…", text: $text, size: .small,
                             isFocused: $isFocused, onKey: { handle($0, rows: rows) },
                             identifier: "panel-add-\(category.name)")
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { region.field = $0 }
                     .anchorPreference(key: TagDropdownKey.self, value: .bounds) { anchor in
                         guard isFocused, !isDismissed, !rows.isEmpty else { return nil }
                         return TagDropdown(anchor: anchor, categoryName: category.name, rows: rows,
                                            highlighted: highlighted, choose: choose,
-                                           hover: { highlighted = $0 })
+                                           hover: { highlighted = $0 }, region: region)
                     }
             }
         }
@@ -121,11 +125,15 @@ private struct CategoryTags: View {
             if focused {
                 model.playerHasFocus = false
                 isDismissed = false
+                // Clicking anywhere else (blank space, a chip) leaves the field; SwiftUI keeps the focus there.
+                watcher.start(isOutside: { !region.contains(screenPoint: $0) }) { isFocused = false }
             } else {
+                watcher.stop()
                 text = ""
                 highlighted = nil
             }
         }
+        .onDisappear { watcher.stop() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("panel-category-\(category.name)")
     }
@@ -200,6 +208,23 @@ struct TagDropdown {
     let highlighted: Int?
     let choose: (Row) -> Void
     let hover: (Int?) -> Void
+    /// Where the dropdown is, so a click on it does not count as leaving the field.
+    let region: FieldRegion
+}
+
+/// An add-tag field and its dropdown, in SwiftUI's global space (the window's content, top-left origin).
+/// Written straight from geometry changes, not observed, so nothing redraws for it.
+@MainActor
+final class FieldRegion {
+    var field: CGRect = .null
+    var dropdown: CGRect = .null
+
+    func contains(screenPoint point: NSPoint) -> Bool {
+        guard let window = NSApp.keyWindow ?? NSApp.mainWindow, let content = window.contentView else { return false }
+        let inWindow = window.convertPoint(fromScreen: point)
+        let global = CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y)
+        return field.contains(global) || dropdown.contains(global)
+    }
 }
 
 private struct TagDropdownKey: PreferenceKey {
@@ -236,6 +261,8 @@ private struct TagDropdownView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .menuElevation()
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { dropdown.region.dropdown = $0 }
+        .onDisappear { dropdown.region.dropdown = .null }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("panel-suggestions")
     }
