@@ -63,7 +63,8 @@ enum IconButtonSize: CGFloat, CaseIterable {
 /// Fixed sizes of the window's regions and items.
 enum Metrics {
     static let railWidth: CGFloat = 80
-    static let topBarHeight: CGFloat = 72
+    /// The search field with `Spacing.sm` above and below (shorter than the design's 72, the user's call).
+    static let topBarHeight: CGFloat = searchFieldLargeHeight + 2 * Spacing.sm
     static let playerBarHeight: CGFloat = 68
     /// The right panel's default width; it resizes between `rightPanelMinWidth` and half the window (A23).
     static let rightPanelWidth: CGFloat = 580
@@ -77,7 +78,7 @@ enum Metrics {
     // Components (sampled from the design pages at 1.8 pt per frame unit).
     static let pillHeight: CGFloat = 28
     static let chipHeight: CGFloat = 22
-    static let searchFieldLargeHeight: CGFloat = 38
+    static let searchFieldLargeHeight: CGFloat = 34
     static let searchFieldLargeWidth: CGFloat = 490
     static let searchFieldSmallHeight: CGFloat = 22
     static let searchFieldSmallWidth: CGFloat = 150
@@ -103,9 +104,9 @@ enum Metrics {
     /// The strip over the right panel's leading edge that resizes it.
     static let resizeHandleWidth: CGFloat = 8
     /// The window's close button's distance from the left edge, and the step to the next button. The
-    /// buttons are 14 pt, so a step of 21 leaves a gap of half a button.
+    /// buttons are 14 pt, so a step of 24 leaves a 10 pt gap (wider than the system's 9).
     static let trafficLightInset: CGFloat = 20
-    static let trafficLightSpacing: CGFloat = 21
+    static let trafficLightSpacing: CGFloat = 24
 }
 
 /// The shadow under menus and dropdowns, the only raised surfaces: very light, x 0, y 0, blur 8, 10% black.

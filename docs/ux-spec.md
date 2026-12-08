@@ -30,10 +30,12 @@ for now (proposal 0003, D14).
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar**, across the full width on every page, with a divider along its bottom edge
-  like the other regions: the window's own buttons, centred in the bar and spaced half
-  a button apart (wider than the system's titlebar), and the search field in the middle. It stands in for the title bar: dragging
-  it moves the window and double-clicking it zooms (or whatever System Settings says).
+- **Top bar**, across the full width on every page: 50 pt tall, the search field with
+  8 pt above and below (shorter than the design's 72 pt), with a divider along its
+  bottom edge like the other regions. The window's own buttons are centred in it, 10 pt
+  apart (wider than the system's 9), and the search field sits in the middle. It stands
+  in for the title bar: dragging it moves the window and double-clicking it zooms (or
+  whatever System Settings says).
 - **Rail**: Library and Tags. The current page's item is highlighted; a tag page keeps
   Library highlighted.
 - **Pages**: the Library, a tag page (one tag's media) and the Tags page. A page opened

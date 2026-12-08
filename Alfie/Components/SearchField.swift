@@ -11,7 +11,8 @@ struct SearchField: View {
         var icon: IconSize { self == .large ? .medium : .xsmall }
         var textStyle: TextStyle { self == .large ? .body : .caption }
         var radius: CGFloat { self == .large ? Radius.row : Radius.chip }
-        var padding: CGFloat { self == .large ? Spacing.md : Spacing.sm }
+        /// Large: the icon as far from the left edge as from the top and bottom.
+        var padding: CGFloat { self == .large ? (height - icon.rawValue) / 2 : Spacing.sm }
     }
 
     enum Key {
