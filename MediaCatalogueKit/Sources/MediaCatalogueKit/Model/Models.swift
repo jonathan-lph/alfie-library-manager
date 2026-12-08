@@ -106,6 +106,9 @@ public final class TagCategory {
     public var colorRaw: String
     /// Creation order; categories are listed by it.
     public var position: Int
+    /// Featured categories' tags make up the subtitle under every title (D8 in proposal 0003). Defaulted, so
+    /// stores written before it open unchanged.
+    public var isFeatured: Bool = false
 
     @Relationship(deleteRule: .nullify, inverse: \Tag.category)
     public var tags: [Tag] = []
