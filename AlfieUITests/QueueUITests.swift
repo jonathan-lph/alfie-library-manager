@@ -20,7 +20,8 @@ final class QueueUITests: AlfieUITestCase {
         addTagToQueue("Chill")
         waitFor(queueCount: 2)
         openQueuePanel()
-        element("queue-clear").click()
+        XCTAssertFalse(element("queue-clear").exists, "Clear shows only on the header's hover")
+        clearQueue()
         waitFor(queueCount: 0)
         showTags()
         // click(forDuration:thenDragTo:) starts a real drag session; press(forDuration:thenDragTo:) does not.
@@ -117,7 +118,7 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Charlie")
         waitFor(element("queue-heading-played"))
 
-        element("queue-clear").click()
+        clearQueue()
         waitFor(queueCount: 0)
         waitFor(element("queue-empty"))
     }

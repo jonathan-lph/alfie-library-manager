@@ -79,6 +79,26 @@ class AlfieUITestCase: XCTestCase {
         return button
     }
 
+    /// A button drawn only while `anchor` is hovered: moves the pointer to `away`, then onto `anchor` at a few
+    /// points (XCUITest jumps the pointer, so the anchor may miss it arriving), until the button shows.
+    func hoverButton(_ buttonID: String, over anchorID: String, from awayID: String) -> XCUIElement {
+        let anchor = element(anchorID)
+        let button = element(buttonID)
+        waitFor(anchor)
+        for dx in [0.5, 0.2, 0.8] where !button.exists {
+            element(awayID).hover()
+            anchor.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).hover()
+            _ = button.waitForExistence(timeout: 2)
+        }
+        waitFor(button)
+        return button
+    }
+
+    /// Clears the queue with the Queue panel's Clear, shown while its header is hovered.
+    func clearQueue() {
+        clickHoverButton(hoverButton("queue-clear", over: "queue-header", from: "player-bar"))
+    }
+
     /// Hovers a Queue panel row and returns one of its hover buttons (`play`, `next`, `remove`).
     func queueRowButton(_ kind: String, of title: String) -> XCUIElement {
         let row = element("queue-row-\(title)")

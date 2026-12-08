@@ -152,7 +152,8 @@ final class LibraryUITests: AlfieUITestCase {
     }
 
     /// 33. Group by Mood: a heading per tag, A–Z, with Bravo under both of its tags and Delta under "No Mood".
-    /// Sort descending reorders inside each group. The card's ⋯ menu offers A10's actions.
+    /// Sort descending reorders inside each group. A heading's hover button queues its group. The card's ⋯
+    /// menu offers A10's actions.
     func test33_groupSortAndCardMenu() {
         launch()
         element("library-group").click()
@@ -178,20 +179,27 @@ final class LibraryUITests: AlfieUITestCase {
         waitUntil("descending puts Bravo before Alpha") { card("Bravo").frame.minX < card("Alpha").frame.minX }
         waitFor(element("library-sort"), labelContains: "Sorted by")
 
+        XCTAssertFalse(element("group-queue-Chill").exists, "the group's button shows only on hover")
+        clickHoverButton(hoverButton("group-queue-Chill", over: "group-Chill", from: "library-sort"))
+        waitFor(queueCount: 2)
+        // Focus is Bravo and Charlie; Bravo is already queued.
+        clickHoverButton(hoverButton("group-queue-Focus", over: "group-Focus", from: "library-sort"))
+        waitFor(queueCount: 3)
+
         element("library-group").click()
         app.buttons["menu-item-None"].firstMatch.click()
         waitUntil("the groups go") { !element("group-Chill").exists }
 
-        element("card-more-Charlie").click()
+        element("card-more-Delta").click()
         for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
             XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
         }
         // With the pointer on the menu, the card keeps its hover buttons.
         app.buttons["menu-item-Show in Finder"].firstMatch.hover()
         usleep(300_000)
-        XCTAssertTrue(element("card-play-Charlie").exists, "the card stays hovered while its menu shows")
+        XCTAssertTrue(element("card-play-Delta").exists, "the card stays hovered while its menu shows")
         app.buttons["menu-item-Add to queue"].firstMatch.click()
-        waitFor(queueCount: 1)
+        waitFor(queueCount: 4)
         // The ⋯ button takes its own click: the card is not selected and the details stay closed.
         XCTAssertFalse(element("tag-panel").exists)
     }

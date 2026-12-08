@@ -1,8 +1,8 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Queue panel (D6, pages 6 and 14): the title with the Clear icon button beside it (D15) and the close
-/// button; the
+/// The Queue panel (D6, pages 6 and 14): the title with the Clear icon button beside it (D15, shown while the
+/// header is hovered) and the close button; the
 /// current item; "Playing next" with the items after it; then "Played" with those before it (not in the
 /// design: the queue keeps them, so the panel shows them). Each row plays, moves to play next or leaves the
 /// queue (A18). Dragging a row onto another puts it before that one; dropping below the rows puts it last.
@@ -11,6 +11,8 @@ struct QueuePanel: View {
     @Environment(AppModel.self) private var model
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
     @State private var isTargeted = false
+    /// The pointer is on the header: Clear shows.
+    @State private var isHeaderHovered = false
 
     var body: some View {
         let items = model.queue.items
@@ -42,13 +44,22 @@ struct QueuePanel: View {
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("panel-title")
+            // Only while the pointer is on the header (like a heading's hover buttons); VoiceOver reaches it
+            // through the header's action.
             IconButton(.listX, label: "Clear queue", size: .medium) { model.queue.clear() }
                 .disabled(isEmpty)
+                .opacity(isHeaderHovered ? 1 : 0)
+                .allowsHitTesting(isHeaderHovered)
                 .accessibilityIdentifier("queue-clear")
             Spacer(minLength: Spacing.sm)
             IconButton(.panelRightClose, label: "Close Panel", size: .medium) { model.toggleQueue() }
                 .accessibilityIdentifier("panel-close")
         }
+        .contentShape(Rectangle())
+        .trackingHover($isHeaderHovered)
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Clear queue") { if !isEmpty { model.queue.clear() } }
+        .accessibilityIdentifier("queue-header")
     }
 
     private var empty: some View {

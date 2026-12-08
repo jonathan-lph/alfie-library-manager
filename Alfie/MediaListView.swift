@@ -28,10 +28,9 @@ struct MediaListView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(sections) { section in
                         if let title = section.title {
-                            SectionHeading(title: title)
+                            GroupHeading(title: title, itemIDs: section.itemIDs)
                                 .padding(.top, section.id == sections.first?.id ? 0 : Spacing.xl)
                                 .padding(.bottom, Spacing.sm)
-                                .accessibilityIdentifier("group-\(title)")
                         }
                         // Grouped, each group has its own header, as drawn.
                         if section.title != nil || section.id == sections.first?.id {

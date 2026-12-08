@@ -114,8 +114,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     screen again after the rail left it.
 33. Group by Mood: headings Chill, Focus, No Mood in that order, Bravo under two of
     them (a screenshot `grouped-by-mood` is kept). Sort descending reorders within a
-    group; Group ▸ None removes the headings. A card's ⋯ menu offers A10's four actions,
-    and clicking ⋯ does not select the card.
+    group; a heading's hover button (only on hover) queues its group, Chill then Focus
+    (Bravo once); Group ▸ None removes the headings. A card's ⋯ menu offers A10's four
+    actions, and clicking ⋯ does not select the card.
 34. Resting the pointer on Delta's thumbnail plays its preview frames (the thumbnail's
     value turns "preview"); leaving restores the poster frame. Audio cards have none.
 35. The list: Delta's ⋯ menu offers A10's four actions and Bravo's Add to queue queues
@@ -166,7 +167,7 @@ so tests can reach every part:
 | `MediaCard` | `card-<key>` (label: title and subtitle as shown), `card-thumb-<key>` (value `artwork`, `placeholder` or `preview`), `card-title-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>` |
 | `MediaListRow` | `row-<key>` (label: title and subtitle as shown), `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
 | `QueueRow` | `queue-row-<key>` (label: title, ", playing" on the current one), `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
-| Queue panel | `queue-list` (the panel), `panel-title`, `queue-clear`, `panel-close`, `queue-heading-next`, `queue-heading-played`, `queue-empty` |
+| Queue panel | `queue-list` (the panel), `queue-header`, `panel-title`, `queue-clear` (on the header's hover; `clearQueue()`), `panel-close`, `queue-heading-next`, `queue-heading-played`, `queue-empty` |
 | Playing screen | `playing-screen`, `video-surface` (video), `playing-artwork` (audio); full screen is `video-screen` |
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
 | Tags page | `tags-page`, `tags-sort`, `tags-create-category`, `category-<name>` (a column), `category-heading-<name>` (right-click for its menu), `category-add-<name>` and `category-more-<name>` (on hover), `category-new-tag-<name>` (the field), `category-new-tag-error`, `category-star-<name>` (selected when featured) |
@@ -175,7 +176,7 @@ so tests can reach every part:
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
 | `DetailPanel` | `tag-panel`, `panel-title`, `panel-preview`, `panel-close`, `panel-category-<category>`, `panel-add-<category>` (the add-tag field), `panel-suggestions` (its dropdown) with `panel-create-<name>` and `panel-suggestion-<name>`, `panel-chip-<name>` and `panel-chip-remove-<name>` (label "<name>, on some selected items" when outlined), `panel-metadata`, `panel-show-in-finder`; `tag-confirm` confirms a tag deletion or merge |
-| Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading, `media-grid`, `media-list` |
+| Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading with `group-queue-<title>` on hover, `media-grid`, `media-list` |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
 

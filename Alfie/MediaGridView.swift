@@ -35,9 +35,8 @@ struct MediaGridView: View {
                         if let title = section.title {
                             // Grouped: a heading, then the group's cards in one row that scrolls sideways.
                             VStack(alignment: .leading, spacing: Spacing.sm) {
-                                SectionHeading(title: title)
+                                GroupHeading(title: title, itemIDs: section.itemIDs)
                                     .padding(.horizontal, Self.inset + Spacing.sm)
-                                    .accessibilityIdentifier("group-\(title)")
                                 ScrollView(.horizontal) {
                                     LazyHStack(alignment: .top, spacing: 0) {
                                         // A row offers no width of its own, so each card takes the grid's.

@@ -561,6 +561,8 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
     queue row's Play is the card's (dimmed backdrop); a hollow category star shows only
     on heading hover, a filled one always; opening the Queue panel clears the
     selection. The Queue empty state is tuned in M13 with the other empty states.
+    Then: Clear shows only while the queue header is hovered; a grouped Library's
+    headings get a hover Add to queue (list-plus) that queues the group.
 
 ### M12 Settings
 

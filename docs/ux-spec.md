@@ -92,7 +92,9 @@ gap below them.
   for items without one. An item with two tags of the category appears under both; it
   is still one item to select. Each group is one row of cards that scrolls sideways;
   ← → move along the cards, ↑ ↓ to the same place in the group above or below. The
-  pill reads "Grouped by: Mood".
+  pill reads "Grouped by: Mood". While the pointer is on a group's heading (grid or
+  list), an **Add to queue** button (list-plus) beside its title queues the group's
+  items in the order shown; VoiceOver has it as the heading's action.
 - **Sort** (shared with the list, remembered): Title, Added At, Duration or Date
   Created, ascending or descending; ties fall back to title A–Z. Grouped, the sort
   applies inside each group. The pill reads "Sort" for the default (Title, A–Z) and
@@ -238,7 +240,8 @@ next. It is saved with the catalogue and survives relaunch.
 Show Queue, ⌘U; both toggle it). Nothing else opens or closes it: playing does not, and
 it stays open across pages, the playing screen included (D20).
 
-- Header: "Queue" with **Clear** beside it (D15), an icon button (list-x) with no text,
+- Header: "Queue" with **Clear** beside it (D15), an icon button (list-x) with no text
+  that shows only while the pointer is on the header (VoiceOver: the header's action),
   and the collapse button at the right.
   The count is on the queue button's accessibility label, not in the panel.
 - The current item at the top, its title semibold. Then **Playing next**: the items
