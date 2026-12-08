@@ -41,11 +41,13 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
    shows the Library with Charlie selected and its details open; Return with nothing
    highlighted does nothing; no match says so; Esc closes the dropdown; ⌘F focuses the
    field.
-3. Create a category on the Tags page and add a tag in its panel; the tag panel
-   offers it.
-4. Click Alpha's caption: the tag panel opens; toggle two chips; both pills appear.
-5. ⌘-select Alpha and Charlie: a chip on only one shows mixed; clicking it tags both.
-   5b. A chip toggled with three items selected changes all three.
+3. Create a category on the Tags page and add a tag in its panel; the details panel's
+   field for that category suggests it.
+4. Select Delta: add Chill and Focus from Mood's field (Return picks the first row);
+   both chips and the card's subtitle show them.
+5. ⌘-select Alpha and Charlie: Chill, on only Alpha, is an outlined chip ("on some
+   selected items"); clicking it tags both. 5b. The same with three items, then the
+   chip's × removes the tag from all three.
 6. Retired with multi-tag narrowing (proposal 0003, D5).
 7. "Add to Queue" on Chill (Tags page): the queue holds 2. On Focus: 3, and the status
    reports one already in queue. 7b. Clear, then drag Chill onto the player bar: 2.
@@ -73,12 +75,14 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     Restore Defaults brings Space back.
 20. Tags page: open Mood, add "Calm", then trash it. Closing the panel leaves the cards.
 21. Retired with the playlist UI (D14).
-22. Creating a tag whose name exists in the category offers the existing tag;
-    accepting tags the selection with it and adds no second tag.
-23. Right-clicking a chip in the tag panel renames the tag everywhere, then deletes it.
+22. Typing "focus" in Mood's field offers the
+    existing Focus and no "create" row; Return tags Alpha with it, and the Tags page
+    still has one Focus.
+23. Right-clicking a chip opens the tag menu (A14): Rename… renames the tag everywhere;
+    Delete tag asks first (it is on media), then deletes it.
 24. The list's sort, chosen with the Sort pill (Added At, Descending), survives leaving
     the Library.
-25. Delta's embedded creation date shows in the tag panel; the audio items leave it
+25. Delta's embedded creation date shows in the details panel; the audio items leave it
     empty. In the list, Date Created descending gives Delta, then Alpha, Bravo, Charlie.
 26. A card's subtitle shows three tags then "+N", which expands it in place; Settings ▸
     General changes the limit; in the list only Bravo's row shows "+N".
@@ -102,6 +106,10 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     it, and neither opens the details (a button's click never reaches its row); a click
     on Charlie's row opens them; hover Alpha's row, Play; grouped by Mood, each of the
     three groups has its own column header.
+36. In Delta's details, typing "Dreamy" in Mood's field offers "create"; clicking it
+    makes the tag and adds it (a screenshot `add-tag-dropdown` is kept); clicking the
+    Chill suggestion adds Chill; Dreamy's × removes it, and the tag stays on the Tags
+    page.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -125,6 +133,7 @@ so tests can reach every part:
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
+| `DetailPanel` | `tag-panel`, `panel-title`, `panel-preview`, `panel-close`, `panel-category-<category>`, `panel-add-<category>` (the add-tag field), `panel-suggestions` (its dropdown) with `panel-create-<name>` and `panel-suggestion-<name>`, `panel-chip-<name>` and `panel-chip-remove-<name>` (label "<name>, on some selected items" when outlined), `panel-metadata`, `panel-show-in-finder`; `tag-confirm` confirms a tag deletion or merge |
 | Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading, `media-grid`, `media-list` |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
@@ -159,14 +168,13 @@ These are easy to break again. Add any new one you hit.
   launches, so a test that moves or zooms the window puts it back.
 - **Grid ⌘/⇧-click:** SwiftUI tap gestures in the grid never receive modified clicks,
   so a local event monitor (`ModifierClickRouter` in `MediaGridView.swift`) handles
-  them from the cards' frames. Opening the tag panel reflows the grid, so tests wait
+  them from the cards' frames. Opening the details panel reflows the grid, so tests wait
   briefly after the first selection.
 - **Dragging:** use `click(forDuration:thenDragTo:)`; `press(forDuration:thenDragTo:)`
   does not start a drag session.
-- **Identifiers on containers** are copied onto each child (the tag panel's
+- **Identifiers on containers** are copied onto each child (the details panel's
   `panel-metadata` grid reports every line with that identifier), so search inside a
   parent such as `tag-panel` instead.
-- **Table column headers** report as not hittable; click them by coordinate.
 - **Pop-up menu items:** query them inside the pop-up (`picker.menuItems["All"]`); the
   menu bar has hidden items with the same titles.
 - **Settings in the `ui-testing` suite** persist between runs; reset each one in

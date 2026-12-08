@@ -84,7 +84,21 @@ class AlfieUITestCase: XCTestCase {
     /// A card, labelled with its title and subtitle ("Bravo, Chill, +1").
     func card(_ title: String) -> XCUIElement { element("card-\(title)") }
 
+    /// An applied tag's chip in the details panel (its name button). A tag only some of the selection has is
+    /// labelled "<name>, on some selected items".
     func chip(_ name: String) -> XCUIElement { element("panel-chip-\(name)") }
+
+    /// Types `name` into a category's add-tag field in the details panel and presses Return, which picks the
+    /// first row: the existing tag of that name, or "create" for a new one. Waits for its chip.
+    func addTag(_ name: String, in category: String) {
+        let field = element("panel-add-\(category)")
+        waitFor(field)
+        field.click()
+        field.typeText(name)
+        waitFor(element("panel-suggestions"))
+        field.typeText("\r")
+        waitFor(chip(name))
+    }
 
     /// Clicks a caption and waits for the tag panel. The first selection opens the panel and reflows the
     /// grid, so wait until the clicked card stops moving before clicking anything else in it.

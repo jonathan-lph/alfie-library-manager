@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M7 done. M8 onwards not started)
+M0 to M8 done. M9 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -455,6 +455,23 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 - Kit: tag suggestions within a category excluding applied tags; reuse existing
   create/assign/"use existing" rules.
 - UI tests: add an existing tag, create a tag, remove a chip, bulk apply.
+- Built 2026-12-08:
+  - `DetailPanel` replaces `TagPanel`: title and close button on one line, the still
+    preview, a block per category (featured first) with chips and a "Search
+    <category>…" field, a line, then the metadata grid with no background. No filter
+    field, no collapsing, no "Show all N", no uncategorised block (D21).
+  - Kit: `TagSuggestions` (the category's tags not on every selected item, start
+    matches first, all of them when empty; `offersCreate` only for a name the category
+    lacks). An existing name is offered as the tag itself, so the "Use Existing Tag"
+    alert and `ExistingTagOffer` are gone.
+  - The dropdown is drawn over the panel (a preference), so the scroll view does not
+    clip it. Return picks the highlighted row (the first, once something is typed) and
+    the field empties for the next tag.
+  - Tag menu (A14) as a custom menu, `AppModel.tagMenu`, with Merge into (open point 2:
+    yes). Deleting a tag on media and merging ask first (`AppModel.tagConfirmation`),
+    as the Tags page did. The Tags page keeps its own menu until M10.
+  - UI tests: 3, 4, 5, 5b, 22, 23 and 26 rewritten for the field and chips; 36 added
+    (create, pick with the pointer, remove).
 
 ### M9 Tag page
 

@@ -100,8 +100,6 @@ final class AppModel {
             if !isUITesting { UserDefaults.standard.set(libraryGrouping.stored, forKey: LibraryGrouping.storageKey) }
         }
     }
-    /// Collapsed tag-category sections (category ID, or `uncategorisedKey`), shared by sidebar and tag panel.
-    var collapsedSections: Set<String> = []
     static let uncategorisedKey = "uncategorised"
 
     var isImporting = false
@@ -110,6 +108,8 @@ final class AppModel {
     var importProgress: ImportProgress?
     @ObservationIgnored private var importTask: Task<Void, Never>?
     var errorMessage: String?
+    /// A tag deletion or merge waiting for the user's yes (the tag menu, A14).
+    var tagConfirmation: TagConfirmation?
 
     init() {
         isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
@@ -153,7 +153,6 @@ final class AppModel {
                 self.errorMessage = error.localizedDescription
             }
         }
-        names.onStatus = { [weak self] in self?.statusMessage = $0 }
         names.onError = { [weak self] in self?.errorMessage = $0 }
         // A name sheet takes the keys, so the player gives up its focus.
         names.onPrompt = { [weak self] in self?.playerHasFocus = false }
@@ -230,15 +229,6 @@ final class AppModel {
     var openCategoryKey: String? {
         if case .category(let key) = rightPanel { return key }
         return nil
-    }
-
-    func isCollapsed(_ category: TagCategory?) -> Bool {
-        collapsedSections.contains(Self.sectionKey(category))
-    }
-
-    func setCollapsed(_ collapsed: Bool, _ category: TagCategory?) {
-        let key = Self.sectionKey(category)
-        if collapsed { collapsedSections.insert(key) } else { collapsedSections.remove(key) }
     }
 
     static func sectionKey(_ category: TagCategory?) -> String {
@@ -422,7 +412,6 @@ final class AppModel {
 
     func delete(_ category: TagCategory) {
         if openCategoryKey == Self.sectionKey(category) { rightPanel = nil }
-        collapsedSections.remove(Self.sectionKey(category))
         store.delete(category)
     }
 

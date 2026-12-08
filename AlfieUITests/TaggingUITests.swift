@@ -17,35 +17,39 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(tagRow("Jazz"))
         showLibrary()
         select("Alpha")
-        waitFor(value: "off", of: chip("Jazz"))
+        let add = element("panel-add-Genre")
+        waitFor(add)
+        add.click()
+        add.typeText("j")
+        waitFor(element("panel-suggestion-Jazz"))
+        XCTAssertFalse(chip("Jazz").exists)
     }
 
-    /// 4. Click a caption: the tag panel opens; toggle two chips; both pills appear.
-    func test04_tagPanelTogglesChips() {
+    /// 4. Click a caption: the details panel opens; add two existing tags from Mood's field; both show as
+    /// chips and in the card's subtitle.
+    func test04_detailPanelAddsExistingTags() {
         launch()
         select("Delta")
-        waitFor(value: "off", of: chip("Chill"))
-        chip("Chill").click()
-        chip("Focus").click()
-        waitFor(value: "on", of: chip("Chill"))
-        waitFor(value: "on", of: chip("Focus"))
+        XCTAssertFalse(chip("Chill").exists)
+        addTag("Chill", in: "Mood")
+        addTag("Focus", in: "Mood")
         waitFor(card("Delta"), labelContains: "Chill")
         waitFor(card("Delta"), labelContains: "Focus")
     }
 
-    /// 5. ⌘-select Alpha and Charlie: a chip on only one shows mixed; clicking it tags both.
+    /// 5. ⌘-select Alpha and Charlie: a tag on only one is an outlined chip (A12); clicking it tags both.
     func test05_mixedChipTagsTheWholeSelection() {
         launch()
         select("Alpha")
         XCUIElement.perform(withKeyModifiers: .command) { caption("Charlie").click() }
         waitFor(element("tag-panel"))
-        waitFor(value: "mixed", of: chip("Chill"))
+        waitFor(chip("Chill"), labelContains: "on some")
         chip("Chill").click()
-        waitFor(value: "on", of: chip("Chill"))
+        waitUntil("Chill is on both") { chip("Chill").label == "Chill" }
         waitFor(card("Charlie"), labelContains: "Chill")
     }
 
-    /// WP4 check: a chip toggled with three items selected changes all three.
+    /// WP4 check: a chip changed with three items selected changes all three; its cross removes it from all.
     func test05b_chipChangesEveryItemOfAThreeItemSelection() {
         launch()
         select("Alpha")
@@ -54,14 +58,14 @@ final class TaggingUITests: AlfieUITestCase {
             caption("Delta").click()
         }
         waitFor(element("tag-panel"))
-        waitFor(value: "mixed", of: chip("Focus"))
+        waitFor(chip("Focus"), labelContains: "on some")
         chip("Focus").click()
-        waitFor(value: "on", of: chip("Focus"))
+        waitUntil("Focus is on all three") { chip("Focus").label == "Focus" }
         for title in ["Alpha", "Bravo", "Delta"] {
             waitFor(card(title), labelContains: "Focus")
         }
-        chip("Focus").click()
-        waitFor(value: "off", of: chip("Focus"))
+        element("panel-chip-remove-Focus").click()
+        waitUntil("Focus is gone") { !chip("Focus").exists }
         waitFor(card("Bravo"), labelContains: "Chill")
         XCTAssertFalse(card("Bravo").label.contains("Focus"))
     }
@@ -85,18 +89,19 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertTrue(card.exists)
     }
 
-    /// 22. Creating a tag whose name exists in the category offers the existing tag; accepting tags the
-    /// selection with it and adds no second tag.
-    func test22_duplicateNewTagOffersTheExistingTag() {
+    /// 22. Typing a name that exists in the category offers that tag, not "create": picking it tags the
+    /// selection and adds no second tag.
+    func test22_existingNameOffersTheExistingTag() {
         launch()
         select("Alpha")
-        waitFor(value: "off", of: chip("Focus"))
-        element("panel-add-Mood").click()
-        enterName("focus")
-        let use = app.buttons["Use Existing Tag"].firstMatch
-        XCTAssertTrue(use.waitForExistence(timeout: 10), "the existing-tag offer appears")
-        use.click()
-        waitFor(value: "on", of: chip("Focus"))
+        let field = element("panel-add-Mood")
+        waitFor(field)
+        field.click()
+        field.typeText("focus")
+        waitFor(element("panel-suggestion-Focus"))
+        XCTAssertFalse(element("panel-create-focus").exists)
+        field.typeText("\r")
+        waitFor(chip("Focus"))
         openCategory("Mood")
         waitFor(tagRow("Focus"))
         let focusRows = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "panel-tag-Focus")
@@ -104,20 +109,61 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(tagRow("focus").exists)
     }
 
-    /// 23. Right-clicking a chip in the tag panel renames the tag everywhere, then deletes it.
-    func test23_tagPanelChipMenuRenamesAndDeletes() {
+    /// 23. Right-clicking a chip opens the tag menu (A14): Rename… renames the tag everywhere; Delete tag, on a
+    /// tag in use, asks first, then deletes it.
+    func test23_chipMenuRenamesAndDeletes() {
         launch()
         select("Alpha")
-        waitFor(value: "on", of: chip("Chill"))
+        waitFor(chip("Chill"))
         chip("Chill").rightClick()
-        app.menuItems["Rename…"].firstMatch.click()
+        for title in ["Show tagged", "Add to queue", "Rename…", "Move to category", "Merge into", "Delete tag"] {
+            XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
+        }
+        app.buttons["menu-item-Rename…"].firstMatch.click()
         clearAndType("Calm")
-        waitFor(value: "on", of: chip("Calm"))
+        waitFor(chip("Calm"))
         XCTAssertFalse(chip("Chill").exists)
+        waitFor(card("Bravo"), labelContains: "Calm")
 
         chip("Calm").rightClick()
-        app.menuItems["Delete Tag"].firstMatch.click()
+        app.buttons["menu-item-Delete tag"].firstMatch.click()
+        let confirm = app.buttons["tag-confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "deleting a tag in use asks first")
+        confirm.click()
         waitUntil("Calm is deleted") { !chip("Calm").exists }
-        XCTAssertTrue(chip("Focus").exists)
+        XCTAssertFalse(card("Bravo").label.contains("Calm"))
+    }
+
+    /// 36. "Create" in a category's dropdown makes a new tag there and tags the selection; clicking a
+    /// suggestion with the pointer adds it; the chip's cross removes it.
+    func test36_createTagFromTheDetailPanel() {
+        launch()
+        select("Delta")
+        let field = element("panel-add-Mood")
+        waitFor(field)
+        field.click()
+        field.typeText("Dreamy")
+        let create = element("panel-create-Dreamy")
+        waitFor(create)
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "add-tag-dropdown"
+        shot.lifetime = .keepAlways
+        add(shot)
+        create.click()
+        waitFor(chip("Dreamy"))
+        waitFor(card("Delta"), labelContains: "Dreamy")
+
+        field.click()
+        field.typeText("ch")
+        let chill = element("panel-suggestion-Chill")
+        waitFor(chill)
+        chill.click()
+        waitFor(chip("Chill"))
+
+        element("panel-chip-remove-Dreamy").click()
+        waitUntil("Dreamy is removed") { !chip("Dreamy").exists }
+        XCTAssertFalse(card("Delta").label.contains("Dreamy"))
+        openCategory("Mood")
+        waitFor(tagRow("Dreamy"))
     }
 }

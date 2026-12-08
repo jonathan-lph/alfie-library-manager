@@ -2,27 +2,6 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// Up to `limit` chips (the Settings ▸ General limit; 0 for all), then "+N" for the rest (the Library's list and
-/// grid). The caller reads the limit once, rather than every row keeping its own `@AppStorage`.
-struct LimitedTagChips: View {
-    let chips: [MediaRow.Chip]
-    let limit: Int
-
-    var body: some View {
-        let shown = limit > 0 ? limit : chips.count
-        HStack(spacing: 4) {
-            TagChips(chips: Array(chips.prefix(shown)))
-            if chips.count > shown {
-                Text("+\(chips.count - shown)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .help(chips.dropFirst(shown).map(\.name).joined(separator: ", "))
-                    .accessibilityIdentifier("more-tags")
-            }
-        }
-    }
-}
-
 struct TagChips: View {
     let chips: [MediaRow.Chip]
 
@@ -85,26 +64,5 @@ extension TagColor {
         case .pink: return .systemPink
         case .gray: return .systemGray
         }
-    }
-}
-
-enum TagAssignment {
-    enum State: String { case on, off, mixed }
-
-    /// on: every item has the tag; off: none; mixed: some.
-    @MainActor
-    static func state(of tag: Tag, on items: [MediaItem]) -> State {
-        let count = items.filter { $0.tagIDs.contains(tag.id) }.count
-        if count == 0 || items.isEmpty { return .off }
-        return count == items.count ? .on : .mixed
-    }
-
-    /// On when every item carries the tag; switching assigns or removes it for all of them.
-    @MainActor
-    static func binding(for tag: Tag, on items: [MediaItem], store: CatalogueStore) -> Binding<Bool> {
-        Binding(
-            get: { state(of: tag, on: items) == .on },
-            set: { store.setTag(tag, assigned: $0, on: items) }
-        )
     }
 }

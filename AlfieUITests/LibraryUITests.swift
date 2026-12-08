@@ -128,9 +128,7 @@ final class LibraryUITests: AlfieUITestCase {
         launch()
         select("Bravo")
         for name in ["Calm", "Deep"] {
-            element("panel-add-Mood").click()
-            enterName(name)
-            waitFor(value: "on", of: chip(name))
+            addTag(name, in: "Mood")
         }
         // Bravo: Calm, Chill, Deep, Focus.
         waitFor(card("Bravo"), labelContains: "+1")

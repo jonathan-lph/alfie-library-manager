@@ -43,7 +43,7 @@ struct ContentView: View {
             model.importMedia(from: files)
             return !files.isEmpty
         }
-        .sheet(isPresented: $names.isPresented, onDismiss: { model.names.sheetDidDismiss() }) {
+        .sheet(isPresented: $names.isPresented) {
             NamePromptSheet()
         }
         .alert(
@@ -57,21 +57,18 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
-        .alert(
-            "“\(model.names.existingTagOffer?.tagName ?? "")” Already Exists",
+        .confirmationDialog(
+            model.tagConfirmation?.title ?? "",
             isPresented: Binding(
-                get: { model.names.existingTagOffer != nil },
-                set: { if !$0 { model.names.existingTagOffer = nil } }
+                get: { model.tagConfirmation != nil },
+                set: { if !$0 { model.tagConfirmation = nil } }
             ),
-            presenting: model.names.existingTagOffer
-        ) { offer in
-            Button("Use Existing Tag") { model.names.acceptExistingTagOffer() }
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("use-existing-tag")
-            Button("Cancel", role: .cancel) { model.names.existingTagOffer = nil }
-        } message: { offer in
-            let count = offer.itemIDs.count
-            Text("\(offer.categoryName) already has a tag named “\(offer.tagName)”. Tag the \(count == 1 ? "selected item" : "\(count) selected items") with it instead?")
+            presenting: model.tagConfirmation
+        ) { confirmation in
+            Button(confirmation.confirmLabel, role: .destructive) { model.confirm(confirmation) }
+                .accessibilityIdentifier("tag-confirm")
+        } message: { confirmation in
+            Text(confirmation.message)
         }
         .onChange(of: model.playback.errorMessage) { _, message in
             if let message {
@@ -189,16 +186,7 @@ struct ContentView: View {
     private var rightPanel: some View {
         switch model.rightPanel {
         case .details:
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    IconButton(.panelRightClose, label: "Close Panel", size: .medium) { model.showsDetails = false }
-                        .accessibilityIdentifier("panel-close")
-                }
-                .padding(.horizontal, Spacing.md)
-                .padding(.top, Spacing.sm)
-                LibraryTagPanel(items: items, categories: categories, tags: tags)
-            }
+            LibraryTagPanel(items: items, categories: categories)
         case .queue:
             QueuePanel()
         case .category:
@@ -241,17 +229,16 @@ struct ContentView: View {
     }
 }
 
-/// The tag panel for the Library's selection. Its own view, so a selection change redraws the panel and not the
-/// whole window (which would filter the catalogue again and hand the grid or table a new array).
+/// The details panel for the Library's selection. Its own view, so a selection change redraws the panel and not
+/// the whole window (which would filter the catalogue again and hand the grid or list a new array).
 private struct LibraryTagPanel: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
     let categories: [TagCategory]
-    let tags: [Tag]
 
     var body: some View {
         let selection = model.selection
-        TagPanel(items: items.filter { selection.contains($0.id) }, categories: categories, tags: tags)
+        DetailPanel(items: items.filter { selection.contains($0.id) }, categories: categories)
     }
 }
 

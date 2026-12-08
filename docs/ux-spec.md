@@ -152,22 +152,31 @@ grid or list as the Library. It opens from Show Tagged on the Tags page.
 What "select" means: **selecting media opens this panel, and the panel edits the
 tags of everything selected.**
 
-- Header: thumbnail and title for one item; "N items selected" for several.
-- **Tags**
-  - Filter field at the top (filters tag names across all categories).
-  - One block per category, in creation order, collapsible. Header: name and **＋** (new tag in that category, assigned to
-    the selection immediately). If the category already has a tag of that name, an
-    alert offers **Use Existing Tag**, which assigns that tag instead.
-  - Tags are **toggle chips in a wrapping flow**, coloured by category: applied tags
-    first, then the rest alphabetically. Chips size to their text, so short and long
-    names both fit without truncation. A category with more than about 20 unapplied
-    tags shows the first rows and "Show all N".
-  - Chip states: **on** (every selected item has it), **off** (none), **mixed** (some
-    — shown with a dash; one click sets it on all, a second removes it from all).
-  - Right-clicking a chip shows the tag's menu: Add to Queue,
-    Rename…, Move to Category ▸, Delete Tag.
+Design pages 8, 12 and 13.
+
+- **Header**: the item's title (or "N items selected"), with the collapse button at the
+  right. For one item, a still **preview** under it: the poster frame or artwork, or the
+  placeholder (D10; it does not play).
+- **Tags**: one block per category, featured categories first (D8), then the rest in
+  their order. Each block is the category's name, then its **chips** (the tags the
+  selection has, A–Z) and an add-tag field, "Search <category>…", in one wrapping row.
+  - A chip's **×** removes the tag from every selected item. Right-clicking a chip opens
+    the **tag menu** (A14): Show tagged, Add to queue, Rename…, Move to category ▸,
+    Merge into ▸ (another tag of the category), then Delete tag. Deleting a tag that is
+    on media, and merging, ask first.
+  - With several items selected, a tag only some of them have is an **outlined** chip
+    (A12). Clicking it adds the tag to all of them; its × removes it from all.
+  - **The add-tag field** opens a dropdown while it has focus: the category's tags the
+    selection does not all have yet, those starting with what was typed first, then
+    A–Z (all of them before anything is typed). Typing a new name puts **"create"** at
+    the top, with a tag-plus icon: it makes the tag in this category and adds it. A
+    name that exists in the category (ignoring case and accents) is offered as that tag
+    instead, so there is never a second one. ↑ ↓ move the highlight (the first row is
+    highlighted once something is typed), Return or a click adds it, and the field
+    empties, ready for the next. Esc closes the dropdown, then leaves the field.
   - Changes apply immediately; there is no Save button.
-- **Metadata**, below the tags, as a **two-column grid** (label left, value right):
+- **Metadata**, below a line under the tags, as a **two-column grid** with no
+  background (A13; label left, value right):
   Title, File name, Kind, Duration, Date created (when the file has one), Date added,
   Location (with Show in Finder). With
   several items selected: Items, Total duration.
@@ -337,7 +346,7 @@ Other rules:
 |---|---|
 | Appearance | Dark only until a light theme is designed. The appearance setting is hidden, not deleted (proposal 0003, D1). |
 | Typeface and icons | PP Mori, bundled; Lucide icons, bundled as template SVGs. No SF Symbols in redesigned screens (D2, D3). |
-| Selecting | Card click (or row click) selects and opens the tag panel; tagging happens there, in bulk. Only Play buttons play. |
+| Selecting | Card click (or row click) selects and opens the details panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
 | Navigation | A rail with Library and Tags; no sidebar, no tag sections. A tag is reached from the Tags page and opens a single-tag page (D5). |
 | Right panel | One slot shared by the details, Queue and category panels; resizable from its leading edge, one remembered width (A7, D18, A23). |

@@ -94,7 +94,7 @@ C4Component
         Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
         Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
         Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, sharing LibrarySelection) and the Tags page; picks the right panel.")
-        Component(panel, "TagPanel", "SwiftUI", "Opens on selection. Toggle chips per category edit the tags of all selected media; metadata in a two-column grid.")
+        Component(panel, "DetailPanel", "SwiftUI", "Opens on selection. Per category: applied chips and an add-tag field (TagSuggestions) that edit the tags of all selected media; metadata in a two-column grid.")
         Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue; manage categories and their tags.")
         Component(chrome, "PlayerBar, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
         Component(keys, "ShortcutRouter + KeyboardSettings", "AppKit event monitor + SwiftUI", "Maps key presses to actions using the bindings. Keys without ⌘ act only while the player has focus. Settings pane records and validates shortcuts.")
@@ -298,8 +298,14 @@ reads the selection when it starts (`AppModel.dragIDs`). SwiftUI's `Table` was d
 here: it built a hosted view per cell and made the list lag at 1,000 items (proposal
 0001).
 
-**Tag in bulk.** Clicking a caption (or a row) selects media and opens `TagPanel`.
-Toggling a chip calls `CatalogueStore.setTag` for every selected item.
+**Tag in bulk.** Clicking a caption (or a row) selects media and opens `DetailPanel`.
+A category's add-tag field lists `TagSuggestions.suggestions` (the category's tags not
+on every selected item) and, when `TagSuggestions.offersCreate` says the name is new, a
+"create" row that calls `CatalogueStore.createTag(named:in:tagging:)`. Picking a tag, an
+outlined chip, or a chip's × calls `CatalogueStore.setTag` for every selected item. The
+dropdown is handed up as a preference and drawn over the panel's scroll view, so the
+scroll view does not clip it. The tag menu is `AppModel.tagMenu`; a deletion of a tag
+in use or a merge waits in `AppModel.tagConfirmation` for the user's yes.
 
 **Build a queue.** Adding a tag (*Add to Queue*, or dragging it onto the player bar) →
 `QueueService.enqueue(tag:)`; adding media, or *Add All to Queue* →
