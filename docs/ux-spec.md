@@ -30,8 +30,9 @@ for now (proposal 0003, D14).
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar**, across the full width on every page: the window's own buttons, centred in
-  the bar, and the search field in the middle. It stands in for the title bar: dragging
+- **Top bar**, across the full width on every page, with a divider along its bottom edge
+  like the other regions: the window's own buttons, centred in the bar and spaced half
+  a button apart (wider than the system's titlebar), and the search field in the middle. It stands in for the title bar: dragging
   it moves the window and double-clicking it zooms (or whatever System Settings says).
 - **Rail**: Library and Tags. The current page's item is highlighted; a tag page keeps
   Library highlighted.

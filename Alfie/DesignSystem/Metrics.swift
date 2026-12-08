@@ -102,9 +102,10 @@ enum Metrics {
     static let emptyStateIconSize: CGFloat = 48
     /// The strip over the right panel's leading edge that resizes it.
     static let resizeHandleWidth: CGFloat = 8
-    /// The window's close button's distance from the left edge, and the step to the next button.
+    /// The window's close button's distance from the left edge, and the step to the next button. The
+    /// buttons are 14 pt, so a step of 21 leaves a gap of half a button.
     static let trafficLightInset: CGFloat = 20
-    static let trafficLightSpacing: CGFloat = 20
+    static let trafficLightSpacing: CGFloat = 21
 }
 
 /// The shadow under menus and dropdowns, the only raised surfaces: very light, x 0, y 0, blur 8, 10% black.

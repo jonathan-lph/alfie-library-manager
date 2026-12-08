@@ -112,6 +112,11 @@ private struct TopBar: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: Metrics.topBarHeight)
+        // The divider along its bottom edge, as between the other regions. A background, so the search
+        // dropdown hanging below the bar draws over it.
+        .background(alignment: .bottom) {
+            Rectangle().fill(Theme.surface).frame(height: Metrics.divider).allowsHitTesting(false)
+        }
         .background(WindowDragArea())
         .background(Theme.base)
         .accessibilityElement(children: .contain)
