@@ -303,8 +303,9 @@ A category's add-tag field lists `TagSuggestions.suggestions` (the category's ta
 on every selected item) and, when `TagSuggestions.offersCreate` says the name is new, a
 "create" row that calls `CatalogueStore.createTag(named:in:tagging:)`. Picking a tag, an
 outlined chip, or a chip's × calls `CatalogueStore.setTag` for every selected item. The
-dropdown is handed up as a preference and drawn over the panel's scroll view, so the
-scroll view does not clip it. The tag menu is `AppModel.tagMenu`; a deletion of a tag
+dropdown is a `FloatingDropdown`: a borderless child panel above the window that never
+becomes key (so typing stays in the field), placed like the menus
+(`MenuPresenter.place`), so nothing in the window covers or clips it. The tag menu is `AppModel.tagMenu`; a deletion of a tag
 in use or a merge waits in `AppModel.tagConfirmation` for the user's yes.
 
 **Build a queue.** Adding a tag (*Add to Queue*, or dragging it onto the player bar) →

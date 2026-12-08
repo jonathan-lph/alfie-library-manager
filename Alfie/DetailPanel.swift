@@ -34,17 +34,6 @@ struct DetailPanel: View {
             .padding(.top, Spacing.md)
             .padding(.bottom, Spacing.xl)
         }
-        // The add-tag dropdowns are drawn here, over the scroll view, so it does not clip them.
-        .overlayPreferenceValue(TagDropdownKey.self) { dropdown in
-            if let dropdown {
-                GeometryReader { geometry in
-                    let field = geometry[dropdown.anchor]
-                    TagDropdownView(dropdown: dropdown)
-                        .frame(width: max(field.width, Metrics.menuMinWidth), alignment: .leading)
-                        .offset(x: field.minX, y: field.maxY + Spacing.xs)
-                }
-            }
-        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tag-panel")
     }
@@ -82,6 +71,8 @@ private struct CategoryTags: View {
     @State private var isDismissed = false
     @FocusState private var isFocused: Bool
     @State private var region = FieldRegion()
+    /// The field's frame, so the dropdown follows it when the panel scrolls.
+    @State private var fieldFrame: CGRect = .zero
     @State private var watcher = ClickOutsideWatcher()
 
     var body: some View {
@@ -108,12 +99,20 @@ private struct CategoryTags: View {
                 SearchField(placeholder: "Search \(category.name)…", text: $text, size: .small,
                             isFocused: $isFocused, onKey: { handle($0, rows: rows) },
                             identifier: "panel-add-\(category.name)")
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { region.field = $0 }
-                    .anchorPreference(key: TagDropdownKey.self, value: .bounds) { anchor in
-                        guard isFocused, !isDismissed, !rows.isEmpty else { return nil }
-                        return TagDropdown(anchor: anchor, categoryName: category.name, rows: rows,
-                                           highlighted: highlighted, choose: choose,
-                                           hover: { highlighted = $0 }, region: region)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                        region.field = $0
+                        fieldFrame = $0
+                    }
+                    // In a panel of its own, above the window: nothing covers or clips it.
+                    .background {
+                        FloatingDropdown(isPresented: isFocused && !isDismissed && !rows.isEmpty,
+                                         fieldFrame: fieldFrame, onFrame: { region.dropdown = $0 }) {
+                            TagDropdownView(dropdown: TagDropdown(
+                                categoryName: category.name, rows: rows, highlighted: highlighted,
+                                choose: choose, hover: { highlighted = $0 }
+                            ))
+                            .frame(width: max(fieldFrame.width, Metrics.menuMinWidth), alignment: .leading)
+                        }
                     }
             }
         }
@@ -188,7 +187,7 @@ private struct CategoryTags: View {
     }
 }
 
-/// An open add-tag dropdown, handed up to the panel to draw.
+/// What an open add-tag dropdown shows.
 struct TagDropdown {
     enum Row: Identifiable {
         case create(String)
@@ -202,35 +201,27 @@ struct TagDropdown {
         }
     }
 
-    let anchor: Anchor<CGRect>
     let categoryName: String
     let rows: [Row]
     let highlighted: Int?
     let choose: (Row) -> Void
     let hover: (Int?) -> Void
-    /// Where the dropdown is, so a click on it does not count as leaving the field.
-    let region: FieldRegion
 }
 
-/// An add-tag field and its dropdown, in SwiftUI's global space (the window's content, top-left origin).
+/// Where an add-tag field and its dropdown are, so a click on either does not count as leaving the field.
 /// Written straight from geometry changes, not observed, so nothing redraws for it.
 @MainActor
 final class FieldRegion {
+    /// In SwiftUI's global space (the window's content, top-left origin).
     var field: CGRect = .null
-    var dropdown: CGRect = .null
+    /// On screen: the dropdown is a window of its own.
+    var dropdown: NSRect = .null
 
     func contains(screenPoint point: NSPoint) -> Bool {
-        guard let window = NSApp.keyWindow ?? NSApp.mainWindow, let content = window.contentView else { return false }
+        if dropdown.contains(point) { return true }
+        guard let window = NSApp.mainWindow, let content = window.contentView else { return false }
         let inWindow = window.convertPoint(fromScreen: point)
-        let global = CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y)
-        return field.contains(global) || dropdown.contains(global)
-    }
-}
-
-private struct TagDropdownKey: PreferenceKey {
-    static var defaultValue: TagDropdown? { nil }
-    static func reduce(value: inout TagDropdown?, nextValue: () -> TagDropdown?) {
-        value = value ?? nextValue()
+        return field.contains(CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y))
     }
 }
 
@@ -261,8 +252,6 @@ private struct TagDropdownView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .menuElevation()
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { dropdown.region.dropdown = $0 }
-        .onDisappear { dropdown.region.dropdown = .null }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("panel-suggestions")
     }

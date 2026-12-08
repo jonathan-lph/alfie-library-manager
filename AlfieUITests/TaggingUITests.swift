@@ -21,7 +21,7 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(add)
         add.click()
         add.typeText("j")
-        waitFor(element("panel-suggestion-Jazz"))
+        waitFor(anywhere("panel-suggestion-Jazz"))
         XCTAssertFalse(chip("Jazz").exists)
     }
 
@@ -98,8 +98,8 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(field)
         field.click()
         field.typeText("focus")
-        waitFor(element("panel-suggestion-Focus"))
-        XCTAssertFalse(element("panel-create-focus").exists)
+        waitFor(anywhere("panel-suggestion-Focus"))
+        XCTAssertFalse(anywhere("panel-create-focus").exists)
         field.typeText("\r")
         waitFor(chip("Focus"))
         openCategory("Mood")
@@ -144,7 +144,7 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(field)
         field.click()
         field.typeText("Dreamy")
-        let create = element("panel-create-Dreamy")
+        let create = anywhere("panel-create-Dreamy")
         waitFor(create)
         let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
         shot.name = "add-tag-dropdown"
@@ -156,7 +156,7 @@ final class TaggingUITests: AlfieUITestCase {
 
         field.click()
         field.typeText("ch")
-        let chill = element("panel-suggestion-Chill")
+        let chill = anywhere("panel-suggestion-Chill")
         waitFor(chill)
         chill.click()
         waitFor(chip("Chill"))
@@ -176,6 +176,39 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(card("Delta").label.contains("Dreamy"))
         openCategory("Mood")
         waitFor(tagRow("Dreamy"))
+    }
+
+    /// 37. The add-tag dropdown floats above everything in the window and stays inside it: with enough tags
+    /// it reaches down over the player bar, and its last row can still be clicked there.
+    func test37_tagDropdownFloatsAboveThePlayerBar() {
+        launch()
+        select("Delta")
+        for index in 1...12 { addTag("Tone \(index)", in: "Mood") }
+        // Enough chips on Alpha to push its field to a second line, low in the panel.
+        select("Alpha")
+        for index in 1...5 { addTag("Tone \(index)", in: "Mood") }
+        element("panel-title").click()
+        let field = element("panel-add-Mood")
+        waitFor(field)
+        field.click()
+        let dropdown = anywhere("panel-suggestions")
+        waitFor(dropdown)
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "tag-dropdown-over-player-bar"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(window.contains(dropdown.frame), "\(dropdown.frame) is inside \(window)")
+        let playerTop = element("player-progress").frame.minY
+        XCTAssertGreaterThan(dropdown.frame.maxY, playerTop, "the dropdown reaches over the player bar")
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'panel-suggestion-'"))
+        let lowest = rows.allElementsBoundByIndex.filter { $0.isHittable }.max { $0.frame.maxY < $1.frame.maxY }
+        guard let lowest else { return XCTFail("no row to click") }
+        XCTAssertGreaterThan(lowest.frame.midY, playerTop, "the lowest row sits over the player bar")
+        let name = String(lowest.identifier.dropFirst("panel-suggestion-".count))
+        lowest.click()
+        waitFor(chip(name))
     }
 
     private func hasFocus(_ element: XCUIElement) -> Bool {

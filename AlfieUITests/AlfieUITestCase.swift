@@ -30,6 +30,12 @@ class AlfieUITestCase: XCTestCase {
         app.windows.firstMatch.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// Looks in every window of the app: for views in a window of their own, such as the details panel's
+    /// add-tag dropdown.
+    func anywhere(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
     func waitFor(_ element: XCUIElement, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) not found", file: file, line: line)
     }
@@ -95,7 +101,7 @@ class AlfieUITestCase: XCTestCase {
         waitFor(field)
         field.click()
         field.typeText(name)
-        waitFor(element("panel-suggestions"))
+        waitFor(anywhere("panel-suggestions"))
         field.typeText("\r")
         waitFor(chip(name))
     }

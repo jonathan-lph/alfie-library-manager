@@ -111,6 +111,10 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     Chill suggestion adds Chill and the field keeps the focus; a click on the Chill chip,
     then on the panel's title, leaves the field; Dreamy's × removes it, and the tag stays
     on the Tags page.
+37. With twelve Mood tags, Alpha's Mood field (pushed to a second line by five chips)
+    opens a dropdown that stays inside the window and reaches over the player bar; its
+    lowest row, over the bar, can be clicked (a screenshot
+    `tag-dropdown-over-player-bar` is kept).
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -171,6 +175,9 @@ These are easy to break again. Add any new one you hit.
   so a local event monitor (`ModifierClickRouter` in `MediaGridView.swift`) handles
   them from the cards' frames. Opening the details panel reflows the grid, so tests wait
   briefly after the first selection.
+- **Views in a window of their own** (the details panel's add-tag dropdown) are not
+  inside `app.windows.firstMatch`: find them with `anywhere(_:)`, which searches the
+  whole app.
 - **Dragging:** use `click(forDuration:thenDragTo:)`; `press(forDuration:thenDragTo:)`
   does not start a drag session.
 - **Identifiers on containers** are copied onto each child (the details panel's

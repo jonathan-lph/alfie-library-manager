@@ -176,7 +176,10 @@ Design pages 8, 12 and 13.
     instead, so there is never a second one. ↑ ↓ move the highlight (the first row is
     highlighted once something is typed), Return or a click adds it, and the field
     empties and keeps the focus, ready for the next. A click anywhere else (blank space,
-    a chip) leaves the field. Esc closes the dropdown, then leaves the field.
+    a chip) leaves the field. Esc closes the dropdown, then leaves the field. The
+    dropdown floats above everything in the window, the player bar included, and stays
+    inside the window: near its right edge it lines up with the field's right edge
+    instead, and with no room below it opens above the field.
   - Changes apply immediately; there is no Save button.
 - **Metadata**, below a line under the tags, as a **two-column grid** with no
   background (A13; label left, value right):
