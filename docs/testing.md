@@ -226,8 +226,6 @@ These are easy to break again. Add any new one you hit.
 - **Identifiers on containers** are copied onto each child (the details panel's
   `panel-metadata` grid reports every line with that identifier), so search inside a
   parent such as `tag-panel` instead.
-- **Pop-up menu items:** query them inside the pop-up (`picker.menuItems["All"]`); the
-  menu bar has hidden items with the same titles.
 - **Settings in the `ui-testing` suite** persist between runs; reset each one in
   `AlfieApp.init` (the tag limit is; so is the hidden appearance key).
 - **Stopping a test run** can leave an app instance the next run cannot terminate; the

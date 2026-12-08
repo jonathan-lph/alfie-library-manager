@@ -89,20 +89,6 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
     }
 }
 
-struct SettingsView: View {
-    var body: some View {
-        TabView {
-            GeneralSettingsView()
-                .tabItem { Label("General", systemImage: "gearshape") }
-            KeyboardSettingsView()
-                .tabItem { Label("Keyboard", systemImage: "keyboard") }
-                .accessibilityIdentifier("settings-keyboard")
-        }
-        .frame(width: 520)
-        .frame(minHeight: 420)
-    }
-}
-
 /// How many tag chips the Library shows per item before "+N". 0 means all of them.
 enum LibraryTagLimit {
     /// Named before Home became the Library; kept so the stored limit carries over.
@@ -111,22 +97,6 @@ enum LibraryTagLimit {
     static let choices = [1, 2, 3, 5, 0]
 
     static func label(_ limit: Int) -> String { limit == 0 ? "All" : "\(limit)" }
-}
-
-struct GeneralSettingsView: View {
-    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
-
-    var body: some View {
-        Form {
-            Picker("Tags shown per item in the Library", selection: $tagLimit) {
-                ForEach(LibraryTagLimit.choices, id: \.self) { limit in
-                    Text(LibraryTagLimit.label(limit)).tag(limit)
-                }
-            }
-            .accessibilityIdentifier("tag-limit-picker")
-        }
-        .formStyle(.grouped)
-    }
 }
 
 struct AppCommands: Commands {

@@ -342,11 +342,7 @@ items"). Dragging a tag or media onto the bar adds it to the queue.
 
 ## Keyboard
 
-Every action below has a shortcut that the user can change in **Settings ▸ General**
-
-- **Tags shown per item in the Library**: 1, 2, 3 (default), 5 or All.
-
-**Settings ▸ Keyboard**.
+Every action below has a shortcut that the user can change in **Settings ▸ Keyboard**.
 
 | Action | Default |
 |---|---|
@@ -388,14 +384,31 @@ Other rules:
 - Menus and tooltips always show the current binding, not the default.
 - A rebound shortcut follows the same rule: without ⌘ or ⌃ it needs player focus.
 
-**Settings ▸ Keyboard**
+## Settings
 
-- Table of actions with their current shortcut. Click a shortcut to record a new one;
-  Esc cancels; Delete clears it (the action stays available from menus).
+A separate window (⌘,) with two tabs, General and Keyboard, with Lucide icons. Not in the
+design: it uses the app's tokens (dark base, PP Mori, the pages' insets). Each pane is a
+list of titled sections; a row has the setting's name, sometimes a muted line about it,
+on the left and its control on the right, with surface dividers between rows. Choices
+are an outlined pill with the value and a chevron that opens the app's own menu.
+Appearance is hidden while the app is dark only. Later this may become a page in the
+main window, like the Tags page.
+
+**General**
+
+- **Library ▸ Tags shown per item**: 1, 2, 3 (default), 5 or All.
+
+**Keyboard**
+
+- **Shortcuts**: each action with its shortcut as a key cap. Click one to record a new
+  shortcut (it turns outlined and reads "Type shortcut…"); Esc cancels; Delete clears it
+  (it shows a muted "None"; the action stays available from menus). A hint sits under
+  the list.
 - A shortcut already used by another action, or by a fixed/system shortcut, is refused
-  with a message naming the conflict — never silently reassigned.
-- **Skip interval**: 5, 10 (default), 15 or 30 seconds, used by rewind/fast-forward.
-- **Restore Defaults** resets everything on the pane.
+  with a message under the list naming the conflict — never silently reassigned.
+- **Playback ▸ Skip interval**: 5, 10 (default), 15 or 30 seconds, used by
+  rewind/fast-forward.
+- **Restore Defaults** (bottom right) resets everything on the pane.
 
 ---
 

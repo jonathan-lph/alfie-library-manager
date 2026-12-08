@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M11 done. M12 onwards not started)
+M0 to M12 done. M13 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -568,6 +568,15 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 
 - No design (D4, A21). Restyle the General and Keyboard panes with the tokens and
   components; hide Appearance.
+- **Done 2026-12-08**, reviewed by Jonathan.
+  - `SettingsViews.swift` holds the window: Lucide tab icons; panes of titled sections
+    and rows (name, muted detail, control) with surface dividers; choices are an
+    outlined pill opening the custom menu (`ChoiceMenu`); shortcuts are key caps,
+    outlined while recording; Restore Defaults is a pill.
+  - The selected tab keeps the system accent (the app sets none). The Keyboard pane
+    scrolls in the default window height.
+  - UI tests: `setTagLimit` picks from the custom menu; 19 and 26 pass.
+  - Later (Jonathan): Settings becomes a page in the main window like the Tags page.
 
 ### M13 Import, empty states, drag-and-drop, toasts
 

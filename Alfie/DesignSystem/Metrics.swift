@@ -68,6 +68,11 @@ enum Metrics {
     static let playerBarHeight: CGFloat = 68
     /// The right panel opens at 35% of the window (`RightPanelWidth`) and resizes between this and half it.
     static let rightPanelMinWidth: CGFloat = 360
+    /// The Settings window (M12): its width, least height, a row's least height, a shortcut key cap's width.
+    static let settingsWidth: CGFloat = 560
+    static let settingsMinHeight: CGFloat = 460
+    static let settingsRowHeight: CGFloat = 40
+    static let shortcutWidth: CGFloat = 120
     static let cardWidth: CGFloat = 250
     static let thumbnailAspectRatio: CGFloat = 16 / 9
     static let divider: CGFloat = 1

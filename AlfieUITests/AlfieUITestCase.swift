@@ -380,8 +380,7 @@ class AlfieUITestCase: XCTestCase {
         openGeneralSettings()
         let picker = settings("tag-limit-picker")
         picker.click()
-        // Look inside the pop-up: the menu bar has hidden items with the same titles.
-        let item = picker.menuItems[label].firstMatch
+        let item = app.buttons["menu-item-\(label)"].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.click()
         closeSettings()

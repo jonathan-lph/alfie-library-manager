@@ -43,6 +43,10 @@ enum Icon: String, CaseIterable {
     case trash2 = "trash-2"
     case squareArrowUp = "square-arrow-up"
     case chevronRight = "chevron-right"
+    case chevronDown = "chevron-down"
+    // Settings
+    case settings, keyboard
+    case rotateCcw = "rotate-ccw"
     case starFilled = "star-filled"
     // Tags page
     case tagPlus = "tag-plus"
