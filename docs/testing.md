@@ -75,8 +75,10 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     longer does. Assigning K to a second action is refused with a conflict message.
     Restore Defaults brings Space back.
 20. Tags page: Mood lists Chill, Focus, then the new, unused Calm by amount ("Sorted by:
-    Amount"), and Calm, Chill, Focus by name; Delete tag from Calm's ⋯ removes it without
-    asking; dragging Focus onto a new Genre column moves it there.
+    Amount"); by name it keeps the direction (Focus, Chill, Calm) until Ascending gives
+    Calm, Chill, Focus. Calm's ⋯ menu keeps the row's buttons while the pointer is on the
+    menu; Delete tag removes it without asking; dragging Focus onto a new Genre column
+    moves it there.
 21. Retired with the playlist UI (D14).
 22. Typing "focus" in Mood's field offers the
     existing Focus and no "create" row; Return tags Alpha with it, and the Tags page
@@ -123,7 +125,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     chip menu's Show tagged (a no-op on the tag's own page) and from search. It has Sort
     but no Group and keeps Library lit; Back walks back page by page to the Library and
     closes the details opened on the way.
-39. The category menu: featuring Genre puts its column first with a star and Alpha's
+39. The category menu: featuring Genre puts its column first and fills its star (the
+    star itself toggles it too), and Alpha's
     subtitle then shows only Jazz; Move right does not pass the unfeatured Mood;
     unfeatured, Move left puts it first; Rename… renames it; Delete category asks first
     ("Its 1 tag…"), then Alpha loses Jazz and keeps Chill.
@@ -146,7 +149,7 @@ so tests can reach every part:
 | `MediaListRow` | `row-<key>` (label: title and subtitle as shown), `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
 | `QueueRow` | `queue-row-<key>`, `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
-| Tags page | `tags-page`, `tags-sort`, `tags-create-category`, `category-<name>` (a column), `category-heading-<name>` (right-click for its menu), `category-add-<name>` and `category-more-<name>` (on hover), `category-new-tag-<name>` (the field), `category-new-tag-error`, `section-featured` (the star) |
+| Tags page | `tags-page`, `tags-sort`, `tags-create-category`, `category-<name>` (a column), `category-heading-<name>` (right-click for its menu), `category-add-<name>` and `category-more-<name>` (on hover), `category-new-tag-<name>` (the field), `category-new-tag-error`, `category-star-<name>` (selected when featured) |
 | `TagChip` | `<prefix>-<name>`, `<prefix>-remove-<name>` (prefix `chip` by default) |
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
@@ -158,7 +161,9 @@ so tests can reach every part:
 
 Hover-only buttons (Play and Add to queue on a card, a row's actions) exist only while
 the pointer is over the item: hover first. A custom menu is its own window; query its
-rows from `app` (`app.buttons["menu-item-Add to queue"]`), not from the card.
+rows from `app` (`app.buttons["menu-item-Add to queue"]`), not from the card. While a
+menu shows, the card or row that opened it keeps its hover buttons (33, 35 and 20 check
+this with the pointer on the menu).
 
 ## Things that cost time
 

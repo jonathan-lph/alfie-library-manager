@@ -185,6 +185,10 @@ final class LibraryUITests: AlfieUITestCase {
         for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
             XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
         }
+        // With the pointer on the menu, the card keeps its hover buttons.
+        app.buttons["menu-item-Show in Finder"].firstMatch.hover()
+        usleep(300_000)
+        XCTAssertTrue(element("card-play-Charlie").exists, "the card stays hovered while its menu shows")
         app.buttons["menu-item-Add to queue"].firstMatch.click()
         waitFor(queueCount: 1)
         // The ⋯ button takes its own click: the card is not selected and the details stay closed.
@@ -220,7 +224,12 @@ final class LibraryUITests: AlfieUITestCase {
         for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
             XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
         }
+        // With the pointer on the menu, the row keeps its hover look: Play shows instead of the kind icon.
+        app.buttons["menu-item-Show in Finder"].firstMatch.hover()
+        usleep(300_000)
+        XCTAssertTrue(element("row-play-Delta").exists, "the row stays hovered while its menu shows")
         app.typeKey(.escape, modifierFlags: [])
+        waitUntil("the row is no longer hovered") { !element("row-play-Delta").exists }
         element("row-Bravo").hover()
         element("row-queue-Bravo").click()
         waitFor(queueCount: 1)

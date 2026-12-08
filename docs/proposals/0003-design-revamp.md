@@ -518,6 +518,12 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
     typing (this was test18's flake).
   - UI tests: 3 and 20 rewritten, 39 added (category menu), 22, 28, 36, 7b and the
     helpers moved to the columns.
+  - Review (Jonathan, 2026-12-08): the heading is centred on one line; the star is a
+    plain icon button by the count, hollow or filled, and toggles featuring; the tag
+    sort has Ascending / Descending (`TagSort` is key and direction, stored as
+    "amount:desc"); the new-tag field is a new `medium` search field, a tad taller
+    than a tag row; every ⋯ and right-click menu keeps its card, row or heading hovered
+    while it shows (`tracksMenuOpen`, `MenuPresenter`'s close callback).
 
 ### M11 Queue panel and playing screen
 

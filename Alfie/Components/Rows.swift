@@ -22,10 +22,12 @@ struct MediaListRow: View {
     var onTag: ((SubtitleTag) -> Void)?
 
     @State private var isHovered = false
+    /// A menu from the row's ⋯ or a right-click is showing: the row keeps its hover look.
+    @State private var isMenuOpen = false
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
-        let state = forced ?? InteractionState(isHovered: isHovered, isSelected: isSelected)
+        let state = forced ?? InteractionState(isHovered: isHovered || isMenuOpen, isSelected: isSelected)
         let active = state.isHovered || state.isSelected
         HStack(spacing: Spacing.md) {
             Group {
@@ -79,6 +81,7 @@ struct MediaListRow: View {
         .interactiveBackground(.row, state: state, in: RoundedRectangle(cornerRadius: Radius.row))
         .trackingHover($isHovered)
         .customContextMenu(menuItems)
+        .tracksMenuOpen($isMenuOpen)
         .accessibilityElement(children: .contain)
         // The title and the subtitle as shown ("Bravo, Chill, +1"), as on a card.
         .accessibilityLabel(tags.isEmpty ? title : "\(title), \(SubtitleText.summary(tags.map(\.name), limit: tagLimit))")
@@ -182,10 +185,12 @@ struct TagRow: View {
     var menuItems: () -> [MenuItem] = { [] }
 
     @State private var isHovered = false
+    /// A menu from the row's ⋯ or a right-click is showing: the row keeps its hover look.
+    @State private var isMenuOpen = false
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
-        let state = forced ?? InteractionState(isHovered: isHovered)
+        let state = forced ?? InteractionState(isHovered: isHovered || isMenuOpen)
         HStack(spacing: Spacing.sm) {
             Text("\(count)")
                 .font(FontFace.regular.monospacedDigitFont(size: TextStyle.caption.size))
@@ -213,6 +218,7 @@ struct TagRow: View {
         .interactiveBackground(.row, state: state, in: RoundedRectangle(cornerRadius: Radius.row))
         .trackingHover($isHovered)
         .customContextMenu(menuItems)
+        .tracksMenuOpen($isMenuOpen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(name), \(count) items")
         .accessibilityIdentifier("tag-row-\(key)")

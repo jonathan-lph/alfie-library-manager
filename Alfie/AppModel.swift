@@ -101,7 +101,7 @@ final class AppModel {
     /// How the Tags page orders each category's tags (A16).
     var tagSort: TagSort {
         didSet {
-            if !isUITesting { UserDefaults.standard.set(tagSort.rawValue, forKey: TagSort.storageKey) }
+            if !isUITesting { UserDefaults.standard.set(tagSort.stored, forKey: TagSort.storageKey) }
         }
     }
 
@@ -143,8 +143,8 @@ final class AppModel {
             .flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
         libraryGrouping = isUITesting ? .none : UserDefaults.standard.string(forKey: LibraryGrouping.storageKey)
             .map(LibraryGrouping.init(stored:)) ?? .none
-        tagSort = isUITesting ? .amount : UserDefaults.standard.string(forKey: TagSort.storageKey)
-            .flatMap(TagSort.init(rawValue:)) ?? .amount
+        tagSort = isUITesting ? TagSort() : UserDefaults.standard.string(forKey: TagSort.storageKey)
+            .flatMap(TagSort.init(stored:)) ?? TagSort()
         names = NamePromptModel(store: store)
         errorMessage = startupError
         if isUITesting {

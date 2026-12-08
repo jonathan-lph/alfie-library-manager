@@ -30,20 +30,30 @@ struct TagsPage: View {
         .accessibilityIdentifier("tags-page")
     }
 
-    /// "Sorted by: Amount" or "Name" (A16), always showing its value as drawn.
+    /// "Sorted by: Amount" or "Name" (A16), always showing its key; the menu also offers the direction, as the
+    /// Library's Sort does.
     private var sortPill: some View {
         WithMenuAnchor { anchor in
-            PillButton(icon: .arrowDownUp, label: "Sorted by", value: Self.title(model.tagSort)) {
-                anchor.present(TagSort.allCases.map { sort in
-                    .option(Self.title(sort), checked: model.tagSort == sort) { model.tagSort = sort }
-                })
+            PillButton(icon: .arrowDownUp, label: "Sorted by", value: Self.title(model.tagSort.key)) {
+                anchor.present(sortMenu)
             }
             .accessibilityIdentifier("tags-sort")
         }
     }
 
-    static func title(_ sort: TagSort) -> String {
-        switch sort {
+    private var sortMenu: [MenuItem] {
+        let sort = model.tagSort
+        return TagSort.Key.allCases.map { key in
+            .option(Self.title(key), checked: sort.key == key) { model.tagSort.key = key }
+        } + [
+            .separator,
+            .option("Ascending", checked: sort.ascending) { model.tagSort.ascending = true },
+            .option("Descending", checked: !sort.ascending) { model.tagSort.ascending = false },
+        ]
+    }
+
+    static func title(_ key: TagSort.Key) -> String {
+        switch key {
         case .amount: return "Amount"
         case .name: return "Name"
         }
@@ -58,6 +68,8 @@ private struct CategoryColumn: View {
     let categories: [TagCategory]
 
     @State private var isHovered = false
+    /// The heading's ⋯ menu, or its right-click menu, is showing: the heading keeps its hover buttons.
+    @State private var isMenuOpen = false
     @State private var isAdding = false
     @State private var isTargeted = false
 
@@ -66,7 +78,9 @@ private struct CategoryColumn: View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
             heading(count: tags.count)
             if isAdding {
+                // As wide as the rows' hover background below it.
                 NewTagField(category: category, isAdding: $isAdding)
+                    .padding(.horizontal, -Spacing.sm)
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -102,7 +116,9 @@ private struct CategoryColumn: View {
     }
 
     private func heading(count: Int) -> some View {
-        SectionHeading(title: category.name, count: count, isStarred: category.isFeatured) {
+        SectionHeading(title: category.name, count: count, isStarred: category.isFeatured,
+                       onStar: { model.store.setFeatured(!category.isFeatured, for: category) },
+                       starIdentifier: "category-star-\(category.name)") {
             HStack(spacing: Spacing.xxs) {
                 IconButton(.tagPlus, label: "Add tag", size: .small) { isAdding = true }
                     .accessibilityIdentifier("category-add-\(category.name)")
@@ -110,12 +126,13 @@ private struct CategoryColumn: View {
                     .accessibilityIdentifier("category-more-\(category.name)")
             }
             // Drawn only while the heading is hovered; VoiceOver reaches both through the heading's actions.
-            .opacity(isHovered ? 1 : 0)
-            .allowsHitTesting(isHovered)
+            .opacity(isHovered || isMenuOpen ? 1 : 0)
+            .allowsHitTesting(isHovered || isMenuOpen)
         }
         .contentShape(Rectangle())
         .trackingHover($isHovered)
         .customContextMenu { model.categoryMenu(for: category) }
+        .tracksMenuOpen($isMenuOpen)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: "Add tag") { isAdding = true }
         .accessibilityIdentifier("category-heading-\(category.name)")
@@ -154,7 +171,7 @@ private struct NewTagField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            SearchField(placeholder: "New tag in \(category.name)…", text: $name, size: .small,
+            SearchField(placeholder: "New tag in \(category.name)…", text: $name, size: .medium,
                         isFocused: $isFocused, onKey: handle, identifier: "category-new-tag-\(category.name)",
                         icon: .tagPlus, fillsWidth: true)
             if let error {

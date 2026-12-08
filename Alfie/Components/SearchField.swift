@@ -1,16 +1,28 @@
 import SwiftUI
 
-/// A text field with a search icon (pages 2 and 8). `large` sits in the top bar; `small` adds a tag inside
-/// the detail panel. Arrow keys, Return and Esc are passed to the owner so it can drive a dropdown.
+/// A text field with a search icon (pages 2, 8 and 15). `large` sits in the top bar; `small` adds a tag inside
+/// the detail panel; `medium`, as tall as a tag row, names a new tag on the Tags page. Arrow keys, Return
+/// and Esc are passed to the owner so it can drive a dropdown.
 struct SearchField: View {
     enum Size {
-        case large, small
+        /// The top bar's.
+        case large
+        /// A row's height and text: the Tags page's new-tag field (page 15).
+        case medium
+        /// A chip's height: the details panel's add-tag field.
+        case small
 
-        var height: CGFloat { self == .large ? Metrics.searchFieldLargeHeight : Metrics.searchFieldSmallHeight }
+        var height: CGFloat {
+            switch self {
+            case .large: return Metrics.searchFieldLargeHeight
+            case .medium: return Metrics.searchFieldMediumHeight
+            case .small: return Metrics.searchFieldSmallHeight
+            }
+        }
         var width: CGFloat { self == .large ? Metrics.searchFieldLargeWidth : Metrics.searchFieldSmallWidth }
-        var icon: IconSize { self == .large ? .medium : .xsmall }
-        var textStyle: TextStyle { self == .large ? .body : .caption }
-        var radius: CGFloat { self == .large ? Radius.row : Radius.chip }
+        var icon: IconSize { self == .large ? .medium : self == .medium ? .small : .xsmall }
+        var textStyle: TextStyle { self == .small ? .caption : .body }
+        var radius: CGFloat { self == .small ? Radius.chip : Radius.row }
         /// Large: the icon as far from the left edge as from the top and bottom.
         var padding: CGFloat { self == .large ? (height - icon.rawValue) / 2 : Spacing.sm }
     }

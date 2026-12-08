@@ -76,8 +76,9 @@ final class TaggingUITests: AlfieUITestCase {
     }
 
     /// 20. Tags page: Mood's column lists its tags by amount (Chill and Focus, two items each, before the
-    /// new, unused Calm), or by name; the choice shows on the pill. A row's ⋯ opens the tag menu, whose
-    /// Delete tag removes an unused tag at once; dragging a tag onto another column moves it there.
+    /// new, unused Calm), or by name either way round; the choice shows on the pill. A row's ⋯ opens the
+    /// tag menu, and the row keeps its buttons while the pointer is on the menu; Delete tag removes an unused
+    /// tag at once; dragging a tag onto another column moves it there.
     func test20_tagsPageAddsAndDeletesTags() {
         launch()
         showTags()
@@ -88,13 +89,20 @@ final class TaggingUITests: AlfieUITestCase {
         element("tags-sort").click()
         app.buttons["menu-item-Name"].firstMatch.click()
         waitFor(label: "Sorted by: Name", of: element("tags-sort"))
-        waitUntil("sorted by name") { tagNames(in: "Mood") == ["Calm", "Chill", "Focus"] }
+        waitUntil("sorted by name, still descending") { tagNames(in: "Mood") == ["Focus", "Chill", "Calm"] }
+        element("tags-sort").click()
+        app.buttons["menu-item-Ascending"].firstMatch.click()
+        waitUntil("sorted by name, A–Z") { tagNames(in: "Mood") == ["Calm", "Chill", "Focus"] }
 
         element("tags-sort").hover()
         tagRow("Calm").hover()
         let more = element("tag-row-more-Calm")
         waitFor(more)
         clickHoverButton(more)
+        // With the pointer on the menu, the row keeps its buttons.
+        app.buttons["menu-item-Rename…"].firstMatch.hover()
+        usleep(300_000)
+        XCTAssertTrue(more.exists, "the row stays hovered while its menu shows")
         app.buttons["menu-item-Delete tag"].firstMatch.click()
         waitUntil("Calm is deleted") { !tagRow("Calm").exists }
         XCTAssertFalse(app.buttons["tag-confirm"].exists, "an unused tag goes without asking")
@@ -107,9 +115,10 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertEqual(tagNames(in: "Mood"), ["Chill"])
     }
 
-    /// 39. The category menu: Feature category puts the column first with a star, and the subtitles then show
-    /// only featured tags; Move left and Move right reorder, never across featured ones; Rename…; Delete
-    /// category asks first, naming its tags and items, then removes the tags from the media.
+    /// 39. The category menu: Feature category puts the column first and fills its star (the star toggles it
+    /// too), and the subtitles then show only featured tags; Move left and Move right reorder, never across
+    /// featured ones; Rename…; Delete category asks first, naming its tags and items, then removes the tags
+    /// from the media.
     func test39_categoryMenuFeaturesMovesRenamesAndDeletes() {
         launch()
         showTags()
@@ -123,9 +132,10 @@ final class TaggingUITests: AlfieUITestCase {
 
         showTags()
         XCTAssertLessThan(column("Mood").frame.minX, column("Genre").frame.minX)
+        XCTAssertFalse(element("category-star-Genre").isSelected, "a hollow star")
         chooseCategoryMenu("Feature category", of: "Genre")
         waitUntil("Genre comes first") { column("Genre").frame.minX < column("Mood").frame.minX }
-        waitFor(column("Genre").descendants(matching: .any)["section-featured"])
+        waitUntil("its star fills") { element("category-star-Genre").isSelected }
         chooseCategoryMenu("Move right", of: "Genre")
         XCTAssertLessThan(column("Genre").frame.minX, column("Mood").frame.minX, "not past an unfeatured one")
         showLibrary()
@@ -133,8 +143,10 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(card("Alpha").label.contains("Chill"), "only featured tags in the subtitle")
 
         showTags()
-        chooseCategoryMenu("Unfeature category", of: "Genre")
+        // The star toggles it too.
+        element("category-star-Genre").click()
         waitUntil("Genre goes back") { column("Mood").frame.minX < column("Genre").frame.minX }
+        XCTAssertFalse(element("category-star-Genre").isSelected)
         chooseCategoryMenu("Move left", of: "Genre")
         waitUntil("Genre moves left") { column("Genre").frame.minX < column("Mood").frame.minX }
 

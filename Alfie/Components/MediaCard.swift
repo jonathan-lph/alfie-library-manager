@@ -29,13 +29,15 @@ struct MediaCard: View {
     var previewFrames: (() -> AsyncStream<Data>)?
 
     @State private var isHovered = false
+    /// A menu from the card's ⋯ or a right-click is showing: the card keeps its hover buttons.
+    @State private var isMenuOpen = false
     /// The preview's frames so far, and the one showing; empty shows the poster frame.
     @State private var frames: [NSImage] = []
     @State private var frameIndex = 0
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
-        let showsActions = forced?.isHovered ?? isHovered
+        let showsActions = forced?.isHovered ?? (isHovered || isMenuOpen)
         VStack(alignment: .leading, spacing: Spacing.sm) {
             // A click selects; with `onOpen`, a double-click also opens. The hover buttons sit above both.
             ThumbnailView(image: frames.isEmpty ? image : frames[frameIndex % frames.count], kind: kind, duration: duration)
@@ -92,6 +94,7 @@ struct MediaCard: View {
         }
         .trackingHover($isHovered)
         .customContextMenu(menuItems)
+        .tracksMenuOpen($isMenuOpen)
         .accessibilityElement(children: .contain)
         // The title and the subtitle as shown ("Bravo, Chill, +1"), so VoiceOver reads the card as it looks.
         .accessibilityLabel(tags.isEmpty ? title : "\(title), \(SubtitleText.summary(tags.map(\.name), limit: tagLimit))")

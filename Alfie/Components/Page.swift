@@ -39,12 +39,16 @@ extension PageHeader where Controls == EmptyView {
 struct SectionHeading<Trailing: View>: View {
     let title: String
     var count: Int?
-    /// A featured category (D8): a filled star before the count.
-    var isStarred = false
+    /// A category's featured star before the count (D8): hollow, filled once featured; a click toggles it.
+    /// `nil` draws no star.
+    var isStarred: Bool?
+    var onStar: () -> Void = {}
+    /// Identifier of the star button.
+    var starIdentifier = "section-star"
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        HStack(alignment: .center, spacing: Spacing.sm) {
             Text(title)
                 .textStyle(.heading)
                 .foregroundStyle(Theme.text)
@@ -52,15 +56,13 @@ struct SectionHeading<Trailing: View>: View {
                 .accessibilityAddTraits(.isHeader)
             trailing
             Spacer(minLength: Spacing.sm)
-            if isStarred {
-                IconView(.starFilled, size: .xsmall)
-                    .foregroundStyle(Theme.text)
-                    // The icon hides itself from VoiceOver; this element stands for it.
-                    .accessibilityElement()
-                    .accessibilityHidden(false)
-                    .accessibilityLabel("Featured")
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityIdentifier("section-featured")
+            if let isStarred {
+                // The same plain icon button either way; only the icon changes.
+                IconButton(isStarred ? .starFilled : .star,
+                           label: isStarred ? "Unfeature category" : "Feature category", size: .small,
+                           action: onStar)
+                    .accessibilityAddTraits(isStarred ? .isSelected : [])
+                    .accessibilityIdentifier(starIdentifier)
             }
             if let count {
                 Text("\(count)")

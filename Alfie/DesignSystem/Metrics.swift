@@ -82,6 +82,8 @@ enum Metrics {
     static let searchFieldLargeWidth: CGFloat = 490
     static let searchFieldSmallHeight: CGFloat = 22
     static let searchFieldSmallWidth: CGFloat = 160
+    /// A tad taller than a tag row (`tagRowHeight`), so the new-tag field reads as one.
+    static let searchFieldMediumHeight: CGFloat = 28
     static let menuRowHeight: CGFloat = 22
     static let menuMinWidth: CGFloat = 160
     static let menuMaxWidth: CGFloat = 280

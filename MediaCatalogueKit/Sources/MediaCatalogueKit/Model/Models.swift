@@ -141,22 +141,46 @@ public final class TagCategory {
     }
 }
 
-/// How the Tags page orders each category's tags (A16): by how many items have the tag, most first, or by
-/// name. Kept by the app.
-public enum TagSort: String, CaseIterable, Sendable {
-    case amount, name
+/// How the Tags page orders each category's tags (A16): by how many items have the tag, or by name, either
+/// way round. Kept by the app.
+public struct TagSort: Equatable, Sendable {
+    public enum Key: String, CaseIterable, Sendable {
+        case amount, name
+    }
+
+    public var key: Key
+    public var ascending: Bool
 
     public static let storageKey = "tagSort"
 
+    /// Most-used first, as the design shows.
+    public init(key: Key = .amount, ascending: Bool = false) {
+        self.key = key
+        self.ascending = ascending
+    }
+
+    /// "amount:desc" and the like.
+    public var stored: String { "\(key.rawValue):\(ascending ? "asc" : "desc")" }
+
+    public init?(stored: String) {
+        let parts = stored.split(separator: ":").map(String.init)
+        guard parts.count == 2, let key = Key(rawValue: parts[0]) else { return nil }
+        self.init(key: key, ascending: parts[1] != "desc")
+    }
+
     public func sorted(_ tags: [Tag]) -> [Tag] {
-        switch self {
+        let byName = tags.sortedByName
+        switch key {
         case .name:
-            return tags.sortedByName
+            return ascending ? byName : byName.reversed()
         case .amount:
-            // Name breaks ties, so equal counts read A–Z.
-            return tags.sortedByName.enumerated()
-                .sorted { $0.element.items.count != $1.element.items.count
-                    ? $0.element.items.count > $1.element.items.count : $0.offset < $1.offset }
+            // Equal counts keep A–Z either way round.
+            return byName.enumerated()
+                .sorted { lhs, rhs in
+                    let (a, b) = (lhs.element.items.count, rhs.element.items.count)
+                    if a != b { return ascending ? a < b : a > b }
+                    return lhs.offset < rhs.offset
+                }
                 .map(\.element)
         }
     }

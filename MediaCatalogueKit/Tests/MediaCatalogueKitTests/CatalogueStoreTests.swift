@@ -201,9 +201,18 @@ import Testing
         catalogue.store.setTag(a, assigned: true, on: [items[1]])
         let tags = catalogue.store.tags()
 
-        #expect(TagSort.amount.sorted(tags).map(\.name) == ["C", "a", "B", "Track 2", "Track 10"])
-        #expect(TagSort.name.sorted(tags).map(\.name) == ["a", "B", "C", "Track 2", "Track 10"])
-        #expect(TagSort(rawValue: TagSort.amount.rawValue) == .amount)
+        // The default: most used first; equal counts A–Z either way round.
+        #expect(TagSort().sorted(tags).map(\.name) == ["C", "a", "B", "Track 2", "Track 10"])
+        #expect(TagSort(key: .amount, ascending: true).sorted(tags).map(\.name)
+            == ["Track 2", "Track 10", "a", "B", "C"])
+        #expect(TagSort(key: .name, ascending: true).sorted(tags).map(\.name) == ["a", "B", "C", "Track 2", "Track 10"])
+        #expect(TagSort(key: .name, ascending: false).sorted(tags).map(\.name)
+            == ["Track 10", "Track 2", "C", "B", "a"])
+
+        let sort = TagSort(key: .name, ascending: false)
+        #expect(sort.stored == "name:desc")
+        #expect(TagSort(stored: sort.stored) == sort)
+        #expect(TagSort(stored: "nonsense") == nil)
     }
 
     @Test func renamingACategoryRejectsAnotherCategorysName() throws {

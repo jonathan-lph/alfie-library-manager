@@ -174,7 +174,10 @@ choice, Esc, a click outside, or when another window becomes key. Submenus line 
 their row from the fixed row heights. `MenuButton` opens a menu below itself; the
 `customContextMenu` modifier registers its view with `ContextMenuRegistry`, whose one
 event monitor opens the smallest registered region's menu on right-click or
-Control-click, so no view is laid over the content.
+Control-click, so no view is laid over the content. A view that sets `tracksMenuOpen`
+passes a binding down the environment; its `MenuButton`s and `customContextMenu` set it
+while their menu shows (`MenuPresenter` calls back once the menu closes), so cards, rows
+and headings keep their hover look with the pointer on the menu.
 
 Seams used by the tests: `PlayerEngine`, `MediaLocator`, `MediaMetadataReading` and
 `BookmarkCreating` are protocols, so `PlaybackController` and `MediaImporter` are
@@ -313,7 +316,7 @@ becomes key (so typing stays in the field), placed like the menus
 in use or a merge waits in `AppModel.tagConfirmation` for the user's yes.
 
 **Manage tags.** `TagsPage` lays out one column per category (`TagCategory.shownOrder`),
-its tags ordered by the kept `TagSort` (amount or name). The column heading's tag-plus
+its tags ordered by the kept `TagSort` (amount or name, ascending or descending). The column heading's tag-plus
 opens an inline field that calls `CatalogueStore.createTag(named:in:)`; its menu is
 `AppModel.categoryMenu` (featuring, Move left / right, rename, delete). Deleting a
 category with tags waits in `AppModel.tagConfirmation` as `.deleteCategory`; deleting

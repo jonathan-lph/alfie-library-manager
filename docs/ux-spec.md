@@ -121,6 +121,8 @@ gap below them.
 - Can be dragged onto the player bar or the Queue panel to add it.
 - **Card menu** (⋯ or right-click, A10): Play now, Add to queue, Show in Finder, then
   Remove from library. On a card in a multi-selection it acts on the whole selection.
+  While any ⋯ or right-click menu shows, the card, row or heading it came from keeps its
+  hover look and buttons, and the ⋯ looks pressed, even with the pointer on the menu.
 
 ### List mode
 
@@ -252,16 +254,20 @@ toggle it). Playing an item opens it.
 Design pages 10 and 15. For managing categories and their tags. There is no right panel
 of its own; the Queue panel can still open here.
 
-- Under the title, the **Sort pill** always shows its choice: "Sorted by: Amount" (most
-  items first, ties A–Z; the default) or "Name" (A–Z). It is remembered.
+- Under the title, the **Sort pill** always shows its key: "Sorted by: Amount" or "Name".
+  Its menu offers Amount, Name, then Ascending and Descending, as the Library's Sort
+  does. The default is Amount, descending (most used first). Equal amounts stay A–Z.
+  It is remembered.
 - One **column per category**, side by side in a row that scrolls sideways (A16):
   featured categories first, then the rest, each part in creation order. Every tag
   belongs to a category (D21); there is no Uncategorised column. Colours are gone from
   the UI (D9).
-- A column's **heading**: the name, then, while the pointer is on it, a **tag-plus**
-  button and **⋯**; at the right a filled **star** if the category is featured, and its
-  tag count.
-  - **Tag-plus** opens a field under the heading: Return adds the tag and keeps the field
+- A column's **heading**, all centred on one line: the name, then, while the pointer is
+  on it, a **tag-plus** button and **⋯**; at the right a **star** button and the tag
+  count. The star is hollow, or filled once the category is featured; clicking it
+  toggles featuring (the menu's Feature category does the same).
+  - **Tag-plus** opens a field under the heading, a little taller than a tag row: Return
+    adds the tag and keeps the field
     for the next name; a name the category has is refused with a message under the field;
     Esc, Return on an empty field, or a click elsewhere closes it.
   - **⋯ or a right-click** on the heading opens the category menu: Rename…, Feature

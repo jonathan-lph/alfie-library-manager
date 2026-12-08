@@ -277,12 +277,17 @@ final class MenuPresenter {
 
     /// The window the open menu belongs to: menus and submenus stay inside it where they fit.
     private var bounds: NSRect?
+    /// Called once when the open menu closes (the opener's `menuOpen` goes back to false).
+    private var onClose: (() -> Void)?
 
     /// Shows a menu below `anchor` (a rect in screen coordinates), aligned to its leading edge; where that
     /// would cross the window's right edge, aligned to its trailing edge, and where there is no room below,
     /// above it.
-    func present(_ items: [MenuItem], below anchor: NSRect, in window: NSWindow? = nil) {
+    func present(
+        _ items: [MenuItem], below anchor: NSRect, in window: NSWindow? = nil, onClose: (() -> Void)? = nil
+    ) {
         closeAll()
+        self.onClose = onClose
         bounds = (window ?? NSApp.mainWindow)?.frame
         show(items, level: 0, highlightFirst: false) { size, bounds in
             Self.place(size, x: anchor.minX, orX: anchor.maxX - size.width,
@@ -291,21 +296,27 @@ final class MenuPresenter {
     }
 
     /// Shows a menu below `anchor`'s view, or closes it if this click on that view just closed it.
-    func present(_ items: [MenuItem], from anchor: MenuAnchor) {
+    /// Returns whether a menu opened.
+    @discardableResult
+    func present(_ items: [MenuItem], from anchor: MenuAnchor, onClose: (() -> Void)? = nil) -> Bool {
         if closedSource === anchor, NSApp.currentEvent?.type == .leftMouseUp {
             clearClosedSource()
-            return
+            return false
         }
         clearClosedSource()
-        guard let rect = anchor.screenRect else { return }
-        present(items, below: rect, in: anchor.window)
+        guard let rect = anchor.screenRect else { return false }
+        present(items, below: rect, in: anchor.window, onClose: onClose)
         source = anchor
+        return isOpen
     }
 
     /// Shows a menu with its top-left corner at the pointer (right-click), or another corner where that
     /// keeps it inside the window.
-    func present(_ items: [MenuItem], at point: NSPoint, in window: NSWindow? = nil) {
+    func present(
+        _ items: [MenuItem], at point: NSPoint, in window: NSWindow? = nil, onClose: (() -> Void)? = nil
+    ) {
         closeAll()
+        self.onClose = onClose
         bounds = (window ?? NSApp.keyWindow ?? NSApp.mainWindow)?.frame
         show(items, level: 0, highlightFirst: false) { size, bounds in
             Self.place(size, x: point.x, orX: point.x - size.width, y: point.y - size.height, orY: point.y,
@@ -344,6 +355,9 @@ final class MenuPresenter {
             source = nil
             bounds = nil
             stopWatching()
+            let closed = onClose
+            onClose = nil
+            closed?()
         }
     }
 
@@ -472,9 +486,10 @@ final class MenuAnchor {
     var window: NSWindow? { view?.window }
     var isAttached: Bool { view != nil }
 
-    /// Opens `items` below the anchored view.
-    func present(_ items: [MenuItem]) {
-        MenuPresenter.shared.present(items, from: self)
+    /// Opens `items` below the anchored view. `menuOpen` (from `tracksMenuOpen`) is true while it shows.
+    func present(_ items: [MenuItem], menuOpen: Binding<Bool>? = nil) {
+        let opened = MenuPresenter.shared.present(items, from: self) { menuOpen?.wrappedValue = false }
+        if opened { menuOpen?.wrappedValue = true }
     }
 }
 
@@ -503,18 +518,54 @@ struct WithMenuAnchor<Content: View>: View {
     }
 }
 
-/// The ⋯ button that opens a menu (pages 8, 12, 15).
+/// The ⋯ button that opens a menu (pages 8, 12, 15). While the menu shows, the button looks pressed and the
+/// view around it that set `tracksMenuOpen` keeps its hover look.
 struct MenuButton: View {
     var icon: Icon = .ellipsis
     var label = "More"
     var size: IconButtonSize = .small
     let items: () -> [MenuItem]
 
+    @Environment(\.menuOpen) private var menuOpen
+    @State private var isOpen = false
+
     var body: some View {
         WithMenuAnchor { anchor in
-            IconButton(icon, label: label, size: size) { anchor.present(items()) }
-                .accessibilityAction(.showMenu) { anchor.present(items()) }
+            IconButton(icon, label: label, size: size, isToggled: isOpen) { open(anchor) }
+                .accessibilityAction(.showMenu) { open(anchor) }
         }
+    }
+
+    private func open(_ anchor: MenuAnchor) {
+        let both = Binding<Bool>(
+            get: { isOpen },
+            set: { value in
+                isOpen = value
+                menuOpen?.wrappedValue = value
+            }
+        )
+        anchor.present(items(), menuOpen: both)
+    }
+}
+
+private struct MenuOpenKey: EnvironmentKey {
+    static let defaultValue: Binding<Bool>? = nil
+}
+
+extension EnvironmentValues {
+    /// Set by `tracksMenuOpen`: the ⋯ buttons and right-click menu inside report whether their menu shows.
+    var menuOpen: Binding<Bool>? {
+        get { self[MenuOpenKey.self] }
+        set { self[MenuOpenKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Sets `isOpen` while a menu opened from inside this view (a ⋯ button, or a right-click on a
+    /// `customContextMenu` within) shows, so a row or card can keep its hover look and buttons meanwhile.
+    /// Apply it outside `customContextMenu`.
+    func tracksMenuOpen(_ isOpen: Binding<Bool>) -> some View {
+        environment(\.menuOpen, isOpen)
     }
 }
 
@@ -528,9 +579,11 @@ final class ContextMenuRegistry {
     private final class Entry {
         let anchor: MenuAnchor
         var items: () -> [MenuItem]
-        init(anchor: MenuAnchor, items: @escaping () -> [MenuItem]) {
+        var menuOpen: Binding<Bool>?
+        init(anchor: MenuAnchor, items: @escaping () -> [MenuItem], menuOpen: Binding<Bool>?) {
             self.anchor = anchor
             self.items = items
+            self.menuOpen = menuOpen
         }
     }
 
@@ -541,13 +594,14 @@ final class ContextMenuRegistry {
     private var frames: [ObjectIdentifier: CGRect] = [:]
     private var monitor: Any?
 
-    func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem]) {
+    func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem], menuOpen: Binding<Bool>? = nil) {
         // `Entry` is a class: setting `items` through `entries[_, default:]` would only read the default and
         // never store it.
         if let entry = entries[ObjectIdentifier(anchor)] {
             entry.items = items
+            entry.menuOpen = menuOpen
         } else {
-            entries[ObjectIdentifier(anchor)] = Entry(anchor: anchor, items: items)
+            entries[ObjectIdentifier(anchor)] = Entry(anchor: anchor, items: items, menuOpen: menuOpen)
         }
         startIfNeeded()
     }
@@ -596,7 +650,11 @@ final class ContextMenuRegistry {
         guard !items.isEmpty else { return false }
         // After this click is handled: opened now, the menu's own click watcher would see this same click
         // as one outside the menu and close it at once.
-        DispatchQueue.main.async { MenuPresenter.shared.present(items, at: point, in: window) }
+        let menuOpen = entry.menuOpen
+        DispatchQueue.main.async {
+            MenuPresenter.shared.present(items, at: point, in: window) { menuOpen?.wrappedValue = false }
+            menuOpen?.wrappedValue = true
+        }
         return true
     }
 }
@@ -604,6 +662,7 @@ final class ContextMenuRegistry {
 private struct ContextMenuSource: ViewModifier {
     let items: () -> [MenuItem]
     @State private var anchor = MenuAnchor()
+    @Environment(\.menuOpen) private var menuOpen
 
     func body(content: Content) -> some View {
         content
@@ -611,7 +670,7 @@ private struct ContextMenuSource: ViewModifier {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 ContextMenuRegistry.shared.setFrame(frame, for: anchor)
             }
-            .onAppear { ContextMenuRegistry.shared.register(anchor, items: items) }
+            .onAppear { ContextMenuRegistry.shared.register(anchor, items: items, menuOpen: menuOpen) }
             .onDisappear { ContextMenuRegistry.shared.unregister(anchor) }
             .accessibilityAction(.showMenu) {
                 if let rect = anchor.screenRect {
