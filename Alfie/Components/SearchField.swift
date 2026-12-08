@@ -51,6 +51,8 @@ struct SearchField: View {
         }
         .padding(.horizontal, size.padding)
         .frame(height: size.height)
+        // The small field keeps its width as text is typed, so it never jumps between lines of chips.
+        .frame(width: size == .small ? size.width : nil)
         .frame(maxWidth: size.width)
         .background {
             RoundedRectangle(cornerRadius: size.radius)

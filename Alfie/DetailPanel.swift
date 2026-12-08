@@ -111,7 +111,7 @@ private struct CategoryTags: View {
                                 categoryName: category.name, rows: rows, highlighted: highlighted,
                                 choose: choose, hover: { highlighted = $0 }
                             ))
-                            .frame(width: max(fieldFrame.width, Metrics.menuMinWidth), alignment: .leading)
+                            .frame(width: Metrics.searchFieldSmallWidth, alignment: .leading)
                         }
                     }
             }

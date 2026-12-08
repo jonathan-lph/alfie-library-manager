@@ -81,7 +81,7 @@ enum Metrics {
     static let searchFieldLargeHeight: CGFloat = 34
     static let searchFieldLargeWidth: CGFloat = 490
     static let searchFieldSmallHeight: CGFloat = 22
-    static let searchFieldSmallWidth: CGFloat = 150
+    static let searchFieldSmallWidth: CGFloat = 160
     static let menuRowHeight: CGFloat = 22
     static let menuMinWidth: CGFloat = 160
     static let menuMaxWidth: CGFloat = 280

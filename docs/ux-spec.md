@@ -159,7 +159,8 @@ Design pages 8, 12 and 13.
   placeholder (D10; it does not play).
 - **Tags**: one block per category, featured categories first (D8), then the rest in
   their order. Each block is the category's name, then its **chips** (the tags the
-  selection has, A–Z) and an add-tag field, "Search <category>…", in one wrapping row.
+  selection has, A–Z) and an add-tag field, "Search <category>…", in one wrapping row. The field is a fixed
+  160 pt wide, as wide as its dropdown, so typing never moves it to another line.
   - A chip's **×** removes the tag from every selected item. Clicking the chip itself does
     nothing, so only the × reacts to the pointer. Right-clicking a chip opens
     the **tag menu** (A14): Show tagged, Add to queue, Rename…, Move to category ▸,
