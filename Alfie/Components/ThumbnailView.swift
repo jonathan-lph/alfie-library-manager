@@ -30,8 +30,6 @@ struct ThumbnailView: View {
         .accessibilityElement(children: .ignore)
     }
 
-    /// The colour for an icon drawn straight onto this thumbnail.
-    static func bareIconColor(hasImage: Bool) -> Color { hasImage ? Theme.text : Theme.black }
 }
 
 /// "1:03:20" in a thumbnail's corner: black on the placeholder, as drawn; white on a backing over an image,

@@ -105,8 +105,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     row, opens a tag page with the Library highlighted; Back returns to the Tags page;
     the rail starts afresh.
 29. The details and Queue panels share the right slot; the queue button and ⌥⌘I toggle
-    them.
-30. Dragging the panel's leading edge narrows it; double-clicking the edge restores it.
+    them; opening the Queue panel clears the selection.
+30. The panel opens at 35% of the window; dragging its leading edge widens it, and it
+    reopens at that width; double-clicking the edge restores 35%.
 31. Dragging the top bar moves the window; double-clicking it zooms and unzooms.
 32. The player bar: shuffle and repeat show their state, mute toggles, the queue button
     opens and closes the Queue panel on the Tags page, and the thumbnail opens the playing
@@ -134,8 +135,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     chip menu's Show tagged (a no-op on the tag's own page) and from search. It has Sort
     but no Group and keeps Library lit; Back walks back page by page to the Library and
     closes the details opened on the way.
-39. The category menu: featuring Genre puts its column first and fills its star (the
-    star itself toggles it too), and Alpha's
+39. The category menu: Genre's hollow star shows only on hover; featuring Genre puts its
+    column first and fills its star, which then shows without hover (the star itself
+    toggles it too), and Alpha's
     subtitle then shows only Jazz; Move right does not pass the unfeatured Mood;
     unfeatured, Move left puts it first; Rename… renames it; Delete category asks first
     ("Its 1 tag…"), then Alpha loses Jazz and keeps Chill.

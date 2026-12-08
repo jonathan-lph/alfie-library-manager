@@ -60,8 +60,8 @@ struct TagsPage: View {
     }
 }
 
-/// One category: its heading (name; on hover the add-tag and ⋯ buttons; a star when featured; the tag
-/// count), an inline field while adding a tag (A17), then its tags.
+/// One category: its heading (name; on hover the add-tag and ⋯ buttons; the star, filled when featured and
+/// otherwise hollow on hover only; the tag count), an inline field while adding a tag (A17), then its tags.
 private struct CategoryColumn: View {
     @Environment(AppModel.self) private var model
     let category: TagCategory
@@ -117,6 +117,7 @@ private struct CategoryColumn: View {
 
     private func heading(count: Int) -> some View {
         SectionHeading(title: category.name, count: count, isStarred: category.isFeatured,
+                       showsHollowStar: isHovered || isMenuOpen,
                        onStar: { model.store.setFeatured(!category.isFeatured, for: category) },
                        starIdentifier: "category-star-\(category.name)") {
             HStack(spacing: Spacing.xxs) {

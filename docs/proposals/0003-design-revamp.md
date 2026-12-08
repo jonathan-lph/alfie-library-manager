@@ -88,7 +88,7 @@ milestones refer to them.
 | A20 | M4 | The line on the player bar's top edge is the scrubber (click or drag; it thickens on hover). Rewind and fast-forward jump by the Settings skip interval. |
 | A21 | M12 | Settings stays a separate window with General and Keyboard panes, restyled. "Tags shown per item" limits the subtitle. Appearance is hidden. |
 | A22 | M2 | Subtitle tag links and "+N" work on cards, list rows, queue rows and the player bar, **not in search suggestions** (plain text there). Clicking a tag does not select or play the item. An expanded subtitle collapses when **focus leaves** (a click elsewhere), not when the pointer leaves. |
-| A23 | M3 | The right panel resizes between 360 pt and half the window. One width, remembered, shared by the detail and Queue panels. Double-clicking the edge resets it. Cards keep their size; the grid changes its column count. |
+| A23 | M3 | The right panel resizes between 360 pt and half the window. It opens at 35% of the window; a resized width is remembered, shared by the detail and Queue panels. Double-clicking the edge resets it to 35% (changed in the M11 review). Cards keep their size; the grid changes its column count. |
 | A24 | M6 | Hover preview: frames generated lazily on first hover, off the main thread, at thumbnail size, cached on disk beside the thumbnails (never in the media folder). Starts after about 0.3 s, steps at about 4 frames per second, loops, no sound, **no progress line**. Leaving shows the poster frame; the next hover starts from frame 1. Frames appear as they are generated. Hover Play and Add to queue stay on top. Grid only; audio items have none. Speed, delay and N are kit constants to tune once seen running. |
 
 Further decisions that came out of the walkthrough:
@@ -181,7 +181,7 @@ bar ~68, right panel ~580 at 1440 wide, card ~250 with 16:9 thumbnail), elevatio
 | Page header | `group`, `arrow-down-up`, `grid-2x2`, `rows-2`, `arrow-left` |
 | Rows and cards | `play`, `list-plus`, `ellipsis`, `clock`, `x` |
 | Player bar | `rewind`, `skip-back`, `play`, `pause`, `skip-forward`, `fast-forward`, `shuffle`, `repeat`, `repeat-1`, `volume-1` (plus `volume-2`, `volume-x`), `list-video`, `maximize`, `minimize` |
-| Panels | `panel-right-close`, `list-start` (play next), `list-minus` (remove) |
+| Panels | `panel-right-close`, `list-start` (play next), `list-minus` (remove), `list-x` (clear the queue) |
 | Menus | `list-plus`, `folder-open`, `trash-2`, `pencil`, `square-arrow-up` (move to category), `star`, `chevron-right`, `library` (show tagged) |
 | Tags page | tag-with-plus (check Lucide's name), `book-plus` or `square-plus` (Create category), `star` filled |
 
@@ -555,6 +555,12 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   - Play no longer opens the Queue panel (D20).
   - UI tests: 9, 10, 13, 27, 32 rewritten; 40 and 41 added.
   - Not checked yet: real macOS full screen and the focus ring by hand.
+  - Review (Jonathan, 2026-12-08): panels take the pages' insets, with title and
+    collapse button centred; the panel opens at 35% of the window and keeps a resized
+    width (A23 changed: no fixed 580 pt default); Clear is a list-x icon button; the
+    queue row's Play is the card's (dimmed backdrop); a hollow category star shows only
+    on heading hover, a filled one always; opening the Queue panel clears the
+    selection. The Queue empty state is tuned in M13 with the other empty states.
 
 ### M12 Settings
 
@@ -564,8 +570,8 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 ### M13 Import, empty states, drag-and-drop, toasts
 
 - No design (D4, D12, D13). Import from the menu and by dragging files onto the window;
-  import progress and Stop in a toast; empty states for Library, tag page, Tags, Queue,
-  search with no results; re-verify every drag source and target that survives
+  import progress and Stop in a toast; empty states for Library, tag page, Tags, Queue
+  (needs tuning: M11 review), search with no results; re-verify every drag source and target that survives
   (onto the player bar, the Queue panel, a category column).
 - Remove the status bar.
 

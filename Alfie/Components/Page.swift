@@ -42,6 +42,8 @@ struct SectionHeading<Trailing: View>: View {
     /// A category's featured star before the count (D8): hollow, filled once featured; a click toggles it.
     /// `nil` draws no star.
     var isStarred: Bool?
+    /// Whether a hollow star shows: the caller passes the heading's hover. A filled star always shows.
+    var showsHollowStar = true
     var onStar: () -> Void = {}
     /// Identifier of the star button.
     var starIdentifier = "section-star"
@@ -61,6 +63,8 @@ struct SectionHeading<Trailing: View>: View {
                 IconButton(isStarred ? .starFilled : .star,
                            label: isStarred ? "Unfeature category" : "Feature category", size: .small,
                            action: onStar)
+                    .opacity(isStarred || showsHollowStar ? 1 : 0)
+                    .allowsHitTesting(isStarred || showsHollowStar)
                     .accessibilityAddTraits(isStarred ? .isSelected : [])
                     .accessibilityIdentifier(starIdentifier)
             }

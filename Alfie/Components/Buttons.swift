@@ -7,8 +7,6 @@ struct IconButton: View {
         case plain
         /// Over a thumbnail: white icon on translucent black.
         case overlay
-        /// No background; the icon in the given colour (Play over a thumbnail placeholder, page 6).
-        case bare(Color)
     }
 
     let icon: Icon
@@ -50,7 +48,6 @@ struct IconButton: View {
         switch style {
         case .plain: return .row
         case .overlay: return .overlay
-        case .bare: return StateColors(idle: nil, hover: nil, selected: nil)
         }
     }
 
@@ -58,7 +55,6 @@ struct IconButton: View {
         switch style {
         case .plain: return state.isHovered || state.isSelected || state.isPressed ? Theme.text : Theme.textMuted
         case .overlay: return Theme.text
-        case .bare(let color): return color
         }
     }
 }

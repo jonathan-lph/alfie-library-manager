@@ -1,7 +1,8 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Queue panel (D6, pages 6 and 14): the title with Clear beside it (D15) and the close button; the
+/// The Queue panel (D6, pages 6 and 14): the title with the Clear icon button beside it (D15) and the close
+/// button; the
 /// current item; "Playing next" with the items after it; then "Played" with those before it (not in the
 /// design: the queue keeps them, so the panel shows them). Each row plays, moves to play next or leaves the
 /// queue (A18). Dragging a row onto another puts it before that one; dropping below the rows puts it last.
@@ -15,14 +16,15 @@ struct QueuePanel: View {
         let items = model.queue.items
         VStack(alignment: .leading, spacing: Spacing.md) {
             header(isEmpty: items.isEmpty)
-                .padding(.horizontal, Spacing.lg)
+                .padding(.horizontal, Spacing.xl)
             if items.isEmpty {
                 empty
             } else {
                 list(items)
             }
         }
-        .padding(.top, Spacing.md)
+        // The same insets as the pages.
+        .padding(.top, Spacing.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(isTargeted ? Theme.surface.opacity(0.5) : .clear)
         .contentShape(Rectangle())
@@ -40,7 +42,7 @@ struct QueuePanel: View {
                 .foregroundStyle(Theme.text)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("panel-title")
-            PillButton(icon: .trash2, label: "Clear") { model.queue.clear() }
+            IconButton(.listX, label: "Clear queue", size: .medium) { model.queue.clear() }
                 .disabled(isEmpty)
                 .accessibilityIdentifier("queue-clear")
             Spacer(minLength: Spacing.sm)
@@ -54,7 +56,7 @@ struct QueuePanel: View {
             Text("The queue is empty").textStyle(.body).foregroundStyle(Theme.text)
             Text("Add a tag or media, or drag them here.").textStyle(.caption).foregroundStyle(Theme.textMuted)
         }
-        .padding(.horizontal, Spacing.lg)
+        .padding(.horizontal, Spacing.xl)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("queue-empty")
     }
@@ -78,7 +80,7 @@ struct QueuePanel: View {
                 }
             }
             // The rows' hover background reaches past the header's edge; their thumbnails line up with it.
-            .padding(.horizontal, Spacing.lg - Spacing.xs)
+            .padding(.horizontal, Spacing.xl - Spacing.xs)
             .padding(.bottom, Spacing.xl)
         }
         .scrollIndicators(.automatic)

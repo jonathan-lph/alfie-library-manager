@@ -77,7 +77,8 @@ final class NavigationUITests: AlfieUITestCase {
         XCTAssertFalse(element("page-back").exists)
     }
 
-    /// 29. One right-hand slot: the Queue panel replaces the tag panel, the queue button closes it again,
+    /// 29. One right-hand slot: the Queue panel replaces the tag panel and clears the selection, the queue
+    /// button closes it again,
     /// and Show / Hide Details (⌥⌘I) toggles the details on the Library.
     func test29_panelsShareTheRightSlot() {
         launch()
@@ -86,8 +87,10 @@ final class NavigationUITests: AlfieUITestCase {
         queueButton.click()
         waitFor(element("queue-list"))
         XCTAssertFalse(element("tag-panel").exists)
+        waitUntil("the selection goes with the details") { !element("card-Alpha").isSelected }
         queueButton.click()
         waitUntil("the Queue panel closes") { !element("right-panel").exists }
+        XCTAssertFalse(element("card-Alpha").isSelected)
 
         press("i", [.option, .command])
         waitFor(element("tag-panel"))
@@ -95,7 +98,8 @@ final class NavigationUITests: AlfieUITestCase {
         waitUntil("the details close") { !element("right-panel").exists }
     }
 
-    /// 30. Dragging the panel's leading edge narrows it; double-clicking the edge restores the width.
+    /// 30. The panel opens at 35% of the window. Dragging its leading edge widens it (35% is near the 360 pt
+    /// minimum), and it reopens at that width; double-clicking the edge restores 35%.
     func test30_panelResizesFromItsEdge() {
         launch()
         openQueuePanel()
@@ -104,11 +108,20 @@ final class NavigationUITests: AlfieUITestCase {
         waitFor(handle)
         waitUntilStill(panel)
         let start = panel.frame.width
+        // The panel's own content: the slot's frame also takes in the handle hanging past its edge.
+        let window = app.windows.firstMatch.frame.width
+        XCTAssertEqual(element("queue-list").frame.width, window * 0.35, accuracy: 3, "opens at 35% of the window")
 
         let grip = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        grip.click(forDuration: 0.3, thenDragTo: grip.withOffset(CGVector(dx: 100, dy: 0)),
+        grip.click(forDuration: 0.3, thenDragTo: grip.withOffset(CGVector(dx: -100, dy: 0)),
                    withVelocity: .slow, thenHoldForDuration: 0.2)
-        waitUntil("the panel narrows") { panel.frame.width < start - 50 }
+        waitUntil("the panel widens") { panel.frame.width > start + 50 }
+        let resized = panel.frame.width
+        queueButton.click()
+        waitUntil("the panel closes") { !panel.exists }
+        openQueuePanel()
+        waitUntilStill(panel)
+        XCTAssertEqual(panel.frame.width, resized, accuracy: 2, "a resized width is kept")
 
         handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleClick()
         waitUntil("the width is restored") { abs(panel.frame.width - start) < 2 }

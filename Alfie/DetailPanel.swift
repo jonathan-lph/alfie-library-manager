@@ -30,8 +30,9 @@ struct DetailPanel: View {
                     MetadataGrid(items: items)
                 }
             }
-            .padding(.horizontal, Spacing.lg)
-            .padding(.top, Spacing.md)
+            // The same insets as the pages.
+            .padding(.horizontal, Spacing.xl)
+            .padding(.top, Spacing.lg)
             .padding(.bottom, Spacing.xl)
         }
         .accessibilityElement(children: .contain)
@@ -39,7 +40,7 @@ struct DetailPanel: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+        HStack(alignment: .center, spacing: Spacing.sm) {
             Text(items.count == 1 ? items[0].title : items.isEmpty ? "No selection" : "\(items.count) items selected")
                 .textStyle(.title)
                 .foregroundStyle(items.isEmpty ? Theme.textMuted : Theme.text)

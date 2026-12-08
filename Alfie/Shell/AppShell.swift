@@ -32,7 +32,10 @@ struct AppShell<Page: View, Panel: View>: View {
     /// The page, with the panel sliding in over its right edge. The page resizes in one step, unanimated,
     /// so its cards reflow once rather than through every width the panel passes.
     private func content(width available: CGFloat) -> some View {
-        let panelWidth = RightPanelWidth.clamped(model.rightPanelWidth, windowWidth: available)
+        // The rail and its divider are left of `available`; the initial share is of the whole window.
+        let windowWidth = available + Metrics.railWidth + Metrics.divider
+        let panelWidth = RightPanelWidth.clamped(
+            model.rightPanelWidth ?? RightPanelWidth.initial(windowWidth: windowWidth), windowWidth: available)
         return ZStack(alignment: .trailing) {
             page
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -49,7 +52,7 @@ struct AppShell<Page: View, Panel: View>: View {
 }
 
 /// Holds whichever right panel is open, with a leading edge that resizes it (D18, A23): drag it between
-/// the minimum and half the window; double-click it to return to the standard width.
+/// the minimum and half the window; double-click it to return to the initial 35% of the window.
 private struct RightPanelSlot<Content: View>: View {
     @Environment(AppModel.self) private var model
     let width: CGFloat
@@ -90,7 +93,8 @@ private struct RightPanelSlot<Content: View>: View {
                     }
                     .onEnded { _ in dragStartWidth = nil }
             )
-            .onTapGesture(count: 2) { model.rightPanelWidth = RightPanelWidth.standard }
+            // Back to the initial share of the window.
+            .onTapGesture(count: 2) { model.rightPanelWidth = nil }
             .accessibilityElement()
             .accessibilityLabel("Panel width")
             .accessibilityValue("\(Int(width.rounded())) points")

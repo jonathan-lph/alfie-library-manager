@@ -145,9 +145,8 @@ struct QueueRow: View {
                 .frame(width: Metrics.queueThumbnailWidth)
                 .overlay {
                     if state.isHovered {
-                        IconButton(.play, label: "Play", size: .medium,
-                                   style: image == nil ? .bare(ThumbnailView.bareIconColor(hasImage: false)) : .overlay,
-                                   action: onPlay)
+                        // As on a Library card: the dimmed round backdrop, on artwork and placeholder alike.
+                        IconButton(.play, label: "Play", size: .large, style: .overlay, action: onPlay)
                             .accessibilityIdentifier("queue-play-\(key)")
                     }
                 }

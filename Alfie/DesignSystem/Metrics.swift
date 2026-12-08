@@ -66,8 +66,7 @@ enum Metrics {
     /// The search field with `Spacing.sm` above and below (shorter than the design's 72, the user's call).
     static let topBarHeight: CGFloat = searchFieldLargeHeight + 2 * Spacing.sm
     static let playerBarHeight: CGFloat = 68
-    /// The right panel's default width; it resizes between `rightPanelMinWidth` and half the window (A23).
-    static let rightPanelWidth: CGFloat = 580
+    /// The right panel opens at 35% of the window (`RightPanelWidth`) and resizes between this and half it.
     static let rightPanelMinWidth: CGFloat = 360
     static let cardWidth: CGFloat = 250
     static let thumbnailAspectRatio: CGFloat = 16 / 9

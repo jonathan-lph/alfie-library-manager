@@ -116,7 +116,7 @@ final class TaggingUITests: AlfieUITestCase {
     }
 
     /// 39. The category menu: Feature category puts the column first and fills its star (the star toggles it
-    /// too), and the subtitles then show only featured tags; Move left and Move right reorder, never across
+    /// too; hollow, it shows only on hover, filled always), and the subtitles then show only featured tags; Move left and Move right reorder, never across
     /// featured ones; Rename…; Delete category asks first, naming its tags and items, then removes the tags
     /// from the media.
     func test39_categoryMenuFeaturesMovesRenamesAndDeletes() {
@@ -132,10 +132,14 @@ final class TaggingUITests: AlfieUITestCase {
 
         showTags()
         XCTAssertLessThan(column("Mood").frame.minX, column("Genre").frame.minX)
-        XCTAssertFalse(element("category-star-Genre").isSelected, "a hollow star")
+        element("tags-sort").hover()
+        XCTAssertFalse(element("category-star-Genre").exists, "a hollow star shows only on hover")
+        XCTAssertFalse(categoryButton("star", of: "Genre").isSelected, "a hollow star on hover")
         chooseCategoryMenu("Feature category", of: "Genre")
         waitUntil("Genre comes first") { column("Genre").frame.minX < column("Mood").frame.minX }
         waitUntil("its star fills") { element("category-star-Genre").isSelected }
+        element("tags-sort").hover()
+        XCTAssertTrue(element("category-star-Genre").exists, "a filled star shows without hover")
         chooseCategoryMenu("Move right", of: "Genre")
         XCTAssertLessThan(column("Genre").frame.minX, column("Mood").frame.minX, "not past an unfeatured one")
         showLibrary()
@@ -146,7 +150,7 @@ final class TaggingUITests: AlfieUITestCase {
         // The star toggles it too.
         element("category-star-Genre").click()
         waitUntil("Genre goes back") { column("Mood").frame.minX < column("Genre").frame.minX }
-        XCTAssertFalse(element("category-star-Genre").isSelected)
+        XCTAssertFalse(categoryButton("star", of: "Genre").isSelected)
         chooseCategoryMenu("Move left", of: "Genre")
         waitUntil("Genre moves left") { column("Genre").frame.minX < column("Mood").frame.minX }
 

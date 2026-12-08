@@ -23,11 +23,17 @@ enum RightPanel: Equatable {
 }
 
 /// The right panel's width: one value, shared by every panel, kept between `minimum` and half the window
-/// (A23). Remembered across launches.
+/// (A23). It opens at `initialShare` of the window until the user resizes it; a resized width is remembered
+/// across launches.
 enum RightPanelWidth {
     static let storageKey = "rightPanelWidth"
-    static let standard = Metrics.rightPanelWidth
+    static let initialShare: CGFloat = 0.35
     static let minimum = Metrics.rightPanelMinWidth
+
+    /// The width before any resize: a share of the whole window (rail included).
+    static func initial(windowWidth: CGFloat) -> CGFloat {
+        windowWidth * initialShare
+    }
 
     /// `width` limited to what a window `windowWidth` wide allows.
     static func clamped(_ width: CGFloat, windowWidth: CGFloat) -> CGFloat {
@@ -73,10 +79,16 @@ final class AppModel {
     var selection: Set<UUID> = []
     /// The open right-hand panel, if any.
     var rightPanel: RightPanel?
-    /// The right panel's width as the user left it; `RightPanelWidth.clamped` fits it to the window.
-    var rightPanelWidth: CGFloat {
+    /// The right panel's width as the user resized it; `nil` until then, when it is `RightPanelWidth.initial`.
+    /// `RightPanelWidth.clamped` fits it to the window.
+    var rightPanelWidth: CGFloat? {
         didSet {
-            if !isUITesting { UserDefaults.standard.set(Double(rightPanelWidth), forKey: RightPanelWidth.storageKey) }
+            guard !isUITesting else { return }
+            if let rightPanelWidth {
+                UserDefaults.standard.set(Double(rightPanelWidth), forKey: RightPanelWidth.storageKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: RightPanelWidth.storageKey)
+            }
         }
     }
     var viewMode: LibraryViewMode {
@@ -136,7 +148,7 @@ final class AppModel {
         viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: LibraryViewMode.storageKey)
             .flatMap(LibraryViewMode.init(rawValue:)) ?? .grid
         let storedWidth = UserDefaults.standard.double(forKey: RightPanelWidth.storageKey)
-        rightPanelWidth = isUITesting || storedWidth == 0 ? RightPanelWidth.standard : CGFloat(storedWidth)
+        rightPanelWidth = isUITesting || storedWidth == 0 ? nil : CGFloat(storedWidth)
         librarySort = isUITesting ? LibrarySort() : UserDefaults.standard.string(forKey: LibrarySort.storageKey)
             .flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
         libraryGrouping = isUITesting ? .none : UserDefaults.standard.string(forKey: LibraryGrouping.storageKey)
@@ -226,8 +238,14 @@ final class AppModel {
 
     var showsQueue: Bool { rightPanel == .queue }
 
+    /// The Queue panel replaces the details, so the selection they showed goes with them.
     func toggleQueue() {
-        rightPanel = showsQueue ? nil : .queue
+        if showsQueue {
+            rightPanel = nil
+        } else {
+            selection = []
+            rightPanel = .queue
+        }
     }
 
     /// Details only belong to the pages that list media.

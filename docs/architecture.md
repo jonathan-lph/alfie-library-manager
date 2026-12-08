@@ -288,7 +288,8 @@ page under it, which `ContentView` keeps drawn, hidden, so it keeps its scroll p
 Leaving `.playing` pauses a video and ends full screen. A change of `page` clears the
 selection and closes the details panel; the Queue panel stays. The right panel is one
 `AppModel.rightPanel` value, so opening one panel replaces another; its width is one
-remembered value, fitted to the window by `RightPanelWidth.clamped`.
+remembered value once the user resizes it (until then 35% of the window,
+`RightPanelWidth.initial`), fitted to the window by `RightPanelWidth.clamped`.
 
 **Window chrome.** The window hides its title bar. `WindowChrome` makes the title bar as
 tall as the top bar so the window's buttons sit centred in it, and applies that again

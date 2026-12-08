@@ -47,10 +47,14 @@ for now (proposal 0003, D14).
 - **Right panel**: one slot, holding one panel at a time. The details panel (the
   selection's tags and metadata) belongs to the Library and tag pages; the Queue panel
   shows on every page. Opening one replaces the other; the collapse button at its top
-  right closes it. Changing page closes the details and keeps the Queue panel.
-- The panel slides in over the page's right edge; the page narrows in one step. Its
-  leading edge resizes it: drag between 360 pt and half the window; double-click to
-  return to the standard width (580 pt). One width, remembered, for every panel.
+  right closes it. Changing page closes the details and keeps the Queue panel. Opening
+  the Queue panel clears the selection, since the details it replaces showed it.
+- A panel has the pages' insets, and its title and collapse button are centred on one
+  line.
+- The panel slides in over the page's right edge; the page narrows in one step. It
+  opens at 35% of the window. Its leading edge resizes it: drag between 360 pt and half
+  the window. Once resized, that width is kept, across launches too; double-click the
+  edge to return to 35%. One width for every panel.
 
 A playing video is never shown inside a page; it fills the window (see "Video").
 
@@ -234,14 +238,16 @@ next. It is saved with the catalogue and survives relaunch.
 Show Queue, ⌘U; both toggle it). Nothing else opens or closes it: playing does not, and
 it stays open across pages, the playing screen included (D20).
 
-- Header: "Queue" with **Clear** beside it (D15), and the collapse button at the right.
+- Header: "Queue" with **Clear** beside it (D15), an icon button (list-x) with no text,
+  and the collapse button at the right.
   The count is on the queue button's accessibility label, not in the panel.
 - The current item at the top, its title semibold. Then **Playing next**: the items
   after it. Then **Played**: the items before it, which the queue keeps (not in the
   design). With nothing current, everything is under Playing next.
 - A row is a thumbnail, title and subtitle (tag links, A22). On hover: **Play** over the
   thumbnail, then **Play next** (moves it to just after the current item; not on the
-  current item) and **Remove from queue** at the right (A18). Right-click offers Play,
+  current item) and **Remove from queue** at the right (A18). The Play is the Library
+  card's: a large button on a dimmed round backdrop. Right-click offers Play,
   Play next, Show in Finder, then Remove from queue. VoiceOver reaches the same three as
   actions on the row.
 - Drag a row onto another to put it before that one; drop it below the rows to put it
@@ -286,8 +292,9 @@ of its own; the Queue panel can still open here.
   the UI (D9).
 - A column's **heading**, all centred on one line: the name, then, while the pointer is
   on it, a **tag-plus** button and **⋯**; at the right a **star** button and the tag
-  count. The star is hollow, or filled once the category is featured; clicking it
-  toggles featuring (the menu's Feature category does the same).
+  count. A featured category's star is filled and always shows; otherwise it is hollow
+  and shows only while the pointer is on the heading. Clicking it toggles featuring (the
+  menu's Feature category does the same).
   - **Tag-plus** opens a field under the heading, a little taller than a tag row: Return
     adds the tag and keeps the field
     for the next name; a name the category has is refused with a message under the field;
