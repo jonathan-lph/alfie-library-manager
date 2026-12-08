@@ -13,21 +13,21 @@ struct ContentView: View {
         @Bindable var model = model
         @Bindable var names = model.names
 
-        // The normal layout stays in place under the video, so leaving full screen finds the page exactly as
-        // it was.
+        // The normal layout stays in place under a full-screen video, so leaving full screen finds the playing
+        // screen, and the page under it, exactly as they were.
         ZStack {
             AppShell(showsPanel: showsPanel) {
                 page
             } panel: {
                 rightPanel
             }
-            .accessibilityHidden(model.video.isWatching)
-            if model.video.isWatching {
+            .accessibilityHidden(model.fullScreen.isFullScreen)
+            if model.fullScreen.isFullScreen {
                 VideoScreen()
                     .ignoresSafeArea()
             }
         }
-        .onChange(of: model.playback.currentItem?.id) { _, _ in model.video.playbackDidChange() }
+        .onChange(of: model.playback.currentItem?.id) { _, _ in model.fullScreen.playbackDidChange() }
         .fileImporter(
             isPresented: $model.isImporting,
             allowedContentTypes: [.audio, .movie, .video, .folder],
@@ -107,26 +107,38 @@ struct ContentView: View {
 
     // MARK: Views
 
-    /// The page, then the status bar (until toasts replace it, M13).
+    /// The page, then the status bar (until toasts replace it, M13). The playing screen is laid over both,
+    /// so going back finds the page it was opened from as it was, scrolled where it was.
     private var page: some View {
         // Filtered once per redraw, for both the page and the status bar.
         let visible: [MediaItem] = visibleItems
-        let count: Int? = model.route == .tags ? nil : visible.count
-        return VStack(spacing: 0) {
-            Group {
-                switch model.route {
-                case .library:
-                    mediaPage(title: "Library", onBack: nil, visible)
-                case .tag:
-                    mediaPage(title: routeTag?.name ?? "", onBack: backAction, visible)
-                case .tags:
-                    TagsPage(categories: categories)
+        let isPlaying = model.route == .playing
+        let count: Int? = model.pageRoute == .tags ? nil : visible.count
+        return ZStack {
+            VStack(spacing: 0) {
+                Group {
+                    switch model.pageRoute {
+                    case .library, .playing:
+                        mediaPage(title: "Library", onBack: nil, visible)
+                    case .tag:
+                        mediaPage(title: routeTag?.name ?? "", onBack: backAction, visible)
+                    case .tags:
+                        TagsPage(categories: categories)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
+                StatusBar(count: count, message: model.statusMessage,
+                          importProgress: model.importProgress, cancelImport: model.cancelImport)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Divider()
-            StatusBar(count: count, message: model.statusMessage,
-                      importProgress: model.importProgress, cancelImport: model.cancelImport)
+            .opacity(isPlaying ? 0 : 1)
+            .allowsHitTesting(!isPlaying)
+            // An element of its own, so hiding it hides the whole page from VoiceOver and the tests.
+            .accessibilityElement(children: .contain)
+            .accessibilityHidden(isPlaying)
+            if isPlaying {
+                PlayingScreen()
+            }
         }
         .frame(minWidth: 360)
     }
@@ -148,7 +160,7 @@ struct ContentView: View {
                     selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })
                 )
             } controls: {
-                LibraryPills(categories: categories, groups: model.route == .library)
+                LibraryPills(categories: categories, groups: model.pageRoute == .library)
             }
             .padding(.horizontal, Spacing.xl)
             .padding(.top, Spacing.lg)
@@ -157,7 +169,7 @@ struct ContentView: View {
             media(visible)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(model.route == .library ? "library-page" : "tag-page")
+        .accessibilityIdentifier(model.pageRoute == .library ? "library-page" : "tag-page")
     }
 
     @ViewBuilder
@@ -190,7 +202,7 @@ struct ContentView: View {
             )
         } else {
             let sections = LibraryLayout.sections(
-                for: visible, sort: model.librarySort, groupedBy: model.route == .library ? groupCategory : nil
+                for: visible, sort: model.librarySort, groupedBy: model.pageRoute == .library ? groupCategory : nil
             )
             let anyFeatured = categories.contains(where: \.isFeatured)
             switch model.viewMode {

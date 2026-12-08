@@ -58,4 +58,24 @@ import Testing
         #expect(Route.tag(actor).railItem == .library)
         #expect(Route.tags.railItem == .tags)
     }
+
+    @Test func thePlayingScreenKeepsThePageItWasOpenedFromLit() {
+        var history = NavigationHistory()
+        #expect(Route.playing.railItem == nil)
+        history.select(.tags)
+        history.open(.playing)
+        #expect(history.railItem == .tags)
+        history.goBack()
+        #expect(history.current == .tags)
+    }
+
+    @Test func reopeningThePlayingScreenReturnsToIt() {
+        var history = NavigationHistory()
+        history.open(.playing)
+        history.open(.tag(actor))
+        history.open(.tag(genre))
+        #expect(history.railItem == .library)
+        history.open(.playing)
+        #expect(history.stack == [.library, .playing])
+    }
 }

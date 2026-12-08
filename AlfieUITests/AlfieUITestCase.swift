@@ -79,6 +79,21 @@ class AlfieUITestCase: XCTestCase {
         return button
     }
 
+    /// Hovers a Queue panel row and returns one of its hover buttons (`play`, `next`, `remove`).
+    func queueRowButton(_ kind: String, of title: String) -> XCUIElement {
+        let row = element("queue-row-\(title)")
+        let button = element("queue-\(kind)-\(title)")
+        waitFor(row)
+        // As for category headings: come from elsewhere, so the row sees the pointer arrive.
+        for dx in [0.5, 0.3, 0.7] where !button.exists {
+            element("panel-title").hover()
+            row.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).hover()
+            _ = button.waitForExistence(timeout: 2)
+        }
+        waitFor(button)
+        return button
+    }
+
     /// Adds tags to a category on the Tags page with its tag-plus field, one Return each, then closes the field.
     func addTagsOnTagsPage(_ names: [String], to category: String) {
         clickHoverButton(categoryButton("add", of: category))

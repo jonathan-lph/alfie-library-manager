@@ -99,6 +99,8 @@ enum Metrics {
     static let tagColumnWidth: CGFloat = 280
     static let createCategoryHeight: CGFloat = 40
     static let queueThumbnailWidth: CGFloat = 120
+    /// Audio artwork on the playing screen, at most.
+    static let playingArtworkWidth: CGFloat = 480
     static let playerThumbnailWidth: CGFloat = 80
     static let progressLineHeight: CGFloat = 4
     static let progressLineHoverHeight: CGFloat = 8

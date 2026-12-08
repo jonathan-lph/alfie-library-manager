@@ -115,7 +115,8 @@ struct ColumnHeader: View {
 }
 
 /// One item in the Queue panel (page 6): thumbnail with Play on hover; title and subtitle; Play next and
-/// Remove from queue on hover. The current item's title is semibold (not in the design; proposed).
+/// Remove from queue on hover (Play next is left out on the current item). The current item's title is
+/// semibold (not in the design; proposed). A right-click opens `menuItems`.
 struct QueueRow: View {
     let title: String
     let kind: MediaKind
@@ -129,12 +130,16 @@ struct QueueRow: View {
     var onPlayNext: () -> Void = {}
     var onRemove: () -> Void = {}
     var onTag: ((SubtitleTag) -> Void)?
+    var showsPlayNext = true
+    var menuItems: () -> [MenuItem] = { [] }
 
     @State private var isHovered = false
+    /// The row's right-click menu is showing: the row keeps its hover look.
+    @State private var isMenuOpen = false
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
-        let state = forced ?? InteractionState(isHovered: isHovered)
+        let state = forced ?? InteractionState(isHovered: isHovered || isMenuOpen)
         HStack(spacing: Spacing.md) {
             ThumbnailView(image: image, kind: kind)
                 .frame(width: Metrics.queueThumbnailWidth)
@@ -156,8 +161,10 @@ struct QueueRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: Spacing.xs) {
-                IconButton(.listStart, label: "Play next", size: .small, action: onPlayNext)
-                    .accessibilityIdentifier("queue-next-\(key)")
+                if showsPlayNext {
+                    IconButton(.listStart, label: "Play next", size: .small, action: onPlayNext)
+                        .accessibilityIdentifier("queue-next-\(key)")
+                }
                 IconButton(.listMinus, label: "Remove from queue", size: .small, action: onRemove)
                     .accessibilityIdentifier("queue-remove-\(key)")
             }
@@ -166,10 +173,17 @@ struct QueueRow: View {
         }
         .unforcedInteractionState()
         .padding(Spacing.xs)
+        .contentShape(Rectangle())
         .interactiveBackground(.row, state: state, in: RoundedRectangle(cornerRadius: Radius.thumbnail))
         .trackingHover($isHovered)
+        .customContextMenu(menuItems)
+        .tracksMenuOpen($isMenuOpen)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
+        .accessibilityLabel(isCurrent ? "\(title), playing" : title)
+        // The hover buttons are not drawn until the pointer is over the row; VoiceOver reaches them here.
+        .accessibilityAction(named: "Play", onPlay)
+        .accessibilityAction(named: "Play next", onPlayNext)
+        .accessibilityAction(named: "Remove from queue", onRemove)
         .accessibilityIdentifier("queue-row-\(key)")
     }
 }

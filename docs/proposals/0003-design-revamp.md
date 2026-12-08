@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M10 done. M11 onwards not started)
+M0 to M11 done. M12 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -108,7 +108,9 @@ Further decisions that came out of the walkthrough:
 2. Whether "Merge into ▸" also appears in the detail panel's chip menu (A14 says the two
    menus are the same; A17 added Merge on the Tags page afterwards). Planned: yes, one
    tag menu everywhere.
-3. Which rail item is highlighted on the playing screen. Planned: none.
+3. ~~Which rail item is highlighted on the playing screen~~: settled in M11. The design
+   (page 14) lights Library, so the rail keeps the item of the page the playing screen
+   was opened from.
 4. Proposed pressed, focus and disabled states, the toast and the empty state (M1/M2
    sign-off in the gallery).
 
@@ -539,6 +541,20 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
 - UI tests: Play on a video shows the playing screen; Play on audio stays; the bar
   thumbnail opens it; closing the Queue panel stays on it; leaving pauses the video;
   Clear; play next; remove.
+- **Done 2026-12-08**, awaiting Jonathan's review.
+  - `Route.playing`; `NavigationHistory.page` is the page under it, kept drawn (hidden)
+    so it keeps its scroll; the rail lights that page's item (open point 3). Back is ⌘[
+    only: page 14 draws no back arrow.
+  - `QueuePanel.swift` replaces `QueuePage.swift` and `EntryList.swift`. Proposed, not
+    drawn: a "Played" section for items before the current one, and the queue row's
+    right-click menu. Drops place items before the row they land on
+    (`QueueService.place`); `QueueService.playNext`.
+  - `FullScreenController` replaces `VideoScreenController`: full screen is the old
+    video-and-bar layout, entered only from the bar's button; leaving it returns to the
+    playing screen still playing.
+  - Play no longer opens the Queue panel (D20).
+  - UI tests: 9, 10, 13, 27, 32 rewritten; 40 and 41 added.
+  - Not checked yet: real macOS full screen and the focus ring by hand.
 
 ### M12 Settings
 

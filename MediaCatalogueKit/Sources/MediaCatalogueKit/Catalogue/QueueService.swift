@@ -99,6 +99,36 @@ public final class QueueService {
         changed()
     }
 
+    /// Puts `items` together at `offset` (counted in the queue as it was), in their given order: those already
+    /// queued move there, the rest are added there. For a drop on the Queue panel.
+    @discardableResult
+    public func place(_ items: [MediaItem], at offset: Int) -> AddResult {
+        let before = playlist.orderedEntries
+        let result = store.add(items, to: playlist)
+        let entries = playlist.orderedEntries
+        var seen = Set<UUID>()
+        let moving = items.compactMap { item in
+            seen.insert(item.id).inserted ? entries.first { $0.item?.id == item.id } : nil
+        }
+        let movingIDs = Set(moving.map(\.id))
+        let insertion = before.prefix(max(0, min(offset, before.count))).filter { !movingIDs.contains($0.id) }.count
+        var ordered = entries.filter { !movingIDs.contains($0.id) }
+        ordered.insert(contentsOf: moving, at: insertion)
+        store.setOrder(ordered, in: playlist)
+        changed()
+        return result
+    }
+
+    /// Moves `item` to just after the current item (A18), or to the top when nothing is current. The current
+    /// item itself, and an item not queued, stay where they are.
+    public func playNext(_ item: MediaItem) {
+        let ordered = playlist.orderedEntries
+        guard let from = ordered.firstIndex(where: { $0.item?.id == item.id }),
+              item.id != playlist.currentItemID else { return }
+        let current = playlist.currentItemID.flatMap { id in ordered.firstIndex { $0.item?.id == id } }
+        move(fromOffsets: [from], toOffset: current.map { $0 + 1 } ?? 0)
+    }
+
     public func clear() {
         let all = playlist.entries
         playlist.currentItemID = nil

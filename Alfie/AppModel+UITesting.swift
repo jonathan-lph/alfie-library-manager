@@ -8,7 +8,8 @@ extension AppModel {
     /// Delta carries a creation date of 17 May 2020. `UITEST_SCENARIO=tagged` also adds category Mood:
     /// Chill on Alpha and Bravo, Focus on Bravo and Charlie. `UITEST_SCENARIO=large` instead seeds
     /// `SampleCatalogue` (no media files) for checking performance by hand: 150 items, or
-    /// `UITEST_ITEM_COUNT`.
+    /// `UITEST_ITEM_COUNT`. `UITEST_QUEUE=all` starts with every item queued, in title order (for looking at
+    /// the Queue panel by hand).
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let environment = ProcessInfo.processInfo.environment
@@ -36,6 +37,7 @@ extension AppModel {
             return
         }
         await importer.importMedia(from: [folder])
+        if environment["UITEST_QUEUE"] == "all" { queue.enqueue(items: store.items()) }
 
         guard ProcessInfo.processInfo.environment["UITEST_SCENARIO"] == "tagged" else { return }
         let byTitle = Dictionary(store.items().map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })

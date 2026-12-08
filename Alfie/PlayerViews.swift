@@ -9,9 +9,11 @@ struct PlayerBar: View {
     @Environment(AppModel.self) private var model
     @State private var isTargeted = false
 
-    /// For audio the ring sits on the bar; for video it sits on the video surface instead.
+    /// The ring sits on the video surface while it shows; otherwise on the bar.
     private var showsFocus: Bool {
-        model.playerHasFocus && model.playback.hasItem && model.playback.currentItem?.kind != .video
+        let showsVideo = model.playback.currentItem?.kind == .video
+            && (model.route == .playing || model.fullScreen.isFullScreen)
+        return model.playerHasFocus && model.playback.hasItem && !showsVideo
     }
 
     var body: some View {
@@ -61,7 +63,7 @@ private struct PlayerNowPlaying: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(item?.kind != .video)
+            .disabled(item == nil)
             .help("Show Playing Screen")
             .accessibilityLabel("Show Playing Screen")
             .accessibilityIdentifier("player-thumbnail")
@@ -150,15 +152,13 @@ private struct PlayerOptions: View {
             ))
             .padding(.trailing, Spacing.sm)
             IconButton(.listVideo, label: model.showsQueue ? "Hide Queue" : "Show Queue",
-                       size: .small, isToggled: model.showsQueue) {
-                model.video.leave()
-                model.toggleQueue()
-            }
+                       size: .small, isToggled: model.showsQueue) { model.toggleQueue() }
             // The label carries the length: the bar no longer shows it.
             .accessibilityLabel("Queue, \(model.queue.count) items")
             .accessibilityIdentifier("player-queue")
-            IconButton(model.video.isWatching ? .minimize : .maximize,
-                       label: model.video.isWatching ? "Exit Full Screen" : "Full Screen", size: .small) { model.video.toggle() }
+            IconButton(model.fullScreen.isFullScreen ? .minimize : .maximize,
+                       label: model.fullScreen.isFullScreen ? "Exit Full Screen" : "Full Screen",
+                       size: .small) { model.fullScreen.toggle() }
                 .disabled(playback.currentItem?.kind != .video)
                 .accessibilityIdentifier("player-full-screen")
         }
@@ -171,27 +171,67 @@ private struct PlayerOptions: View {
     }
 }
 
-/// A playing video fills the window, with the player bar beneath it. Esc or the bar's button leaves it.
-struct VideoScreen: View {
+/// The playing screen (D20, page 14) in the content area: the current video on black, or for audio its
+/// artwork (or the placeholder). A click on the video gives the player focus.
+struct PlayingScreen: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let item = model.playback.currentItem
+        ZStack {
+            Color.black
+            if let item, item.kind == .video {
+                // Full screen shows the video in a view of its own; one surface at a time.
+                if !model.fullScreen.isFullScreen {
+                    VideoPlayerSurface()
+                }
+            } else if let item {
+                ThumbnailView(image: ThumbnailCache.shared.image(for: item), kind: item.kind)
+                    .frame(maxWidth: Metrics.playingArtworkWidth)
+                    .padding(Spacing.xxl)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Artwork: \(item.title)")
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityIdentifier("playing-artwork")
+            } else {
+                Text("Nothing playing")
+                    .textStyle(.body)
+                    .foregroundStyle(Theme.textMuted)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("playing-screen")
+    }
+}
+
+/// A full-screen video fills the window, with the player bar beneath it. Esc or the bar's button leaves it.
+struct VideoScreen: View {
+    var body: some View {
         VStack(spacing: 0) {
-            VideoSurface(player: model.engine.player)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.black)
-                // AVPlayerView without controls is not exposed to accessibility on its own.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("video-surface")
-                .playerFocusRing(model.playerHasFocus, cornerRadius: 0)
-                .reportsPlayerFrame("video")
+            VideoPlayerSurface()
             PlayerBar()
         }
         .background(.black)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("video-screen")
+    }
+}
+
+/// The engine's video, with the player's focus ring and frame reporting.
+private struct VideoPlayerSurface: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VideoSurface(player: model.engine.player)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.black)
+            // AVPlayerView without controls is not exposed to accessibility on its own.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityIdentifier("video-surface")
+            .playerFocusRing(model.playerHasFocus, cornerRadius: 0)
+            .reportsPlayerFrame("video")
     }
 }
 

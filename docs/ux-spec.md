@@ -21,7 +21,7 @@ for now (proposal 0003, D14).
 ├──────┬──────────────────────────────────────────────┬─────────────────┤
 │ [▥]  │ ← Library                         [▦] [▤]    │ Right panel  [⇥]│
 │ [◇]  │                                              │ details or Queue│
-│ rail │  page: Library, a tag page, or Tags          │                 │
+│ rail │  page: Library, a tag page, Tags, or playing │                 │
 │      │                                              │                 │
 │      ├──────────────────────────────────────────────┤                 │
 │      │ status: "12 items" · last message            │                 │
@@ -37,8 +37,10 @@ for now (proposal 0003, D14).
   in for the title bar: dragging it moves the window and double-clicking it zooms (or
   whatever System Settings says).
 - **Rail**: Library and Tags. The current page's item is highlighted; a tag page keeps
-  Library highlighted.
-- **Pages**: the Library, a tag page (one tag's media) and the Tags page. A page opened
+  Library highlighted, and the playing screen keeps the item of the page it was opened
+  from (the design draws it with Library lit).
+- **Pages**: the Library, a tag page (one tag's media), the Tags page and the playing
+  screen (see Video). A page opened
   from another (a tag page from the Tags page, a subtitle or search) has a back arrow, and View ▸ Back (⌘[)
   returns to where the user came from. The rail starts afresh, with nothing to go back
   to.
@@ -221,33 +223,53 @@ next. It is saved with the catalogue and survives relaunch.
 
 **Playing**
 
-- **Play now** (a Play button, or double-click in the Queue panel): if the item is in the queue, jump to
+- **Play now** (a Play button, or Play on a Queue panel row): if the item is in the queue, jump to
   it; otherwise insert it right after the current item and jump to it. The rest of the
   queue is kept.
 - Nothing ever replaces the queue. The only way to discard it is the **Clear**
   button in the Queue panel (to play just one tag: Clear, then add the tag).
 - When the last item ends, playback stops; the queue stays as it is.
 
-**Queue panel** (the queue button in the player bar, or View ▸ Show Queue, ⌘U; both
-toggle it). Playing an item opens it.
+**Queue panel** (design pages 6 and 14; the queue button in the player bar, or View ▸
+Show Queue, ⌘U; both toggle it). Nothing else opens or closes it: playing does not, and
+it stays open across pages, the playing screen included (D20).
 
-- Header: "Queue", the item count, **Clear**, and the collapse button.
-- Ordered list: thumbnail, title, tags, duration. The playing row is highlighted.
-- Drag to reorder; Delete or the context menu removes an item; double-click jumps.
-- Empty state explains: "Add a tag or media to start a queue."
+- Header: "Queue" with **Clear** beside it (D15), and the collapse button at the right.
+  The count is on the queue button's accessibility label, not in the panel.
+- The current item at the top, its title semibold. Then **Playing next**: the items
+  after it. Then **Played**: the items before it, which the queue keeps (not in the
+  design). With nothing current, everything is under Playing next.
+- A row is a thumbnail, title and subtitle (tag links, A22). On hover: **Play** over the
+  thumbnail, then **Play next** (moves it to just after the current item; not on the
+  current item) and **Remove from queue** at the right (A18). Right-click offers Play,
+  Play next, Show in Finder, then Remove from queue. VoiceOver reaches the same three as
+  actions on the row.
+- Drag a row onto another to put it before that one; drop it below the rows to put it
+  last. Media and tags dragged in from elsewhere go where they are dropped the same way.
+  Reordering says nothing; adding reports in the status bar.
+- Empty: "The queue is empty", with a hint to add or drag media.
 
 **Shuffle and repeat** change the play order only; the queue list keeps its order.
 
-## Video
+## Video and the playing screen
 
-- Any Play button (the Library, a tag page, double-click in the Queue panel) opens the
-  Queue panel. For a video it also puts the window into macOS full screen, showing only the
-  video with the player bar beneath it. The bar's full-screen button does the same.
-- Nothing else enters full screen: the queue moving on to a video by itself does not.
-- Esc, the bar's buttons, or leaving full screen returns to the page, with the Queue
-  panel open, and **pauses** the video.
-- When playback moves to an audio item or stops, full screen ends by itself.
-- A later iteration may float the controls over the video instead.
+The **playing screen** (D20, page 14) shows the current item in the content area, with
+the top bar, rail and player bar around it: a video on black, or for audio its artwork
+(or the placeholder).
+
+- **Play on a video** opens it. **Play on audio** leaves the user on their page. The
+  player bar's thumbnail opens it for either. The queue moving on by itself never opens
+  or leaves it; it follows the current item.
+- It is laid over the page it was opened from, which keeps its scroll position,
+  selection and details panel underneath. It has no header and no back arrow (the design
+  draws none); the rail and View ▸ Back (⌘[) leave it.
+- **Leaving it pauses a video**; audio plays on.
+- The Queue panel is independent of it (see Queue panel).
+- **Full screen** comes only from the player bar's full-screen button, for a video: the
+  window goes into macOS full screen showing only the video with the player bar
+  beneath it. Esc, the button again, or leaving macOS full screen returns to the playing
+  screen, still playing. When playback moves to audio or stops, full screen ends by
+  itself.
 
 ## Tags page
 
@@ -295,8 +317,7 @@ thickens under the pointer (A20).
 
 - **Left:** the current item's thumbnail, title and tags. The tags are links to their
   tag pages, limited like the Library's with "+N" (A22). Clicking the thumbnail opens
-  the playing screen (D20); until that screen exists (M11) it opens a video's video
-  screen and does nothing for audio.
+  the playing screen (D20).
 - **Centre, centred in the window:** elapsed, rewind, previous, play / pause, next,
   fast-forward, total. Rewind and fast-forward jump by the Settings skip interval.
   Previous restarts the item when more than 3 s in.
@@ -341,10 +362,12 @@ Every action below has a shortcut that the user can change in **Settings ▸ Gen
   **starts playback** (a Play button, double-click, the bar's play button) or **clicks it**.
   It loses focus when the user clicks or tabs anywhere else — the grid, the rail,
   the details panel, a text field.
-- While a video is on screen the player always has the keys, wherever the user clicks
-  or tabs (the video, the bar, the full-screen toolbar), except in a text field.
-- Focus is visible: a focus ring on the video surface, or on the player bar when the
-  item is audio.
+- Opening the playing screen gives the player focus; a click on the video takes it there
+  too, like a click on the bar.
+- While a video is full screen the player always has the keys, wherever the user clicks
+  or tabs (the video, the bar), except in a text field.
+- Focus is visible: a focus ring on the video while it shows (playing screen or full
+  screen), otherwise on the player bar.
 - Seeking clamps to the start and end of the item; it never skips to another item.
 - Shortcuts with ⌘ (next, previous, volume, add to queue, …) work wherever focus is.
 
@@ -379,7 +402,7 @@ Other rules:
 | Queue | A right-hand panel opened from the player bar, not a page (D6). |
 | Tags page | One column per category in a sideways-scrolling row, featured first; tags are added and managed in the columns (A16, A17). |
 | Categories | Every tag has a category (D21). Deleting a category deletes its tags (D22). Several categories can be featured: they come first and make up the subtitles (D8). Colours are not shown (D9). |
-| Video | Plays in macOS full screen; never previewed in the Library. |
+| Video | Plays on the playing screen in the content area; macOS full screen only from the bar's button (D7, D20). Never plays in the Library (the hover preview is still frames). |
 | Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
 | Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
 | Several tags | No narrowing by several tags; a tag page shows one tag (D5). |

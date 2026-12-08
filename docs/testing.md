@@ -21,6 +21,10 @@ For checking performance by hand, `UITEST_SCENARIO=large` replaces the media abo
 Genre, Actor and Mood. Set `UITEST_ITEM_COUNT` for another size (the UX spec's target
 is 1,000). No automated test uses it.
 
+`UITEST_QUEUE=all` starts with every item queued in title order, for looking at the Queue
+panel by hand (the background computer-use tools cannot hover, so cannot add to the
+queue). No automated test uses it.
+
 When a scenario needs more data, extend the seed and its doc comment rather than
 building the data through the UI.
 
@@ -54,12 +58,17 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
    reports one already in queue. 7b. Clear, then drag Chill onto the player bar: 2.
 8. Add Delta through its context menu; the Queue panel lists four items in order.
    8b. The queue can be reordered by dragging in the Queue panel.
-9. Click Charlie's thumbnail while Alpha plays: Charlie plays, queue still has four.
-10. Remove the playing item in the Queue panel: the next one plays.
+9. Play Charlie while Alpha plays: Charlie plays, queue still has four. Playing the
+   audio leaves the Library showing and opens no panel.
+10. Remove the playing item with its row's right-click menu in the Queue panel: the next
+    one, Delta, plays, and moving on to a video does not open the playing screen.
 11. Retired with the playlist UI (D14).
 12. Not an E2E test: queue persistence across relaunch is covered by the kit's unit
     tests.
-13. Delta shows a thumbnail and the video surface appears when it plays.
+13. Delta shows a thumbnail and no video in the Library. Playing it opens the playing
+    screen (rail and top bar still there, Library lit, no Queue panel, the page hidden);
+    the bar's button goes full screen and Esc comes back, still playing; the rail leaves
+    and pauses the video.
     13b. Clicking a thumbnail selects the card and opens the details panel without playing;
     a click on empty space beside the panel closes it; a double-click on a card does not
     play (its Play button does); a double-click on a list row does.
@@ -91,7 +100,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     empty. In the list, Date Created descending gives Delta, then Alpha, Bravo, Charlie.
 26. A card's subtitle shows three tags then "+N", which expands it in place; Settings ▸
     General changes the limit; in the list only Bravo's row shows "+N".
-27. In the video screen the keys stay with the player wherever the user clicks.
+27. In full screen the keys stay with the player wherever the user clicks.
 28. The rail switches between the Library and Tags; Show tagged, or a click on a tag's
     row, opens a tag page with the Library highlighted; Back returns to the Tags page;
     the rail starts afresh.
@@ -100,8 +109,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 30. Dragging the panel's leading edge narrows it; double-clicking the edge restores it.
 31. Dragging the top bar moves the window; double-clicking it zooms and unzooms.
 32. The player bar: shuffle and repeat show their state, mute toggles, the queue button
-    opens and closes the Queue panel on the Tags page, and a playing video's thumbnail
-    opens the video screen.
+    opens and closes the Queue panel on the Tags page, and the thumbnail opens the playing
+    screen again after the rail left it.
 33. Group by Mood: headings Chill, Focus, No Mood in that order, Bravo under two of
     them (a screenshot `grouped-by-mood` is kept). Sort descending reorders within a
     group; Group ▸ None removes the headings. A card's ⋯ menu offers A10's four actions,
@@ -130,6 +139,13 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     subtitle then shows only Jazz; Move right does not pass the unfeatured Mood;
     unfeatured, Move left puts it first; Rename… renames it; Delete category asks first
     ("Its 1 tag…"), then Alpha loses Jazz and keeps Chill.
+40. Playing Alpha (audio) stays on the Library; the bar's thumbnail opens the playing
+    screen with the artwork; the Queue panel opens and closes there without leaving it;
+    ⌘[ returns to the Library with the audio still playing.
+41. The Queue panel: with Alpha current, "Playing next" lists the rest; Charlie's Play
+    next puts it after Alpha (the current row has no Play next); Bravo's Remove takes it
+    out; Charlie's Play plays it and Alpha moves under "Played"; Clear empties the queue
+    and shows the empty state.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -147,7 +163,9 @@ so tests can reach every part:
 |---|---|
 | `MediaCard` | `card-<key>` (label: title and subtitle as shown), `card-thumb-<key>` (value `artwork`, `placeholder` or `preview`), `card-title-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>` |
 | `MediaListRow` | `row-<key>` (label: title and subtitle as shown), `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
-| `QueueRow` | `queue-row-<key>`, `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
+| `QueueRow` | `queue-row-<key>` (label: title, ", playing" on the current one), `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
+| Queue panel | `queue-list` (the panel), `panel-title`, `queue-clear`, `panel-close`, `queue-heading-next`, `queue-heading-played`, `queue-empty` |
+| Playing screen | `playing-screen`, `video-surface` (video), `playing-artwork` (audio); full screen is `video-screen` |
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
 | Tags page | `tags-page`, `tags-sort`, `tags-create-category`, `category-<name>` (a column), `category-heading-<name>` (right-click for its menu), `category-add-<name>` and `category-more-<name>` (on hover), `category-new-tag-<name>` (the field), `category-new-tag-error`, `category-star-<name>` (selected when featured) |
 | `TagChip` | `<prefix>-<name>`, `<prefix>-remove-<name>` (prefix `chip` by default) |

@@ -164,8 +164,8 @@ final class ShortcutRouter {
             guard let chord = KeyChord(event: event) else { return event }
             let isTextEditing = event.window?.firstResponder is NSText
             let isMainWindow = event.window != nil && event.window === NSApp.mainWindow && event.window?.attachedSheet == nil
-            // In full screen the toolbar lives in a window of its own, so while a video is up any of the app's
-            // windows counts except Settings and one showing a sheet.
+            // In macOS full screen the window's title bar lives in a window of its own, so while a video is full
+            // screen any of the app's windows counts except Settings and one showing a sheet.
             let isVideoWindow = event.window.map {
                 $0.attachedSheet == nil && $0.sheetParent == nil
                     && $0.identifier?.rawValue != "com_apple_SwiftUI_Settings_window"
@@ -189,13 +189,13 @@ final class ShortcutRouter {
 
     private func handle(_ chord: KeyChord, isTextEditing: Bool, isMainWindow: Bool, isVideoWindow: Bool) -> Bool {
         if model.keyboard.recordingAction != nil { return false }
-        if model.video.isWatching, isVideoWindow {
+        if model.fullScreen.isFullScreen, isVideoWindow {
             if chord == KeyChord(.escape) {
-                model.video.leave()
+                model.fullScreen.exit()
                 return true
             }
-            // The video screen has nothing else to give the keys to, so the player always has them: wherever
-            // the user clicked (video, player bar, toolbar), Space and the arrows control playback.
+            // A full-screen video has nothing else to give the keys to, so the player always has them: wherever
+            // the user clicked (video or player bar), Space and the arrows control playback.
             guard !isTextEditing, let action = model.keyboard.bindings.action(for: chord) else { return false }
             model.playerHasFocus = true
             model.perform(action)
@@ -215,8 +215,8 @@ final class ShortcutRouter {
     }
 
     private func mouseDown(at point: CGPoint) {
-        // While a video is up, a click anywhere keeps the player's focus.
-        model.playerHasFocus = model.video.isWatching || model.playerFrames.values.contains { $0.contains(point) }
+        // While a video is full screen, a click anywhere keeps the player's focus.
+        model.playerHasFocus = model.fullScreen.isFullScreen || model.playerFrames.values.contains { $0.contains(point) }
     }
 }
 

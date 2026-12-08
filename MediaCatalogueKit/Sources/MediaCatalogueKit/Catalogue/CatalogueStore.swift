@@ -455,6 +455,14 @@ public final class CatalogueStore {
         save()
     }
 
+    /// Gives the playlist's entries this order. `ordered` must hold exactly its entries.
+    public func setOrder(_ ordered: [PlaylistEntry], in playlist: Playlist) {
+        guard Set(ordered.map(\.id)) == Set(playlist.entries.map(\.id)),
+              ordered.map(\.id) != playlist.orderedEntries.map(\.id) else { return }
+        renumber(ordered)
+        save()
+    }
+
     // MARK: Private
 
     private func fetchItems() throws -> [MediaItem] {

@@ -82,6 +82,35 @@ import Testing
         #expect(queue.isEmpty)
     }
 
+    @Test func playNextMovesAnItemToJustAfterTheCurrentOne() {
+        queue.enqueue(items: [alpha, bravo, charlie, delta])
+        queue.currentItemID = bravo.id
+        queue.playNext(delta)
+        #expect(titles == ["Alpha", "Bravo", "Delta", "Charlie"])
+        queue.playNext(alpha)
+        #expect(titles == ["Bravo", "Alpha", "Delta", "Charlie"])
+
+        // The current item stays put; with nothing current, the item goes to the top.
+        queue.playNext(bravo)
+        #expect(titles == ["Bravo", "Alpha", "Delta", "Charlie"])
+        queue.currentItemID = nil
+        queue.playNext(charlie)
+        #expect(titles == ["Charlie", "Bravo", "Alpha", "Delta"])
+    }
+
+    @Test func placingMovesQueuedItemsAndAddsTheRestAtTheOffset() {
+        queue.enqueue(items: [alpha, bravo, charlie])
+        // Charlie (queued) and Delta (new) go before Bravo, in the order given.
+        let result = queue.place([delta, charlie], at: 1)
+        #expect(result == AddResult(added: [delta.id], skipped: 1))
+        #expect(titles == ["Alpha", "Delta", "Charlie", "Bravo"])
+
+        queue.place([alpha], at: 4)
+        #expect(titles == ["Delta", "Charlie", "Bravo", "Alpha"])
+        queue.place([bravo], at: 0)
+        #expect(titles == ["Bravo", "Delta", "Charlie", "Alpha"])
+    }
+
     @Test func everyChangeIsPublishedWithTheNewOrder() {
         queue.enqueue(items: [alpha, bravo])
         queue.enqueue(items: [alpha])          // nothing added: no change

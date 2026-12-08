@@ -81,7 +81,8 @@ final class LibraryUITests: AlfieUITestCase {
         hoverButton("play", "Bravo").click()
         waitFor(nowPlaying: "Bravo")
         setViewMode("List")
-        element("row-Charlie").doubleClick()
+        // Near the row's start: the first click opens the details, which narrows the list under the pointer.
+        element("row-Charlie").coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).doubleClick()
         waitFor(nowPlaying: "Charlie")
     }
 

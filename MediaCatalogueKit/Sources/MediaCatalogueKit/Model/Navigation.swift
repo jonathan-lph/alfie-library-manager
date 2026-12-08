@@ -6,12 +6,16 @@ public enum Route: Hashable, Sendable {
     case tags
     /// One tag's items.
     case tag(UUID)
+    /// The current item playing in the content area (D20 in proposal 0003).
+    case playing
 
-    /// The rail item highlighted on this page. A tag page keeps Library highlighted (A15 in proposal 0003).
-    public var railItem: RailItem {
+    /// The rail item highlighted on this page. A tag page keeps Library highlighted (A15 in proposal 0003);
+    /// the playing screen belongs to no rail item.
+    public var railItem: RailItem? {
         switch self {
         case .library, .tag: return .library
         case .tags: return .tags
+        case .playing: return nil
         }
     }
 }
@@ -33,14 +37,29 @@ public struct NavigationHistory: Equatable, Sendable {
     public var current: Route { stack[stack.count - 1] }
     public var canGoBack: Bool { stack.count > 1 }
 
+    /// The current page, or on the playing screen the page it was opened from (which stays under it).
+    public var page: Route {
+        stack.last { $0 != .playing } ?? .library
+    }
+
+    /// The rail item to highlight: the page's (the design draws the playing screen with Library lit).
+    public var railItem: RailItem {
+        page.railItem ?? .library
+    }
+
     /// A rail item: its page, with nothing to go back to.
     public mutating func select(_ item: RailItem) {
         stack = [item.route]
     }
 
-    /// Opens a page from the current one. Opening the page already showing changes nothing.
+    /// Opens a page from the current one. Opening the page already showing changes nothing. There is one
+    /// playing screen: opening it again returns to it, dropping the pages opened from it since.
     public mutating func open(_ route: Route) {
         guard route != current else { return }
+        if route == .playing, let index = stack.firstIndex(of: .playing) {
+            stack.removeSubrange((index + 1)...)
+            return
+        }
         stack.append(route)
     }
 

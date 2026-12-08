@@ -47,7 +47,7 @@ final class AppModel {
     let playback: PlaybackController
     let isUITesting: Bool
     let keyboard: KeyboardSettings
-    let video: VideoScreenController
+    let fullScreen: FullScreenController
     /// Hover-preview frames on disk (A24): the caches folder, or a throwaway folder under UI tests.
     @ObservationIgnored private(set) lazy var previews: PreviewFrames = isUITesting
         ? PreviewFrames(directory: FileManager.default.temporaryDirectory.appending(path: "AlfieUITestPreviews"))
@@ -71,8 +71,6 @@ final class AppModel {
     private(set) var reveal: RevealRequest?
     /// Selected media IDs on the Library or a tag page.
     var selection: Set<UUID> = []
-    /// Selected entry IDs in the Queue panel.
-    var entrySelection: Set<UUID> = []
     /// The open right-hand panel, if any.
     var rightPanel: RightPanel?
     /// The right panel's width as the user left it; `RightPanelWidth.clamped` fits it to the window.
@@ -131,9 +129,9 @@ final class AppModel {
         playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(store: store), queue: queue)
         keyboard = KeyboardSettings(persistent: !isUITesting)
         // UI tests keep the window as it is, unless a test asks for real full screen.
-        video = VideoScreenController(
+        fullScreen = FullScreenController(
             playback: playback,
-            usesFullScreen: !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil
+            usesWindowFullScreen: !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil
         )
         viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: LibraryViewMode.storageKey)
             .flatMap(LibraryViewMode.init(rawValue:)) ?? .grid
@@ -165,12 +163,8 @@ final class AppModel {
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
-        // The video screen opens with the Queue panel beside it, and the player focused.
-        video.onWatch = { [weak self] in
-            guard let self else { return }
-            rightPanel = .queue
-            playerHasFocus = true
-        }
+        // Full screen shows the playing screen's video, with the player focused.
+        fullScreen.onEnter = { [weak self] in self?.showPlayingScreen() }
     }
 
     // MARK: Navigation
@@ -178,32 +172,45 @@ final class AppModel {
     /// A rail item: its page, afresh.
     func select(_ item: RailItem) {
         guard history.stack != [item.route] else { return }
+        let left = (route, pageRoute)
         history.select(item)
-        pageDidChange()
+        pageDidChange(from: left.0, page: left.1)
     }
 
     /// Opens a page from the current one; Back returns here.
     func open(_ route: Route) {
         guard route != self.route else { return }
+        let left = (self.route, pageRoute)
         history.open(route)
-        pageDidChange()
+        pageDidChange(from: left.0, page: left.1)
     }
 
     func goBack() {
         guard history.canGoBack else { return }
+        let left = (route, pageRoute)
         history.goBack()
-        pageDidChange()
+        pageDidChange(from: left.0, page: left.1)
     }
 
     /// A new page starts with nothing selected. The Queue panel stays; the other panels belong to their page.
-    private func pageDidChange() {
+    /// The playing screen is laid over the page it was opened from, which keeps its selection and panel.
+    /// Leaving the playing screen pauses a video; audio plays on (D20).
+    private func pageDidChange(from left: Route, page leftPage: Route) {
+        if left == .playing, route != .playing {
+            fullScreen.exit()
+            if playback.currentItem?.kind == .video { playback.pause() }
+        }
+        guard pageRoute != leftPage else { return }
         selection = []
         if rightPanel != .queue { rightPanel = nil }
     }
 
-    /// The tag a tag page shows, if the current page is one.
+    /// The page under the playing screen, or the current page: the Library, Tags or a tag page.
+    var pageRoute: Route { history.page }
+
+    /// The tag a tag page shows, if the page is one (under the playing screen too).
     var routeTagID: UUID? {
-        if case .tag(let id) = route { return id }
+        if case .tag(let id) = pageRoute { return id }
         return nil
     }
 
@@ -227,7 +234,7 @@ final class AppModel {
     var pageHasDetails: Bool {
         switch route {
         case .library, .tag: return true
-        case .tags: return false
+        case .tags, .playing: return false
         }
     }
 
@@ -277,27 +284,64 @@ final class AppModel {
         MediaRow.dragIDs(for: item.id, selection: selection, order: order)
     }
 
-    /// A Play button on an item: plays it, opens the Queue panel, and puts a video in full screen.
+    /// A Play button on an item: plays it, and shows a video on the playing screen (D20). Audio leaves the
+    /// user where they are.
     func playNow(_ item: MediaItem) {
         playback.playNow(item)
         playerHasFocus = playback.hasItem
-        rightPanel = .queue
-        if item.kind == .video { video.watch() }
+        if item.kind == .video { showPlayingScreen() }
     }
 
-    /// Jumps to a queued item (Queue page double-click) and gives the player focus.
+    /// Plays a queued item (the Queue panel's Play), the same way.
     func jump(to item: MediaItem) {
         playback.jump(to: item)
         playerHasFocus = playback.hasItem
-        if item.kind == .video { video.watch() }
+        if item.kind == .video { showPlayingScreen() }
     }
 
-    /// The player bar's thumbnail: shows the current item playing (D20). Until the playing screen arrives
-    /// (M11) that is the video screen, so only a video has one.
+    /// The playing screen (D20), from the player bar's thumbnail or a Play on a video. It holds the player's
+    /// focus.
     func showPlayingScreen() {
-        guard playback.currentItem?.kind == .video else { return }
+        guard playback.hasItem else { return }
         playerHasFocus = true
-        video.watch()
+        open(.playing)
+    }
+
+    /// Something dropped on the Queue panel: media and tags go before `anchor`, or last. Items already
+    /// queued move there, so dragging a row reorders the queue.
+    @discardableResult
+    func dropOnQueue(_ payloads: [CatalogueDrag], before anchor: MediaItem?) -> Bool {
+        var dropped: [MediaItem] = []
+        for payload in payloads {
+            switch payload {
+            case .tag(let id):
+                dropped += (store.tag(id: id)?.items ?? [])
+                    .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            case .media(let ids):
+                dropped += items(withIDs: ids)
+            }
+        }
+        guard !dropped.isEmpty else { return false }
+        let queued = queue.items
+        let offset = anchor.flatMap { anchor in queued.firstIndex { $0.id == anchor.id } } ?? queued.count
+        let result = queue.place(dropped, at: offset)
+        // A reorder adds nothing and says nothing.
+        if !result.added.isEmpty { report(result) }
+        return true
+    }
+
+    /// A queue row's right-click menu: Play, Play next (not on the current item), Show in Finder, then
+    /// Remove from queue.
+    func queueMenu(for item: MediaItem, isCurrent: Bool) -> [MenuItem] {
+        var menu: [MenuItem] = [.action("Play", icon: .play) { self.jump(to: item) }]
+        if !isCurrent {
+            menu.append(.action("Play next", icon: .listStart) { self.queue.playNext(item) })
+        }
+        return menu + [
+            .action("Show in Finder", icon: .folderOpen) { self.showInFinder([item]) },
+            .separator,
+            .action("Remove from queue", icon: .listMinus, destructive: true) { self.queue.remove(items: [item]) },
+        ]
     }
 
     /// The play button: starts or toggles playback and gives the player focus.
@@ -336,7 +380,6 @@ final class AppModel {
 
     /// A file chosen in search (D11): the Library with the item selected, its details open and scrolled to.
     func revealInLibrary(_ itemID: UUID) {
-        video.leave()
         select(.library)
         selection = [itemID]
         showsDetails = true
@@ -393,18 +436,18 @@ final class AppModel {
     }
 
     func delete(_ tag: Tag) {
-        let wasShowing = route == .tag(tag.id)
+        let left = (route, pageRoute)
         history.removeTag(tag.id)
-        if wasShowing { pageDidChange() }
+        if pageRoute != left.1 { pageDidChange(from: left.0, page: left.1) }
         store.delete(tag)
     }
 
     /// Deletes the category and its tags (D22); a page showing one of them is left first.
     func delete(_ category: TagCategory) {
         let ids = Set(category.tags.map(\.id))
-        let wasShowing = routeTagID.map(ids.contains) ?? false
+        let left = (route, pageRoute)
         for id in ids { history.removeTag(id) }
-        if wasShowing { pageDidChange() }
+        if pageRoute != left.1 { pageDidChange(from: left.0, page: left.1) }
         store.delete(category)
     }
 

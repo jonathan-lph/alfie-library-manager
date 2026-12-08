@@ -3,9 +3,11 @@ import XCTest
 /// The player: video, transport, keyboard focus and shortcuts.
 @MainActor
 final class PlayerUITests: AlfieUITestCase {
-    /// 13. Delta shows a thumbnail and no video in the Library. Playing it opens the Queue panel and fills the
-    /// window with the video; Esc returns to the queue list and pauses; the bar's button reopens it.
-    func test13_videoPlaysFullScreen() {
+    /// 13. Delta shows a thumbnail and no video in the Library. Playing it shows the playing screen in the
+    /// content area, with the rail and top bar, Library still lit and no Queue panel opened (D7, D20). The
+    /// bar's button makes it full screen; Esc returns to the playing screen still playing. Leaving it with
+    /// the rail pauses the video.
+    func test13_videoPlaysOnThePlayingScreen() {
         launch(tagged: false)
         let thumb = element("card-thumb-Delta")
         waitFor(thumb)
@@ -13,16 +15,51 @@ final class PlayerUITests: AlfieUITestCase {
         XCTAssertFalse(element("video-surface").exists)
         play("Delta")
         waitFor(nowPlaying: "Delta")
-        waitFor(element("video-screen"))
+        waitFor(element("playing-screen"))
         waitFor(element("video-surface"))
-        XCTAssertFalse(element("rail").exists)
+        XCTAssertTrue(element("rail").exists)
+        XCTAssertTrue(element("rail-library").isSelected)
+        XCTAssertFalse(element("video-screen").exists, "Play does not go full screen")
+        XCTAssertFalse(element("right-panel").exists, "Play does not open the Queue panel")
+        XCTAssertFalse(element("library-page").exists, "the page under the playing screen is hidden")
+
+        element("player-full-screen").click()
+        waitFor(element("video-screen"))
+        waitUntil("the rail is hidden") { !element("rail").exists }
         press(.escape)
-        waitFor(element("queue-list"))
-        XCTAssertFalse(element("video-surface").exists)
+        waitUntil("full screen ends") { !element("video-screen").exists }
+        waitFor(element("playing-screen"))
+        waitFor(label: "Pause", of: playPause())
+
+        element("rail-library").click()
+        waitFor(element("library-page"))
+        XCTAssertFalse(element("playing-screen").exists)
         // Leaving the video pauses it.
         waitFor(label: "Play", of: playPause())
-        element("player-full-screen").click()
-        waitFor(element("video-surface"))
+    }
+
+    /// 40. Audio plays where the user is; the bar's thumbnail opens the playing screen with its artwork. The
+    /// Queue panel opens and closes there without leaving it. Back (⌘[; the design draws no button) returns to
+    /// the page, and audio plays on.
+    func test40_audioStaysAndTheThumbnailOpensThePlayingScreen() {
+        launch()
+        startPlaying("Alpha")
+        XCTAssertTrue(element("library-page").exists)
+        XCTAssertFalse(element("playing-screen").exists)
+
+        element("player-thumbnail").click()
+        waitFor(element("playing-screen"))
+        waitFor(element("playing-artwork"))
+        queueButton.click()
+        waitFor(element("queue-list"))
+        element("panel-close").click()
+        waitUntil("the Queue panel closes") { !element("right-panel").exists }
+        XCTAssertTrue(element("playing-screen").exists, "closing the Queue panel stays on the playing screen")
+
+        app.typeKey("[", modifierFlags: .command)
+        waitFor(element("library-page"))
+        XCTAssertFalse(element("playing-screen").exists)
+        waitFor(label: "Pause", of: playPause())
     }
 
     /// 14. Transport: Next advances, Pause toggles, the last item ends with the queue intact.
@@ -48,7 +85,7 @@ final class PlayerUITests: AlfieUITestCase {
 
     /// 32. The player bar (page 3): shuffle and repeat show their state, mute toggles, rewind and
     /// fast-forward are there, the queue button opens and closes the Queue panel on any page, and the
-    /// thumbnail of a playing video opens the playing screen.
+    /// thumbnail opens the playing screen again after leaving it.
     func test32_playerBarButtons() {
         launch(tagged: false)
         for id in ["player-rewind", "player-previous", "player-play-pause", "player-next", "player-fast-forward",
@@ -88,11 +125,12 @@ final class PlayerUITests: AlfieUITestCase {
         showLibrary()
 
         startPlaying("Delta")
-        waitFor(element("video-screen"))
-        press(.escape)
-        waitUntil("the video screen closes") { !element("video-screen").exists }
+        waitFor(element("playing-screen"))
+        showLibrary()
+        XCTAssertFalse(element("playing-screen").exists)
         element("player-thumbnail").click()
-        waitFor(element("video-screen"))
+        waitFor(element("playing-screen"))
+        waitFor(element("video-surface"))
     }
 
     /// 16. Click Alpha's thumbnail (player takes focus): Space pauses and resumes; → moves elapsed time
@@ -184,11 +222,13 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Play", of: playPause())
     }
 
-    /// 27. In the video screen the keys stay with the player wherever the user clicks: on the bar's title,
-    /// after Tab, and on the video.
-    func test27_videoScreenKeysWorkAfterClickingAnywhere() {
+    /// 27. In full screen the keys stay with the player wherever the user clicks: on the bar's title, after
+    /// Tab, and on the video.
+    func test27_fullScreenKeysWorkAfterClickingAnywhere() {
         launch(tagged: false)
         startPlaying("Delta")
+        waitFor(element("playing-screen"))
+        element("player-full-screen").click()
         waitFor(element("video-screen"))
         nowPlaying.click()
         press(.tab)

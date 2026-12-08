@@ -91,23 +91,23 @@ C4Component
     Container_Boundary(ui, "Alfie.app (SwiftUI)") {
         Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: navigation history, search focus and reveal requests, view mode, media selection, the open right panel and its width, status and errors.")
         Component(names, "NamePromptModel", "@Observable", "The name sheet: a new or renamed category, a renamed tag. New tags are named inline.")
-        Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
+        Component(video, "FullScreenController", "@Observable", "Full screen for a video: the video and player bar alone, plus macOS full screen. Entered only from the bar's button; left on Esc, the button, or when playback moves to audio.")
         Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
-        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, sharing LibrarySelection) and the Tags page; picks the right panel.")
+        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, sharing LibrarySelection) and the Tags page, with the PlayingScreen laid over the page it was opened from; picks the right panel.")
         Component(panel, "DetailPanel", "SwiftUI", "Opens on selection. Per category: applied chips and an add-tag field (TagSuggestions) that edit the tags of all selected media; metadata in a two-column grid.")
-        Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue; manage categories and their tags in one column per category (AppModel.categoryMenu, tagMenu).")
-        Component(chrome, "PlayerBar, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
+        Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue (current item, Playing next, Played; drop to place, AppModel.dropOnQueue, queueMenu); manage categories and their tags in one column per category (AppModel.categoryMenu, tagMenu).")
+        Component(chrome, "PlayerBar, PlayingScreen, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
         Component(keys, "ShortcutRouter + KeyboardSettings", "AppKit event monitor + SwiftUI", "Maps key presses to actions using the bindings. Keys without ⌘ act only while the player has focus. Settings pane records and validates shortcuts.")
     }
 
     Container_Boundary(kit, "MediaCatalogueKit") {
         Component(store, "CatalogueStore", "Swift", "All catalogue mutations: media, categories, tags (incl. merge), tag assignment, saved playlists.")
-        Component(queuesvc, "QueueService", "Swift", "The one persistent queue: enqueue media or a tag's media (deduplicated), insert, remove, reorder, clear, save as playlist.")
+        Component(queuesvc, "QueueService", "Swift", "The one persistent queue: enqueue media or a tag's media (deduplicated), insert, place at an offset, play next, remove, reorder, clear, save as playlist.")
         Component(bindings, "KeyBindings", "Pure Swift", "Actions, key chords, defaults, conflict rules, Codable for persistence.")
         Component(query, "CatalogueQuery", "Pure Swift", "Which items a page shows (one tag's, or all); SearchSuggestions: the tags and files search suggests.")
         Component(layout, "LibraryLayout + SubtitleTags", "Pure Swift", "The Library's order and groups (by one category's tags, A–Z, then 'No <category>'); which tags make a card's subtitle (featured categories', else all).")
         Component(previews, "PreviewFrames", "Swift + AVFoundation", "A video's hover-preview frames: made on first hover, cached on disk, streamed as they come, cancellable.")
-        Component(nav, "NavigationHistory", "Pure Swift", "The current page (Route) and the pages Back returns to; the rail item to highlight.")
+        Component(nav, "NavigationHistory", "Pure Swift", "The current page (Route, the playing screen included), the page under the playing screen, the pages Back returns to; the rail item to highlight.")
         Component(importer, "MediaImporter + AVMetadataReader", "Swift", "Expands folders, detects kind, de-duplicates, reads title/duration, makes a thumbnail, creates bookmarks.")
         Component(locator, "BookmarkMediaLocator", "Swift", "Resolves a record to a readable URL and manages security-scoped access.")
         Component(playback, "PlaybackController", "@Observable", "Now playing, transport, play-now, seek by interval, error skipping. Follows the queue and drives the engine.")
@@ -282,8 +282,11 @@ it, opens its details and posts a `RevealRequest` the grid or list scrolls to. �
 
 **Navigate.** The rail calls `AppModel.select`, which starts `NavigationHistory` afresh
 on that page; Show Tagged calls `AppModel.open(.tag(id))`, which stacks the tag page so
-Back (the page's arrow, ⌘[) returns. A page change clears the selection and closes the
-details panel; the Queue panel stays. The right panel is one
+Back (the page's arrow, ⌘[) returns. The playing screen is `Route.playing`, opened the
+same way (there is one: opening it again returns to it); `NavigationHistory.page` is the
+page under it, which `ContentView` keeps drawn, hidden, so it keeps its scroll position.
+Leaving `.playing` pauses a video and ends full screen. A change of `page` clears the
+selection and closes the details panel; the Queue panel stays. The right panel is one
 `AppModel.rightPanel` value, so opening one panel replaces another; its width is one
 remembered value, fitted to the window by `RightPanelWidth.clamped`.
 
@@ -357,9 +360,9 @@ A chord without (Space, ← / → by default) is performed only if `AppModel.pla
 is true and an item is loaded; otherwise the event is passed through untouched, so
 arrows and Space keep their normal meaning in the grid, the panels and text fields.
 Player focus is set when playback is started or the player is clicked, and cleared
-when any other view takes focus. While a video is on screen the player always has the keys,
-from any of the app's windows (in macOS full screen the toolbar is a window of its own),
-except while text is being edited. Menus read the same bindings, so they always display
+when any other view takes focus; opening the playing screen sets it. While a video is
+full screen the player always has the keys, from any of the app's windows (in macOS full
+screen the title bar is a window of its own), except while text is being edited. Menus read the same bindings, so they always display
 the current shortcut.
 
 ## Testing strategy
