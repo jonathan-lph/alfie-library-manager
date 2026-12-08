@@ -61,15 +61,6 @@ public struct MediaRow: Identifiable, Equatable, Sendable {
         )
     }
 
-    /// The Library's list: one row per item, in `sort` order.
-    @MainActor
-    public static func rows(
-        for items: [MediaItem], sortedBy sort: LibrarySort, queued: Set<UUID>, currentID: UUID?
-    ) -> [MediaRow] {
-        items.map { MediaRow($0, isQueued: queued.contains($0.id), isCurrent: $0.id == currentID) }
-            .sorted(using: sort.comparator)
-    }
-
     /// What dragging the row `id` carries: the whole selection, in list order, when the row is part of a
     /// selection of several; otherwise just the row.
     public static func dragIDs(for id: UUID, selection: Set<UUID>, order: [UUID]) -> [UUID] {
@@ -93,24 +84,6 @@ public struct LibrarySort: Equatable, Sendable {
     public init(key: Key = .title, ascending: Bool = true) {
         self.key = key
         self.ascending = ascending
-    }
-
-    /// The comparator for the table's sort descriptors.
-    public var comparator: KeyPathComparator<MediaRow> {
-        let order: SortOrder = ascending ? .forward : .reverse
-        switch key {
-        case .title: return KeyPathComparator(\.title, comparator: .localizedStandard, order: order)
-        case .duration: return KeyPathComparator(\.duration, order: order)
-        case .dateAdded: return KeyPathComparator(\.dateAdded, order: order)
-        case .dateCreated: return KeyPathComparator(\.sortableDateCreated, order: order)
-        }
-    }
-
-    /// The sort a table comparator stands for; `nil` for a column this type does not know.
-    public init?(_ comparator: KeyPathComparator<MediaRow>) {
-        guard let key = Key.allCases.first(where: { LibrarySort(key: $0).comparator.keyPath == comparator.keyPath })
-        else { return nil }
-        self.init(key: key, ascending: comparator.order == .forward)
     }
 
     /// "dateAdded:desc" and the like.

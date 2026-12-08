@@ -29,34 +29,6 @@ import Testing
         #expect(!row.isCurrent)
     }
 
-    @Test func rowsMarkQueuedAndCurrentItems() throws {
-        let catalogue = try TestCatalogue()
-        let (a, b, c) = (catalogue.addItem("A"), catalogue.addItem("B"), catalogue.addItem("C"))
-
-        let rows = MediaRow.rows(for: [a, b, c], sortedBy: LibrarySort(), queued: [a.id, b.id], currentID: b.id)
-
-        #expect(rows.map(\.isQueued) == [true, true, false])
-        #expect(rows.map(\.isCurrent) == [false, true, false])
-    }
-
-    @Test func rowsFollowTheSort() throws {
-        let catalogue = try TestCatalogue()
-        let short = catalogue.addItem("Track 10", duration: 30)
-        let long = catalogue.addItem("Track 2", duration: 300)
-        let none = catalogue.addItem("Track 1", duration: 60)
-        catalogue.store.setDateCreated(.now, for: short)
-        catalogue.store.setDateCreated(.distantFuture, for: long)
-        let items = [short, long, none]
-        func titles(_ sort: LibrarySort) -> [String] {
-            MediaRow.rows(for: items, sortedBy: sort, queued: [], currentID: nil).map(\.title)
-        }
-
-        #expect(titles(LibrarySort()) == ["Track 1", "Track 2", "Track 10"])
-        #expect(titles(LibrarySort(key: .title, ascending: false)) == ["Track 10", "Track 2", "Track 1"])
-        #expect(titles(LibrarySort(key: .duration)) == ["Track 10", "Track 1", "Track 2"])
-        #expect(titles(LibrarySort(key: .dateCreated)) == ["Track 1", "Track 10", "Track 2"])
-    }
-
     @Test func anUnchangedItemGivesAnEqualRow() throws {
         let catalogue = try TestCatalogue()
         let item = catalogue.addItem("A")
@@ -81,7 +53,6 @@ import Testing
             for ascending in [true, false] {
                 let sort = LibrarySort(key: key, ascending: ascending)
                 #expect(LibrarySort(stored: sort.stored) == sort)
-                #expect(LibrarySort(sort.comparator) == sort)
             }
         }
     }
