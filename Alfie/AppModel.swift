@@ -5,13 +5,12 @@ import SwiftData
 
 /// How the Library shows media. Remembered across launches.
 enum LibraryViewMode: String, CaseIterable, Identifiable {
-    case grid, list
+    /// The grid; `smallGrid` is the same with thumbnails two thirds as wide.
+    case grid, smallGrid, list
 
     /// Named before Home became the Library; kept so the stored choice carries over.
     static let storageKey = "homeViewMode"
     var id: String { rawValue }
-    var label: String { self == .grid ? "Grid" : "List" }
-    var symbol: String { self == .grid ? "square.grid.2x2" : "list.bullet" }
 }
 
 /// What the right-hand panel shows. One panel at a time shares the slot (A7 in proposal 0003).
@@ -310,6 +309,20 @@ final class AppModel {
         playback.playNow(item)
         playerHasFocus = playback.hasItem
         if item.kind == .video { showPlayingScreen() }
+    }
+
+    /// Play now on a selection of several (the card menu): those not yet queued go in after the current item,
+    /// in the order given, as a single Play now puts its item there; then `item`, the one the menu came from,
+    /// plays.
+    func playNow(_ item: MediaItem, along selection: [MediaItem]) {
+        let fresh = selection.filter { !queue.contains($0) }
+        if !fresh.isEmpty {
+            let queued = queue.items
+            let current = playback.currentItem?.id
+            let offset = current.flatMap { id in queued.firstIndex { $0.id == id } }.map { $0 + 1 } ?? queued.count
+            queue.place(fresh, at: offset)
+        }
+        playNow(item)
     }
 
     /// Plays a queued item (the Queue panel's Play), the same way.

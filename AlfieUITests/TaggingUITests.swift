@@ -266,10 +266,10 @@ final class TaggingUITests: AlfieUITestCase {
         launch()
         select("Delta")
         for index in 1...12 { addTag("Tone \(index)", in: "Mood") }
-        // Long chips (two to a line) push Alpha's field to its fourth line, low in the panel, while Delta's
-        // twelve tags fill the dropdown to its eight rows.
+        // Long chips (two to a line) push Alpha's field to its third line, low in the panel but with room for
+        // the full-height dropdown below it (with less, it opens above); Delta's twelve tags fill it.
         select("Alpha")
-        for index in 1...6 { addTag("A long, slow evening tone \(index)", in: "Mood") }
+        for index in 1...4 { addTag("A long, slow evening tone \(index)", in: "Mood") }
         element("panel-title").click()
         let field = element("panel-add-Mood")
         waitFor(field)

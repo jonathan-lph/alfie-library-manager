@@ -36,7 +36,7 @@ for now (proposal 0003, D14).
   apart (wider than the system's 9), and the search field sits in the middle. It stands
   in for the title bar: dragging it moves the window and double-clicking it zooms (or
   whatever System Settings says).
-- **Rail**: Library and Tags. The current page's item is highlighted; a tag page keeps
+- **Rail**: Library and Tags, medium icon buttons in a 56 pt rail. The current page's item is highlighted; a tag page keeps
   Library highlighted, and the playing screen keeps the item of the page it was opened
   from (the design draws it with Library lit).
 - **Pages**: the Library, a tag page (one tag's media), the Tags page and the playing
@@ -71,7 +71,8 @@ A playing video is never shown inside a page; it fills the window (see "Video").
   - ↑ and ↓ move the highlight (the pointer moves it too); Return chooses it, and does
     nothing with nothing highlighted; Esc closes the dropdown, a second Esc leaves the
     field. With no match the dropdown says so. ⌘F puts the caret in the field.
-- **View mode** (the header's grid / list switch, remembered): Grid or List.
+- **View mode** (the header's switch, remembered): Grid, Small Grid (grid-3x3: the same
+  cards with thumbnails two thirds as wide, 166 pt) or List.
 - **Import**: File ▸ Import (⌘O), dragging files onto the window, or the empty
   Library's button. Files dragged over the window dim it behind a dashed outline: "Drop
   to import", "Accepting audio, video, or folders." (the app's own drags never show it).
@@ -129,10 +130,13 @@ gap below them.
   subtitle (D8): the tags of the featured categories (by category order, then name);
   with no category featured, all the item's tags A–Z (proposed). Up to the limit in
   Settings ▸ General (three by default), then "+N", which expands the subtitle in place
-  (D17). Each tag name opens its tag page.
+  (D17). Each tag name opens its tag page. The same rule holds on Queue panel rows and the
+  player bar.
 - Can be dragged onto the player bar or the Queue panel to add it.
 - **Card menu** (⋯ or right-click, A10): Play now, Add to queue, Show in Finder, then
-  Remove from library. On a card in a multi-selection it acts on the whole selection.
+  Remove from library. On a card in a multi-selection it acts on the whole selection:
+  Play now puts the selected items not yet queued right after the current item, in the
+  page's order, and plays the card it came from.
   While any ⋯ or right-click menu shows, the card, row or heading it came from keeps its
   hover look and buttons, and the ⋯ looks pressed, even with the pointer on the menu.
 
@@ -140,7 +144,9 @@ gap below them.
 
 Design pages 5 and 12. The same header, pills, groups and sort as the grid. Rows under
 a column header: Title (with the subtitle, as on a card), Added At (2026-10-01) and a
-clock over the duration, right-aligned. Grouped, each group has its heading and its own
+clock over the duration, both right-aligned. They keep 100 and 64 pt while the title has
+200 pt; a narrower list narrows them first, down to the width of "9999-99-99" and
+"99:99:99". Grouped, each group has its heading and its own
 header. Sorting is by the Sort pill only; the header is not clickable. Date Created is
 not a column (D16): it sorts, and shows in the details panel. It comes from the file's
 metadata (for a video without a creation-date tag, the container's own creation time)
@@ -157,7 +163,9 @@ and is empty when the file has none.
 
 ## Tag page
 
-Design page 13. One tag's media: the back arrow, the tag's name, the grid / list switch,
+Design page 13. One tag's media: the back arrow, the tag's name (on hover, an **Add all
+to queue** list-plus button beside it queues every item on the page in its order, as a
+group heading's does), the view switch,
 then Sort (no Group: the page is already one tag), and the same grid or list as the
 Library, sharing its view mode and sort. It opens from a tag name in any subtitle, Show
 tagged in a tag menu (Tags page or details panel), and a tag in the search suggestions.
@@ -332,8 +340,8 @@ thickens under the pointer (A20).
 - **Left:** the current item's thumbnail, title and tags. The tags are links to their
   tag pages, limited like the Library's with "+N" (A22). Clicking the thumbnail opens
   the playing screen (D20).
-- **Centre, centred in the window:** elapsed, rewind, previous, play / pause, next,
-  fast-forward, total. Rewind and fast-forward jump by the Settings skip interval.
+- **Centre, centred in the window:** elapsed, previous, rewind, play / pause,
+  fast-forward, next, total. Rewind and fast-forward jump by the Settings skip interval.
   Previous restarts the item when more than 3 s in.
 - **Right:** shuffle and repeat (off / all / one), drawn toggled while on; the speaker,
   which mutes and unmutes and shows the level (muted, low, high); the volume bar; the
@@ -359,6 +367,8 @@ Not in the design (D4, D13); proposed in M13 and confirmed.
   categories", "Create a category and start adding tags.", Create Category), Queue panel
   and the playing screen ("Nothing playing") use it. A category with no tags shows "No
   tags yet" under its heading. Search with no match: "No files or tags match “text”".
+- **Dropdowns** (menus and submenus, search suggestions, the add-tag dropdown) grow to
+  240 pt at most; more rows scroll, and ↑ ↓ keep the highlighted row in view.
 - **Buttons**: action buttons (Import Media…, Create Category, Stop, Restore Defaults)
   are outlined with rounded corners, as are Settings' choice menus. The capsule pill is
   kept for the Group and Sort controls only.
@@ -395,8 +405,9 @@ Every action below has a shortcut that the user can change in **Settings ▸ Key
   too, like a click on the bar.
 - While a video is full screen the player always has the keys, wherever the user clicks
   or tabs (the video, the bar), except in a text field.
-- Focus is visible: a focus ring on the video while it shows (playing screen or full
-  screen), otherwise on the player bar.
+- Focus is visible: a white focus ring on the video while it shows (playing screen or
+  full screen), otherwise on the player bar. The app's accent is white, never the system
+  blue.
 - Seeking clamps to the start and end of the item; it never skips to another item.
 - Shortcuts with ⌘ (next, previous, volume, add to queue, …) work wherever focus is.
 

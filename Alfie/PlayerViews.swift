@@ -1,5 +1,6 @@
 import AVKit
 import MediaCatalogueKit
+import SwiftData
 import SwiftUI
 
 /// The bar along the bottom of the window (design page 3): the seekable progress line on its top edge; the
@@ -53,6 +54,8 @@ struct PlayerBar: View {
 private struct PlayerNowPlaying: View {
     @Environment(AppModel.self) private var model
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
+    /// Featured categories, if any: the subtitle then shows only their tags, as cards do.
+    @Query(filter: #Predicate<TagCategory> { $0.isFeatured }) private var featured: [TagCategory]
 
     var body: some View {
         let item = model.playback.currentItem
@@ -74,9 +77,10 @@ private struct PlayerNowPlaying: View {
                     .foregroundStyle(item == nil ? Theme.textMuted : Theme.text)
                     .lineLimit(1)
                     .accessibilityIdentifier("now-playing-title")
-                if let item, !item.tags.isEmpty {
+                if let item, case let tags = SubtitleTags.tags(of: item, anyFeatured: !featured.isEmpty),
+                   !tags.isEmpty {
                     TagSubtitle(
-                        tags: MediaRow.Chip.chips(for: item.tags).map { SubtitleTag(id: $0.id, name: $0.name) },
+                        tags: tags.map { SubtitleTag(id: $0.id, name: $0.name) },
                         limit: tagLimit,
                         onTag: { model.open(.tag($0.id)) },
                         identifier: "player-subtitle"
@@ -98,22 +102,22 @@ private struct PlayerTransport: View {
             time(playback.currentTime)
                 .accessibilityIdentifier("player-elapsed")
                 .padding(.trailing, Spacing.xs)
-            IconButton(.rewind, label: "Rewind") { model.perform(.rewind) }
-                .disabled(!playback.hasItem)
-                .accessibilityIdentifier("player-rewind")
             IconButton(.skipBack, label: "Previous") { playback.previous() }
                 .disabled(!canPlay)
                 .accessibilityIdentifier("player-previous")
+            IconButton(.rewind, label: "Rewind") { model.perform(.rewind) }
+                .disabled(!playback.hasItem)
+                .accessibilityIdentifier("player-rewind")
             IconButton(playback.isPlaying ? .pauseFilled : .playFilled,
                        label: playback.isPlaying ? "Pause" : "Play", size: .large) { model.playButton() }
                 .disabled(!canPlay)
                 .accessibilityIdentifier("player-play-pause")
-            IconButton(.skipForward, label: "Next") { playback.next() }
-                .disabled(!canPlay)
-                .accessibilityIdentifier("player-next")
             IconButton(.fastForward, label: "Fast Forward") { model.perform(.fastForward) }
                 .disabled(!playback.hasItem)
                 .accessibilityIdentifier("player-fast-forward")
+            IconButton(.skipForward, label: "Next") { playback.next() }
+                .disabled(!canPlay)
+                .accessibilityIdentifier("player-next")
             time(playback.duration)
                 .accessibilityIdentifier("player-total")
                 .padding(.leading, Spacing.xs)

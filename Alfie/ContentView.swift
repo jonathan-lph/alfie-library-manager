@@ -156,11 +156,14 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             // With nothing imported, the view and sort controls have nothing to act on.
             let hasMedia = !items.isEmpty
-            PageHeader(title: title, onBack: onBack, count: visible.count) {
+            PageHeader(title: title, onBack: onBack, count: visible.count,
+                       titleAction: model.pageRoute == .library || visible.isEmpty ? nil : queueAllAction(visible)) {
                 if hasMedia {
                     IconToggleGroup(
                         options: [
                             .init(value: LibraryViewMode.grid, icon: .grid2x2, label: "Grid", identifier: "view-grid"),
+                            .init(value: LibraryViewMode.smallGrid, icon: .grid3x3, label: "Small Grid",
+                                  identifier: "view-small-grid"),
                             .init(value: LibraryViewMode.list, icon: .rows2, label: "List", identifier: "view-list"),
                         ],
                         selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })
@@ -179,6 +182,14 @@ struct ContentView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(model.pageRoute == .library ? "library-page" : "tag-page")
+    }
+
+    /// A tag page's Add to queue beside its title: every item on the page, in the page's order.
+    private func queueAllAction(_ visible: [MediaItem]) -> PageTitleAction {
+        PageTitleAction(icon: .listPlus, label: "Add all to queue", identifier: "page-queue-all") {
+            let ids = LibraryLayout.sections(for: visible, sort: model.librarySort, groupedBy: nil).flatMap(\.itemIDs)
+            model.addToQueue(model.items(withIDs: ids))
+        }
     }
 
     @ViewBuilder
@@ -210,6 +221,9 @@ struct ContentView: View {
             switch model.viewMode {
             case .grid:
                 MediaGridView(items: visible, sections: sections, anyFeatured: anyFeatured)
+            case .smallGrid:
+                MediaGridView(items: visible, sections: sections, anyFeatured: anyFeatured,
+                              thumbnailWidth: Metrics.smallCardWidth)
             case .list:
                 MediaListView(items: visible, sections: sections, anyFeatured: anyFeatured)
             }

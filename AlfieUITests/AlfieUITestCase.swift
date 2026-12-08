@@ -222,7 +222,7 @@ class AlfieUITestCase: XCTestCase {
 
     /// The page header's grid / list switch.
     func setViewMode(_ label: String) {
-        let button = element(label == "Grid" ? "view-grid" : "view-list")
+        let button = element(["Grid": "view-grid", "Small Grid": "view-small-grid"][label] ?? "view-list")
         waitFor(button)
         button.click()
     }

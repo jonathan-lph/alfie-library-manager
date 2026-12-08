@@ -64,9 +64,14 @@ struct LibrarySelection {
 extension AppModel {
     /// The card and row menu (A10). It acts on the selection when the item is part of a selection of several.
     func libraryMenu(for item: MediaItem) -> [MenuItem] {
-        let chosen = selection.contains(item.id) && selection.count > 1 ? items(withIDs: Array(selection)) : [item]
+        let isMany = selection.contains(item.id) && selection.count > 1
+        // The selection in the page's order, so the queue gets them as they are shown.
+        let chosen = isMany ? items(withIDs: LibraryLayout.sections(
+            for: items(withIDs: Array(selection)), sort: librarySort, groupedBy: nil).flatMap(\.itemIDs)) : [item]
         return [
-            .action("Play now", icon: .play) { self.playNow(chosen.first ?? item) },
+            .action("Play now", icon: .play) {
+                if isMany { self.playNow(item, along: chosen) } else { self.playNow(item) }
+            },
             .action("Add to queue", icon: .listPlus) { self.addToQueue(chosen) },
             .action("Show in Finder", icon: .folderOpen) { self.showInFinder(chosen) },
             .separator,

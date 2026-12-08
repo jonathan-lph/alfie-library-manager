@@ -62,7 +62,7 @@ enum IconButtonSize: CGFloat, CaseIterable {
 
 /// Fixed sizes of the window's regions and items.
 enum Metrics {
-    static let railWidth: CGFloat = 80
+    static let railWidth: CGFloat = 56
     /// The search field with `Spacing.sm` above and below (shorter than the design's 72, the user's call).
     static let topBarHeight: CGFloat = searchFieldLargeHeight + 2 * Spacing.sm
     static let playerBarHeight: CGFloat = 68
@@ -74,6 +74,8 @@ enum Metrics {
     static let settingsRowHeight: CGFloat = 40
     static let shortcutWidth: CGFloat = 120
     static let cardWidth: CGFloat = 250
+    /// A card's thumbnail in the small grid: two thirds of the grid's.
+    static let smallCardWidth: CGFloat = 166
     static let thumbnailAspectRatio: CGFloat = 16 / 9
     static let divider: CGFloat = 1
     /// Outlines of controls (search field, idle pill, outlined chip).
@@ -91,11 +93,18 @@ enum Metrics {
     static let menuRowHeight: CGFloat = 22
     static let menuMinWidth: CGFloat = 160
     static let menuMaxWidth: CGFloat = 280
+    /// The tallest any dropdown grows (menus, submenus, search suggestions, the add-tag dropdown); more rows
+    /// scroll.
+    static let dropdownMaxHeight: CGFloat = 240
     static let suggestionRowHeight: CGFloat = 40
     static let listRowHeight: CGFloat = 44
     static let listKindColumnWidth: CGFloat = 24
     static let listAddedAtWidth: CGFloat = 100
     static let listDurationWidth: CGFloat = 64
+    /// The title column's room in a list row before the Added At and duration columns start to narrow.
+    static let listTitleComfortWidth: CGFloat = 200
+    /// The player's focus ring (on the bar, or the video while it shows).
+    static let focusRingWidth: CGFloat = 2
     static let listActionsWidth: CGFloat = 64
     static let tagRowHeight: CGFloat = 26
     static let tagCountWidth: CGFloat = 16
@@ -111,7 +120,7 @@ enum Metrics {
     static let volumeSliderWidth: CGFloat = 112
     static let volumeSliderHeight: CGFloat = 4
     static let toastMaxWidth: CGFloat = 420
-    static let emptyStateIconSize: CGFloat = 48
+    static let emptyStateIconSize: CGFloat = 40
     /// Empty-state text wraps at this width, so a wide page does not stretch it into one long line.
     static let emptyStateTextWidth: CGFloat = 360
     /// The strip over the right panel's leading edge that resizes it.

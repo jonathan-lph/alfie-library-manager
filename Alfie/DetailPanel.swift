@@ -230,7 +230,6 @@ final class FieldRegion {
 /// matching tags. Rows are buttons `panel-suggestion-<name>`; the create row is `panel-create-<name>`.
 private struct TagDropdownView: View {
     let dropdown: TagDropdown
-    private static let maxHeight: CGFloat = 8 * Metrics.menuRowHeight
 
     var body: some View {
         DropdownSurface {
@@ -249,7 +248,7 @@ private struct TagDropdownView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: Self.maxHeight)
+            .frame(maxHeight: Metrics.dropdownMaxHeight - 2 * Spacing.xs)
             .fixedSize(horizontal: false, vertical: true)
         }
         .menuElevation()

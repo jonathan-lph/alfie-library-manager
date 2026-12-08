@@ -114,21 +114,33 @@ struct MenuPanel: View {
     var body: some View {
         let reservesIcon = items.contains { $0.icon != nil }
         DropdownSurface {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    if case .separator = item.kind {
-                        Rectangle()
-                            .fill(Theme.surfaceStrong)
-                            .frame(height: Metrics.divider)
-                            .padding(.vertical, Spacing.xs)
-                            .accessibilityHidden(true)
-                    } else {
-                        row(item, index: index, reservesIcon: reservesIcon)
+            // A long menu (Merge into ▸ with many tags) scrolls rather than running off the window.
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            if case .separator = item.kind {
+                                Rectangle()
+                                    .fill(Theme.surfaceStrong)
+                                    .frame(height: Metrics.divider)
+                                    .padding(.vertical, Spacing.xs)
+                                    .accessibilityHidden(true)
+                            } else {
+                                row(item, index: index, reservesIcon: reservesIcon).id(index)
+                            }
+                        }
                     }
+                    .frame(minWidth: Metrics.menuMinWidth, maxWidth: Metrics.menuMaxWidth, alignment: .leading)
+                    .fixedSize()
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.automatic)
+                .frame(maxHeight: Metrics.dropdownMaxHeight - 2 * Spacing.xs)
+                .fixedSize()
+                .onChange(of: highlighted) { _, index in
+                    if let index { proxy.scrollTo(index) }
                 }
             }
-            .frame(minWidth: Metrics.menuMinWidth, maxWidth: Metrics.menuMaxWidth, alignment: .leading)
-            .fixedSize()
         }
         .focusable()
         .focusEffectDisabled()

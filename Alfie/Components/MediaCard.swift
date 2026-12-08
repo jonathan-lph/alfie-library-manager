@@ -55,7 +55,7 @@ struct MediaCard: View {
                 .accessibilityIdentifier("card-thumb-\(key)")
                 .overlay {
                     if showsActions {
-                        IconButton(.play, label: "Play", size: .large, style: .overlay, action: onPlay)
+                        IconButton(.play, label: "Play", size: .medium, style: .overlay, action: onPlay)
                             .accessibilityIdentifier("card-play-\(key)")
                     }
                 }

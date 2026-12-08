@@ -48,13 +48,13 @@ struct ComponentGallery: View {
                 HStack(spacing: Spacing.sm) {
                     IconButton(.ellipsis, label: "More", size: .small) {}
                     IconButton(.arrowDownUp, label: "Sort", size: .medium) {}
-                    IconButton(.library, label: "Library", size: .large) {}
+                    IconButton(.library, label: "Library", size: .medium) {}
                 }
             }
             states("Overlay, on a thumbnail") {
                 HStack(spacing: Spacing.sm) {
                     IconButton(.listPlus, label: "Add to queue", size: .medium, style: .overlay) {}
-                    IconButton(.play, label: "Play", size: .large, style: .overlay) {}
+                    IconButton(.play, label: "Play", size: .medium, style: .overlay) {}
                 }
                 .padding(Spacing.sm)
                 .background(Theme.placeholder, in: RoundedRectangle(cornerRadius: Radius.thumbnail))

@@ -599,6 +599,14 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   - UI tests: 3 and 7 updated, 42 added; `UITEST_SCENARIO=empty`.
   - Not checked: the drop overlay and import toast on screen (needs a Finder drag and a
     real import).
+  - Review after M13 (Jonathan, 2026-12-08): the player bar's and queue rows' subtitles
+    follow the featured rule; list Added At (right-aligned) and duration narrow to their
+    text's width before the title; the accent and player focus ring are white; large icon
+    buttons are medium except the bar's Play, and the rail is 56 pt; the bar reads
+    previous, rewind, play, fast-forward, next; a Small Grid view (grid-3x3, 166 pt
+    thumbnails); a tag page's title hover button queues its items; every dropdown is
+    capped at 240 pt and scrolls; Play now on a multi-selection queues it after the
+    current item and plays the card it came from. UI test 43.
 
 ### M14 Playlists (pinned by D14)
 

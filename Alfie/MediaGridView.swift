@@ -20,9 +20,12 @@ struct MediaGridView: View {
     @State private var viewportHeight: CGFloat = 0
     @State private var router = ModifierClickRouter()
 
+    /// The thumbnail's width: `Metrics.cardWidth`, or `smallCardWidth` in the small grid.
+    var thumbnailWidth = Metrics.cardWidth
+
     /// A card is the thumbnail's width plus the padding its selected background takes; a narrower page shows
     /// fewer columns instead of smaller cards.
-    private static let cardWidth = Metrics.cardWidth + 2 * Spacing.sm
+    private var cardWidth: CGFloat { thumbnailWidth + 2 * Spacing.sm }
 
     var body: some View {
         let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -41,7 +44,7 @@ struct MediaGridView: View {
                                     LazyHStack(alignment: .top, spacing: 0) {
                                         // A row offers no width of its own, so each card takes the grid's.
                                         cards(of: section, byID: byID, selectedInOrder: selectedInOrder)
-                                            .frame(width: Self.cardWidth)
+                                            .frame(width: cardWidth)
                                     }
                                     .padding(.horizontal, Self.inset)
                                 }
@@ -49,7 +52,7 @@ struct MediaGridView: View {
                             }
                         } else {
                             LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: Self.cardWidth, maximum: Self.cardWidth),
+                                columns: [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth),
                                                    spacing: 0, alignment: .top)],
                                 alignment: .leading,
                                 spacing: 0
@@ -204,6 +207,6 @@ struct MediaGridView: View {
 
     private func updateColumns(_ width: CGFloat) {
         let usable = width - 2 * (Spacing.xl - Spacing.sm)
-        columnCount = max(1, Int(usable / Self.cardWidth))
+        columnCount = max(1, Int(usable / cardWidth))
     }
 }

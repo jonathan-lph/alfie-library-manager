@@ -129,7 +129,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     Chill suggestion adds Chill and the field keeps the focus; a click on the Chill chip,
     then on the panel's title, leaves the field; Dreamy's × removes it, and the tag stays
     on the Tags page.
-37. With twelve Mood tags, Alpha's Mood field (pushed to a fourth line by six long chips)
+37. With twelve Mood tags, Alpha's Mood field (pushed to a third line by four long chips)
     opens a dropdown that stays inside the window and reaches over the player bar; its
     lowest row, over the bar, can be clicked (a screenshot
     `tag-dropdown-over-player-bar` is kept).
@@ -153,6 +153,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 42. With nothing imported: the Library's empty state offers Import; the Queue panel says
     it is empty; the Tags page's Create Category makes Mood, whose column says it has no
     tags.
+43. The small grid shows the cards two thirds as wide; a tag page's title hover button
+    queues its items; Play now from the menu of one of several selected cards queues
+    them all and plays that card.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

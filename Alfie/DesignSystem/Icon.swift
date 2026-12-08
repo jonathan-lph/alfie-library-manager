@@ -15,6 +15,7 @@ enum Icon: String, CaseIterable {
     case group
     case arrowDownUp = "arrow-down-up"
     case grid2x2 = "grid-2x2"
+    case grid3x3 = "grid-3x3"
     case rows2 = "rows-2"
     case arrowLeft = "arrow-left"
     // Rows and cards

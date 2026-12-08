@@ -29,6 +29,8 @@ struct AlfieApp: App {
                 .environment(model)
                 .modelContainer(model.container)
                 .frame(minWidth: 820, minHeight: 480)
+                // The app's accent is white (AccentColor), never the system blue.
+                .tint(Theme.text)
                 .onAppear { AppearanceMode.dark.apply() }
                 .task { await model.seedForUITestingIfNeeded() }
                 .task { await model.backfillDateCreated() }
@@ -54,6 +56,7 @@ struct AlfieApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .tint(Theme.text)
         }
     }
 }

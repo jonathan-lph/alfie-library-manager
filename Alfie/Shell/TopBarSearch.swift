@@ -43,22 +43,34 @@ struct TopBarSearch: View {
 
     private func dropdown(_ suggestions: [SearchSuggestion]) -> some View {
         DropdownSurface {
-            VStack(spacing: 0) {
-                if suggestions.isEmpty {
-                    Text("No files or tags match “\(text.trimmingCharacters(in: .whitespaces))”")
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .textStyle(.body)
-                        .foregroundStyle(Theme.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, Spacing.md)
-                        .frame(height: Metrics.suggestionRowHeight)
-                        .accessibilityIdentifier("search-no-results")
-                }
-                ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
-                    row(suggestion, isHighlighted: highlighted == index) { inside in
-                        if inside { highlighted = index } else if highlighted == index { highlighted = nil }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        if suggestions.isEmpty {
+                            Text("No files or tags match “\(text.trimmingCharacters(in: .whitespaces))”")
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .textStyle(.body)
+                                .foregroundStyle(Theme.textMuted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, Spacing.md)
+                                .frame(height: Metrics.suggestionRowHeight)
+                                .accessibilityIdentifier("search-no-results")
+                        }
+                        ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                            row(suggestion, isHighlighted: highlighted == index) { inside in
+                                if inside { highlighted = index } else if highlighted == index { highlighted = nil }
+                            }
+                            .id(index)
+                        }
                     }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: Metrics.dropdownMaxHeight - 2 * Spacing.xs)
+                .fixedSize(horizontal: false, vertical: true)
+                // ↑ ↓ keep the highlighted row in view.
+                .onChange(of: highlighted) { _, index in
+                    if let index { proxy.scrollTo(index) }
                 }
             }
         }

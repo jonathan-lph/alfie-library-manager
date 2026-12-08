@@ -1,34 +1,68 @@
 import SwiftUI
 
-/// A page's header (pages 8, 13, 15): optional back arrow, the title, trailing controls (grid / list), and a
-/// row of controls below (pills).
+/// A button beside a page's title, shown while the title is hovered (like a group heading's Add to queue).
+struct PageTitleAction {
+    let icon: Icon
+    let label: String
+    let identifier: String
+    let action: () -> Void
+}
+
+/// A page's header (pages 8, 13, 15): optional back arrow, the title (with an optional hover button beside
+/// it), trailing controls (grid / list), and a row of controls below (pills).
 struct PageHeader<Trailing: View, Controls: View>: View {
     let title: String
     var onBack: (() -> Void)?
     /// The number of items the page lists. Not drawn (the design shows none); VoiceOver reads it with the
     /// title, and the UI tests count with it.
     var count: Int? = nil
+    var titleAction: PageTitleAction? = nil
     @ViewBuilder var trailing: Trailing
     @ViewBuilder var controls: Controls
+
+    @State private var isTitleHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.md) {
             HStack(spacing: Spacing.md) {
-                if let onBack {
-                    IconButton(.arrowLeft, label: "Back", size: .large, action: onBack)
-                        .accessibilityIdentifier("page-back")
-                }
-                Text(title)
-                    .textStyle(.display)
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityValue(count.map { "\($0) \($0 == 1 ? "item" : "items")" } ?? "")
-                    .accessibilityIdentifier("page-title")
+                titleGroup
                 Spacer(minLength: Spacing.lg)
                 trailing
             }
             controls
+        }
+    }
+
+    @ViewBuilder private var titleGroup: some View {
+        let row = HStack(spacing: Spacing.md) {
+            if let onBack {
+                IconButton(.arrowLeft, label: "Back", size: .medium, action: onBack)
+                    .accessibilityIdentifier("page-back")
+            }
+            Text(title)
+                .textStyle(.display)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityValue(count.map { "\($0) \($0 == 1 ? "item" : "items")" } ?? "")
+                .accessibilityIdentifier("page-title")
+            if let titleAction {
+                // Only while the title is hovered; VoiceOver reaches it through the title's action.
+                IconButton(titleAction.icon, label: titleAction.label, size: .medium, action: titleAction.action)
+                    .opacity(isTitleHovered ? 1 : 0)
+                    .allowsHitTesting(isTitleHovered)
+                    .accessibilityIdentifier(titleAction.identifier)
+            }
+        }
+        if let titleAction {
+            row
+                .contentShape(Rectangle())
+                .trackingHover($isTitleHovered)
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(named: titleAction.label, titleAction.action)
+                .accessibilityIdentifier("page-title-group")
+        } else {
+            row
         }
     }
 }
@@ -217,7 +251,7 @@ struct EmptyState: View {
 
     var body: some View {
         VStack(spacing: Spacing.lg) {
-            IconView(icon, size: .large)
+            IconView(icon, size: .medium)
                 .foregroundStyle(Theme.textMuted)
                 .frame(width: Metrics.emptyStateIconSize, height: Metrics.emptyStateIconSize)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.button))

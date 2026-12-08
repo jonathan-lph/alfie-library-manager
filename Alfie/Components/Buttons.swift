@@ -148,7 +148,7 @@ struct IconToggleGroup<Value: Hashable>: View {
 
     let options: [Option]
     @Binding var selection: Value
-    var size: IconButtonSize = .large
+    var size: IconButtonSize = .medium
 
     var body: some View {
         HStack(spacing: Spacing.xs) {

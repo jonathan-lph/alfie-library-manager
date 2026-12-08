@@ -25,6 +25,7 @@ struct MediaListRow: View {
     /// A menu from the row's ⋯ or a right-click is showing: the row keeps its hover look.
     @State private var isMenuOpen = false
     @Environment(\.forcedInteractionState) private var forced
+    @Environment(\.listColumns) private var columns
 
     var body: some View {
         let state = forced ?? InteractionState(isHovered: isHovered || isMenuOpen, isSelected: isSelected)
@@ -52,9 +53,11 @@ struct MediaListRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(dateAdded.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()))
-                .frame(width: Metrics.listAddedAtWidth, alignment: .leading)
+                .lineLimit(1)
+                .frame(width: columns.addedAt, alignment: .trailing)
             Text(DurationFormatter.string(from: duration))
-                .frame(width: Metrics.listDurationWidth, alignment: .trailing)
+                .lineLimit(1)
+                .frame(width: columns.duration, alignment: .trailing)
 
             HStack(spacing: Spacing.xs) {
                 IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
@@ -92,15 +95,17 @@ struct MediaListRow: View {
 
 /// The header above a `MediaListRow` list (page 12): Title, Added At, and a clock for duration.
 struct ColumnHeader: View {
+    @Environment(\.listColumns) private var columns
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Spacing.md) {
                 Color.clear.frame(width: Metrics.listKindColumnWidth, height: 1)
                 Text("Title").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Added At").frame(width: Metrics.listAddedAtWidth, alignment: .leading)
+                Text("Added At").lineLimit(1).frame(width: columns.addedAt, alignment: .trailing)
                 IconView(.clock, size: .xsmall)
                     .accessibilityLabel("Duration")
-                    .frame(width: Metrics.listDurationWidth, alignment: .trailing)
+                    .frame(width: columns.duration, alignment: .trailing)
                 Color.clear.frame(width: Metrics.listActionsWidth, height: 1)
             }
             .textStyle(.caption)
@@ -146,7 +151,7 @@ struct QueueRow: View {
                 .overlay {
                     if state.isHovered {
                         // As on a Library card: the dimmed round backdrop, on artwork and placeholder alike.
-                        IconButton(.play, label: "Play", size: .large, style: .overlay, action: onPlay)
+                        IconButton(.play, label: "Play", size: .medium, style: .overlay, action: onPlay)
                             .accessibilityIdentifier("queue-play-\(key)")
                     }
                 }
@@ -297,4 +302,46 @@ struct SuggestionRow: View {
         case .file(let kind, _): return kind == .video ? .film : .audioLines
         }
     }
+}
+
+/// The widths of the list's Added At and duration columns. They keep their full widths while the title has room;
+/// as the list narrows they give up width, down to what their longest text needs ("9999-99-99", "99:99:99"),
+/// before the title is squeezed further.
+struct ListColumns: Equatable {
+    var addedAt = Metrics.listAddedAtWidth
+    var duration = Metrics.listDurationWidth
+
+    /// The narrowest each column can be: its widest text in the rows' face, or its header's.
+    static let minimum: ListColumns = {
+        let font = NSFont(name: FontFace.regular.rawValue, size: TextStyle.caption.size)
+            ?? .systemFont(ofSize: TextStyle.caption.size)
+        func width(_ text: String) -> CGFloat {
+            ceil((text as NSString).size(withAttributes: [.font: font]).width) + 1
+        }
+        return ListColumns(addedAt: max(width("9999-99-99"), width("Added At")), duration: width("99:99:99"))
+    }()
+
+    /// The widths for a row of `rowWidth` (the row's own width, inside its padding).
+    static func forRow(width rowWidth: CGFloat) -> ListColumns {
+        let full = ListColumns()
+        let minimum = Self.minimum
+        // Kind, title, Added At, duration and actions, with four gaps between them.
+        let fixed = Metrics.listKindColumnWidth + Metrics.listActionsWidth + 4 * Spacing.md
+        let titleRoom = rowWidth - fixed - full.addedAt - full.duration
+        let shortfall = Metrics.listTitleComfortWidth - titleRoom
+        guard shortfall > 0 else { return full }
+        let spareAddedAt = max(full.addedAt - minimum.addedAt, 0)
+        let spareDuration = max(full.duration - minimum.duration, 0)
+        let spare = spareAddedAt + spareDuration
+        guard spare > 0 else { return full }
+        // Each column gives up its share of the shortfall, never going below its minimum.
+        let given = min(shortfall, spare)
+        return ListColumns(addedAt: full.addedAt - given * spareAddedAt / spare,
+                           duration: full.duration - given * spareDuration / spare)
+    }
+}
+
+extension EnvironmentValues {
+    /// The list's column widths, set by the list for its header and rows.
+    @Entry var listColumns = ListColumns()
 }

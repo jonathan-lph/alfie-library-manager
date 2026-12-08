@@ -281,4 +281,34 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(element("category-empty-Mood"))
         XCTAssertFalse(element("empty-state").exists, "the page shows the column once a category exists")
     }
+
+    /// 43. The small grid shows the same cards two thirds as wide. On a tag page the title's hover button queues
+    /// every item on it. Play now from the menu of one of several selected cards queues them all and plays
+    /// that card.
+    func test43_smallGridTagPageQueueAllAndPlayNowOnASelection() {
+        launch()
+        let thumb = element("card-thumb-Alpha")
+        waitFor(thumb)
+        let normal = thumb.frame.width
+        setViewMode("Small Grid")
+        waitUntil("the cards shrink") { thumb.frame.width < normal * 0.8 }
+        setViewMode("Grid")
+        waitUntil("the cards grow back") { thumb.frame.width > normal * 0.9 }
+
+        element("card-subtitle-Alpha-Chill").click()
+        waitFor(element("tag-page"))
+        clickHoverButton(hoverButton("page-queue-all", over: "page-title-group", from: "rail-tags"))
+        waitFor(queueCount: 2)
+        element("page-back").click()
+        waitFor(element("library-page"))
+
+        select("Charlie")
+        XCUIElement.perform(withKeyModifiers: .command) { caption("Delta").click() }
+        card("Delta").rightClick()
+        let playNow = app.buttons["menu-item-Play now"].firstMatch
+        waitFor(playNow)
+        playNow.click()
+        waitFor(nowPlaying: "Delta")
+        waitFor(queueCount: 4)
+    }
 }

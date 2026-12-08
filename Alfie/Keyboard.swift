@@ -245,7 +245,7 @@ extension View {
         overlay {
             if visible {
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(Color.accentColor, lineWidth: 3)
+                    .strokeBorder(Theme.text, lineWidth: Metrics.focusRingWidth)
                     .allowsHitTesting(false)
             }
         }

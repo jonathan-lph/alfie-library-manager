@@ -1,4 +1,5 @@
 import MediaCatalogueKit
+import SwiftData
 import SwiftUI
 
 /// The Queue panel (D6, pages 6 and 14): the title with the Clear icon button beside it (D15, shown while the
@@ -10,6 +11,8 @@ import SwiftUI
 struct QueuePanel: View {
     @Environment(AppModel.self) private var model
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
+    /// Featured categories, if any: subtitles then show only their tags, as cards do.
+    @Query(filter: #Predicate<TagCategory> { $0.isFeatured }) private var featured: [TagCategory]
     @State private var isTargeted = false
     /// The pointer is on the header: Clear shows.
     @State private var isHeaderHovered = false
@@ -110,7 +113,8 @@ struct QueuePanel: View {
             QueueRow(
                 title: item.title, kind: item.kind,
                 image: ThumbnailCache.shared.image(for: item),
-                tags: MediaRow.Chip.chips(for: item.tags).map { SubtitleTag(id: $0.id, name: $0.name) },
+                tags: SubtitleTags.tags(of: item, anyFeatured: !featured.isEmpty)
+                    .map { SubtitleTag(id: $0.id, name: $0.name) },
                 tagLimit: tagLimit, isCurrent: isCurrent, key: item.title,
                 onPlay: { model.jump(to: item) },
                 onPlayNext: { model.queue.playNext(item) },

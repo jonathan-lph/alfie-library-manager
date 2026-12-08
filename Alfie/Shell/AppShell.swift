@@ -149,7 +149,7 @@ private struct NavRail: View {
 
     private func item(_ item: RailItem, icon: Icon, label: String) -> some View {
         let isActive = model.history.railItem == item
-        return IconButton(icon, label: label, size: .large, isToggled: isActive) { model.select(item) }
+        return IconButton(icon, label: label, size: .medium, isToggled: isActive) { model.select(item) }
             .accessibilityIdentifier("rail-\(label.lowercased())")
     }
 }

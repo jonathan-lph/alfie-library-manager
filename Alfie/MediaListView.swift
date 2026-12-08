@@ -17,6 +17,7 @@ struct MediaListView: View {
     @FocusState private var isFocused: Bool
     @State private var anchorID: UUID?
     @State private var viewportHeight: CGFloat = 0
+    @State private var columns = ListColumns()
     @State private var router = ModifierClickRouter()
 
     var body: some View {
@@ -55,7 +56,12 @@ struct MediaListView: View {
             }
             // Rows have no width of their own: take the page's, or the page shrinks to the rows.
             .frame(maxWidth: .infinity)
+            .environment(\.listColumns, columns)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
+            // A row is the list's width less the page's and the row's own insets.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                columns = ListColumns.forRow(width: width - 2 * Spacing.xl - 2 * Spacing.sm)
+            }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { router.bounds = $0 }
             .libraryKeys(focus: $isFocused, model: model) { key, extending in
                 switch key {
