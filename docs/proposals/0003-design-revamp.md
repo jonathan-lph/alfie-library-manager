@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M12 done. M13 onwards not started)
+M0 to M13 done. M14 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -585,6 +585,20 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   (needs tuning: M11 review), search with no results; re-verify every drag source and target that survives
   (onto the player bar, the Queue panel, a category column).
 - Remove the status bar.
+- **Done 2026-12-08**, reviewed by Jonathan.
+  - `ToastHost` (`Shell/Overlays.swift`) replaces the status bar: messages for 5 s,
+    import progress with Stop. `AppModel.toastMessage` / `showMessage`.
+  - The item count is the page title's accessibility value, not drawn.
+  - `EmptyState` (icon tile, muted title and line, optional button) for the Library, tag
+    page, Tags page, Queue panel and playing screen; "No tags yet" in an empty column;
+    search's no-match row names the text. With no media the Library hides its controls.
+  - `FileDropOverlay` while files are dragged over the window.
+  - Review (Jonathan): copy as in the UX spec; muted titles; action buttons are
+    `OutlineButton` (rounded corners), pills only for Group and Sort (Settings' choice
+    menus and Restore Defaults changed too).
+  - UI tests: 3 and 7 updated, 42 added; `UITEST_SCENARIO=empty`.
+  - Not checked: the drop overlay and import toast on screen (needs a Finder drag and a
+    real import).
 
 ### M14 Playlists (pinned by D14)
 

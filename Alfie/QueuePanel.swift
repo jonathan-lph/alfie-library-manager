@@ -62,14 +62,11 @@ struct QueuePanel: View {
         .accessibilityIdentifier("queue-header")
     }
 
+    /// Centred in the panel, as the pages' empty states are.
     private var empty: some View {
-        VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("The queue is empty").textStyle(.body).foregroundStyle(Theme.text)
-            Text("Add a tag or media, or drag them here.").textStyle(.caption).foregroundStyle(Theme.textMuted)
-        }
-        .padding(.horizontal, Spacing.xl)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("queue-empty")
+        EmptyState(icon: .listVideo, title: "Empty queue",
+                   detail: "Add media from library to start.",
+                   identifier: "queue-empty")
     }
 
     private func list(_ items: [MediaItem]) -> some View {

@@ -105,7 +105,7 @@ extension AppModel {
         case .merge(let tag, let target):
             do {
                 try store.merge([tag, target], into: target)
-                statusMessage = "Merged into “\(target.name)”"
+                showMessage("Merged into “\(target.name)”")
             } catch {
                 errorMessage = error.localizedDescription
             }

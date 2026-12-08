@@ -8,6 +8,8 @@ struct ContentView: View {
     @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query(sort: \TagCategory.position) private var categories: [TagCategory]
+    /// Files are being dragged over the window: the drop overlay shows.
+    @State private var isFileDropTargeted = false
 
     var body: some View {
         @Bindable var model = model
@@ -38,11 +40,19 @@ struct ContentView: View {
             case .failure(let error): model.errorMessage = error.localizedDescription
             }
         }
+        // Files dragged onto the window import (D12). Only file URLs target it; the app's own drags carry
+        // text, so they never show the overlay.
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             model.importMedia(from: files)
             return !files.isEmpty
+        } isTargeted: { isFileDropTargeted = $0 }
+        .overlay {
+            if isFileDropTargeted {
+                FileDropOverlay()
+            }
         }
+        .animation(Motion.hover, value: isFileDropTargeted)
         .sheet(isPresented: $names.isPresented) {
             NamePromptSheet()
         }
@@ -72,7 +82,7 @@ struct ContentView: View {
         }
         .onChange(of: model.playback.errorMessage) { _, message in
             if let message {
-                model.statusMessage = message
+                model.showMessage(message)
                 model.playback.errorMessage = nil
             }
         }
@@ -107,34 +117,27 @@ struct ContentView: View {
 
     // MARK: Views
 
-    /// The page, then the status bar (until toasts replace it, M13). The playing screen is laid over both,
-    /// so going back finds the page it was opened from as it was, scrolled where it was.
+    /// The page, with the playing screen laid over it, so going back finds the page it was opened from as it
+    /// was, scrolled where it was.
     private var page: some View {
-        // Filtered once per redraw, for both the page and the status bar.
-        let visible: [MediaItem] = visibleItems
         let isPlaying = model.route == .playing
-        let count: Int? = model.pageRoute == .tags ? nil : visible.count
         return ZStack {
-            VStack(spacing: 0) {
-                Group {
-                    switch model.pageRoute {
-                    case .library, .playing:
-                        mediaPage(title: "Library", onBack: nil, visible)
-                    case .tag:
-                        mediaPage(title: routeTag?.name ?? "", onBack: backAction, visible)
-                    case .tags:
-                        TagsPage(categories: categories)
-                    }
+            ZStack {
+                switch model.pageRoute {
+                case .library, .playing:
+                    mediaPage(title: "Library", onBack: nil, visibleItems)
+                case .tag:
+                    mediaPage(title: routeTag?.name ?? "", onBack: backAction, visibleItems)
+                case .tags:
+                    TagsPage(categories: categories)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Divider()
-                StatusBar(count: count, message: model.statusMessage,
-                          importProgress: model.importProgress, cancelImport: model.cancelImport)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .opacity(isPlaying ? 0 : 1)
             .allowsHitTesting(!isPlaying)
-            // An element of its own, so hiding it hides the whole page from VoiceOver and the tests.
-            .accessibilityElement(children: .contain)
+            // Under the playing screen the page leaves the accessibility tree: its children are ignored, not
+            // just the stack hidden (which leaves a page that is an element of its own in the tree).
+            .accessibilityElement(children: isPlaying ? .ignore : .contain)
             .accessibilityHidden(isPlaying)
             if isPlaying {
                 PlayingScreen()
@@ -151,16 +154,22 @@ struct ContentView: View {
     /// The Library or a tag page: the header with the grid / list switch, then the media.
     private func mediaPage(title: String, onBack: (() -> Void)?, _ visible: [MediaItem]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: title, onBack: onBack) {
-                IconToggleGroup(
-                    options: [
-                        .init(value: LibraryViewMode.grid, icon: .grid2x2, label: "Grid", identifier: "view-grid"),
-                        .init(value: LibraryViewMode.list, icon: .rows2, label: "List", identifier: "view-list"),
-                    ],
-                    selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })
-                )
+            // With nothing imported, the view and sort controls have nothing to act on.
+            let hasMedia = !items.isEmpty
+            PageHeader(title: title, onBack: onBack, count: visible.count) {
+                if hasMedia {
+                    IconToggleGroup(
+                        options: [
+                            .init(value: LibraryViewMode.grid, icon: .grid2x2, label: "Grid", identifier: "view-grid"),
+                            .init(value: LibraryViewMode.list, icon: .rows2, label: "List", identifier: "view-list"),
+                        ],
+                        selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })
+                    )
+                }
             } controls: {
-                LibraryPills(categories: categories, groups: model.pageRoute == .library)
+                if hasMedia {
+                    LibraryPills(categories: categories, groups: model.pageRoute == .library)
+                }
             }
             .padding(.horizontal, Spacing.xl)
             .padding(.top, Spacing.lg)
@@ -187,19 +196,12 @@ struct ContentView: View {
     @ViewBuilder
     private func media(_ visible: [MediaItem]) -> some View {
         if items.isEmpty {
-            ContentUnavailableView {
-                Label("No Media", systemImage: "music.note.list")
-            } description: {
-                Text("Import audio or video files to link them into your catalogue. Files stay where they are.")
-            } actions: {
-                Button("Import Media…") { model.isImporting = true }
-            }
+            EmptyState(icon: .library, title: "Empty library",
+                       detail: "Import audio and video files to start.",
+                       actionIcon: .import, actionLabel: "Import Media…") { model.isImporting = true }
         } else if visible.isEmpty {
-            ContentUnavailableView(
-                "Nothing Here",
-                systemImage: "tray",
-                description: Text("No media carries this tag yet.")
-            )
+            EmptyState(icon: .tag, title: "Nothing is tagged “\(routeTag?.name ?? "")”",
+                       detail: "Add this tag to media from its details panel.")
         } else {
             let sections = LibraryLayout.sections(
                 for: visible, sort: model.librarySort, groupedBy: model.pageRoute == .library ? groupCategory : nil
@@ -225,44 +227,6 @@ private struct LibraryTagPanel: View {
     var body: some View {
         let selection = model.selection
         DetailPanel(items: items.filter { selection.contains($0.id) }, categories: categories)
-    }
-}
-
-private struct StatusBar: View {
-    let count: Int?
-    let message: String?
-    let importProgress: ImportProgress?
-    let cancelImport: () -> Void
-
-    var body: some View {
-        HStack {
-            if let count {
-                Text("\(count) \(count == 1 ? "item" : "items")")
-                    .accessibilityIdentifier("item-count")
-            }
-            Spacer()
-            if let progress = importProgress {
-                ProgressView(value: progress.fraction)
-                    .frame(width: 120)
-                    .accessibilityIdentifier("import-progress")
-                Text("Importing \(progress.done) of \(progress.total)")
-                    .monospacedDigit()
-                Button("Stop", action: cancelImport)
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("import-stop")
-            } else if let message {
-                Text(message)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .accessibilityIdentifier("status-message")
-            }
-        }
-        .font(.callout)
-        .foregroundStyle(.secondary)
-        .frame(minHeight: 18)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .background(.bar)
     }
 }
 

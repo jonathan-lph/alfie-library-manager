@@ -260,4 +260,25 @@ final class LibraryUITests: AlfieUITestCase {
         let headers = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "column-header")
         waitUntil("a header per group") { headers.count == 3 }
     }
+
+    /// 42. With nothing imported: the Library says so and offers Import; the Queue panel says it is empty; the
+    /// Tags page offers Create Category, and a new category's column says it has no tags.
+    func test42_emptyStates() {
+        launchEmpty()
+        let library = element("empty-state")
+        waitFor(library)
+        XCTAssertTrue(library.descendants(matching: .any).matching(identifier: "empty-action").firstMatch.exists,
+                      "the empty Library offers Import")
+        openQueuePanel()
+        waitFor(element("queue-empty"))
+        queueButton.click()
+
+        showTags()
+        let tags = element("empty-state")
+        waitFor(tags)
+        tags.descendants(matching: .any).matching(identifier: "empty-action").firstMatch.click()
+        enterName("Mood")
+        waitFor(element("category-empty-Mood"))
+        XCTAssertFalse(element("empty-state").exists, "the page shows the column once a category exists")
+    }
 }

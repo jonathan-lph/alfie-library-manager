@@ -5,6 +5,9 @@ import SwiftUI
 struct PageHeader<Trailing: View, Controls: View>: View {
     let title: String
     var onBack: (() -> Void)?
+    /// The number of items the page lists. Not drawn (the design shows none); VoiceOver reads it with the
+    /// title, and the UI tests count with it.
+    var count: Int? = nil
     @ViewBuilder var trailing: Trailing
     @ViewBuilder var controls: Controls
 
@@ -20,6 +23,7 @@ struct PageHeader<Trailing: View, Controls: View>: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
+                    .accessibilityValue(count.map { "\($0) \($0 == 1 ? "item" : "items")" } ?? "")
                     .accessibilityIdentifier("page-title")
                 Spacer(minLength: Spacing.lg)
                 trailing
@@ -177,7 +181,7 @@ struct Toast: View {
                     .accessibilityIdentifier("toast-message")
                 if let actionLabel {
                     Spacer(minLength: Spacing.sm)
-                    PillButton(icon: .x, label: actionLabel, action: action)
+                    OutlineButton(icon: .x, label: actionLabel, action: action)
                         .accessibilityIdentifier("toast-action")
                 }
             }
@@ -200,12 +204,15 @@ struct Toast: View {
     }
 }
 
-/// What an empty page shows (D4): an icon, a sentence, and optionally a button. Not in the design; proposed.
+/// What an empty page or panel shows (D4): an icon on a tile, a title, a muted line saying what to do, and
+/// optionally a button. Centred in the space it is given. Not in the design; proposed.
 struct EmptyState: View {
     let icon: Icon
-    let message: String
+    let title: String
+    var detail: String?
     var actionIcon: Icon = .squarePlus
     var actionLabel: String?
+    var identifier = "empty-state"
     var action: () -> Void = {}
 
     var body: some View {
@@ -214,18 +221,28 @@ struct EmptyState: View {
                 .foregroundStyle(Theme.textMuted)
                 .frame(width: Metrics.emptyStateIconSize, height: Metrics.emptyStateIconSize)
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.button))
-            Text(message)
-                .textStyle(.body)
-                .foregroundStyle(Theme.textMuted)
-                .multilineTextAlignment(.center)
+                .accessibilityHidden(true)
+            VStack(spacing: Spacing.xs) {
+                Text(title)
+                    .textStyle(.subheading)
+                    .foregroundStyle(Theme.textMuted)
+                if let detail {
+                    Text(detail)
+                        .textStyle(.body)
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: Metrics.emptyStateTextWidth)
+            .fixedSize(horizontal: false, vertical: true)
             if let actionLabel {
-                PillButton(icon: actionIcon, label: actionLabel, action: action)
+                OutlineButton(icon: actionIcon, label: actionLabel, action: action)
                     .accessibilityIdentifier("empty-action")
             }
         }
-        .padding(Spacing.xxl)
+        .padding(Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("empty-state")
+        .accessibilityIdentifier(identifier)
     }
 }

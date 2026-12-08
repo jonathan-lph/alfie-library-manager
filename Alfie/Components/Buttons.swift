@@ -101,6 +101,42 @@ struct PillButton: View {
     }
 }
 
+/// An outlined button with rounded corners, for actions such as Import Media… or Stop. Capsule pills are kept
+/// for the Group and Sort controls only.
+struct OutlineButton: View {
+    let icon: Icon
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.sm) {
+                IconView(icon, size: .small)
+                Text(label)
+            }
+            .textStyle(.body)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, Spacing.md)
+            .frame(height: Metrics.pillHeight)
+            .contentShape(RoundedRectangle(cornerRadius: Radius.button))
+        }
+        .buttonStyle(InteractiveButtonStyle { label, state in
+            label
+                .foregroundStyle(state.isHovered ? Theme.text : Theme.textMuted)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.button)
+                        .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
+                }
+                .interactiveBackground(
+                    StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface), state: state,
+                    in: RoundedRectangle(cornerRadius: Radius.button)
+                )
+        })
+        .accessibilityLabel(label)
+    }
+}
+
 /// A row of icon buttons of which exactly one is on (grid / list switch, pages 8 and 12).
 struct IconToggleGroup<Value: Hashable>: View {
     struct Option {

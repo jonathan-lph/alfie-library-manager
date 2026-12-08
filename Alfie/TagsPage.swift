@@ -10,24 +10,34 @@ struct TagsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Tags", trailing: { EmptyView() }, controls: { sortPill })
+            PageHeader(title: "Tags", trailing: { EmptyView() }, controls: { if !categories.isEmpty { sortPill } })
                 .padding(.horizontal, Spacing.xl)
                 .padding(.top, Spacing.lg)
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: Spacing.xxl) {
-                    ForEach(TagCategory.shownOrder(categories)) { category in
-                        CategoryColumn(category: category, categories: categories)
-                    }
-                    CreateCategoryTile { model.names.prompt(.newCategory) }
-                }
-                .padding(.horizontal, Spacing.xl)
-                .padding(.top, Spacing.xl)
-                .frame(maxHeight: .infinity, alignment: .top)
+            if categories.isEmpty {
+                EmptyState(icon: .tags, title: "No categories",
+                           detail: "Create a category and start adding tags.",
+                           actionIcon: .bookPlus, actionLabel: "Create Category") { model.names.prompt(.newCategory) }
+            } else {
+                columns
             }
-            .scrollIndicators(.automatic)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tags-page")
+    }
+
+    private var columns: some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: Spacing.xxl) {
+                ForEach(TagCategory.shownOrder(categories)) { category in
+                    CategoryColumn(category: category, categories: categories)
+                }
+                CreateCategoryTile { model.names.prompt(.newCategory) }
+            }
+            .padding(.horizontal, Spacing.xl)
+            .padding(.top, Spacing.xl)
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .scrollIndicators(.automatic)
     }
 
     /// "Sorted by: Amount" or "Name" (A16), always showing its key; the menu also offers the direction, as the
@@ -81,6 +91,12 @@ private struct CategoryColumn: View {
                 // As wide as the rows' hover background below it.
                 NewTagField(category: category, isAdding: $isAdding)
                     .padding(.horizontal, -Spacing.sm)
+            }
+            if tags.isEmpty && !isAdding {
+                Text("No tags yet")
+                    .textStyle(.body)
+                    .foregroundStyle(Theme.textMuted)
+                    .accessibilityIdentifier("category-empty-\(category.name)")
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {

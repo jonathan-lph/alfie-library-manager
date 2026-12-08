@@ -87,7 +87,7 @@ struct KeyboardSettingsView: View {
 
             HStack {
                 Spacer()
-                PillButton(icon: .rotateCcw, label: "Restore Defaults") {
+                OutlineButton(icon: .rotateCcw, label: "Restore Defaults") {
                     keyboard.restoreDefaults()
                     conflict = nil
                 }
@@ -275,7 +275,7 @@ private struct SettingsRow<Control: View>: View {
     }
 }
 
-/// A value that opens a menu of choices: an outlined pill with the value and a chevron.
+/// A value that opens a menu of choices: an outlined, rounded box with the value and a chevron.
 private struct ChoiceMenu: View {
     let value: String
     let label: String
@@ -293,14 +293,17 @@ private struct ChoiceMenu: View {
                 .fixedSize()
                 .padding(.horizontal, Spacing.md)
                 .frame(height: Metrics.pillHeight)
-                .contentShape(Capsule())
+                .contentShape(RoundedRectangle(cornerRadius: Radius.button))
             }
             .buttonStyle(InteractiveButtonStyle { label, state in
                 label
                     .foregroundStyle(Theme.text)
-                    .overlay { Capsule().strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline) }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.button)
+                            .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
+                    }
                     .interactiveBackground(StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface),
-                                           state: state, in: Capsule())
+                                           state: state, in: RoundedRectangle(cornerRadius: Radius.button))
             })
             .accessibilityLabel(label)
             .accessibilityValue(value)

@@ -116,8 +116,10 @@ final class AppModel {
     }
 
     var isImporting = false
-    var statusMessage: String?
-    /// Set while an import runs, for the status bar.
+    /// The message the toast above the player bar shows (D13): it hides itself after a few seconds, and a new
+    /// message replaces it.
+    var toastMessage: ToastMessage?
+    /// Set while an import runs; the toast shows its progress and Stop instead of a message.
     var importProgress: ImportProgress?
     @ObservationIgnored private var importTask: Task<Void, Never>?
     var errorMessage: String?
@@ -411,7 +413,12 @@ final class AppModel {
     }
 
     private func report(_ result: AddResult) {
-        statusMessage = result.summary()
+        showMessage(result.summary())
+    }
+
+    /// Shows a message in the toast.
+    func showMessage(_ text: String) {
+        toastMessage = ToastMessage(text: text)
     }
 
     // MARK: Import
@@ -422,11 +429,11 @@ final class AppModel {
         await importer.backfillDateCreated(locator: BookmarkMediaLocator(store: store))
     }
 
-    /// One import at a time; the status bar shows its progress and can stop it.
+    /// One import at a time; the toast shows its progress and can stop it.
     func importMedia(from urls: [URL]) {
         guard !urls.isEmpty else { return }
         guard importTask == nil else {
-            statusMessage = "An import is already running"
+            showMessage("An import is already running")
             return
         }
         importTask = Task {
@@ -435,7 +442,7 @@ final class AppModel {
             }
             importProgress = nil
             importTask = nil
-            statusMessage = summary.message
+            showMessage(summary.message)
         }
     }
 
@@ -500,4 +507,10 @@ final class AppModel {
 struct RevealRequest: Equatable {
     let itemID: UUID
     let token = UUID()
+}
+
+/// A message for the toast. Each has its own identity, so the same text shown twice starts its timer again.
+struct ToastMessage: Equatable, Identifiable {
+    let id = UUID()
+    let text: String
 }

@@ -3,12 +3,13 @@ import XCTest
 /// Tagging: categories, the details panel's tag fields and the Tags page.
 @MainActor
 final class TaggingUITests: AlfieUITestCase {
-    /// 3. Create a category with the Create category tile and add two tags with its tag-plus field (the
-    /// field stays for the next name; a taken name is refused); the details panel offers them.
+    /// 3. Create the first category with the empty Tags page's Create Category button and add two tags with its
+    /// tag-plus field (the field stays for the next name; a taken name is refused); the details panel offers
+    /// them.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
         showTags()
-        element("tags-create-category").click()
+        element("empty-action").click()
         enterName("Genre")
         waitFor(column("Genre"))
         addTagsOnTagsPage(["Jazz", "Blues"], to: "Genre")
@@ -265,9 +266,10 @@ final class TaggingUITests: AlfieUITestCase {
         launch()
         select("Delta")
         for index in 1...12 { addTag("Tone \(index)", in: "Mood") }
-        // Enough chips on Alpha to push its field to a second line, low in the panel.
+        // Long chips (two to a line) push Alpha's field to its fourth line, low in the panel, while Delta's
+        // twelve tags fill the dropdown to its eight rows.
         select("Alpha")
-        for index in 1...5 { addTag("Tone \(index)", in: "Mood") }
+        for index in 1...6 { addTag("A long, slow evening tone \(index)", in: "Mood") }
         element("panel-title").click()
         let field = element("panel-add-Mood")
         waitFor(field)

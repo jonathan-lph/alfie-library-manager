@@ -52,6 +52,8 @@ enum Icon: String, CaseIterable {
     case tagPlus = "tag-plus"
     case bookPlus = "book-plus"
     case squarePlus = "square-plus"
+    // Import
+    case `import`
 
     var assetName: String { "lucide-\(rawValue)" }
 

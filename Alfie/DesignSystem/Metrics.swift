@@ -112,6 +112,8 @@ enum Metrics {
     static let volumeSliderHeight: CGFloat = 4
     static let toastMaxWidth: CGFloat = 420
     static let emptyStateIconSize: CGFloat = 48
+    /// Empty-state text wraps at this width, so a wide page does not stretch it into one long line.
+    static let emptyStateTextWidth: CGFloat = 360
     /// The strip over the right panel's leading edge that resizes it.
     static let resizeHandleWidth: CGFloat = 8
     /// The window's close button's distance from the left edge, and the step to the next button. The
@@ -140,4 +142,8 @@ enum Motion {
     static let panel = Animation.easeInOut(duration: 0.2)
     /// Hover backgrounds and hover-only buttons appearing.
     static let hover = Animation.easeOut(duration: 0.12)
+    /// The toast sliding up above the player bar and away.
+    static let toast = Animation.easeOut(duration: 0.2)
+    /// How long a message stays in the toast.
+    static let toastDuration: Duration = .seconds(5)
 }

@@ -9,10 +9,11 @@ extension AppModel {
     /// Chill on Alpha and Bravo, Focus on Bravo and Charlie. `UITEST_SCENARIO=large` instead seeds
     /// `SampleCatalogue` (no media files) for checking performance by hand: 150 items, or
     /// `UITEST_ITEM_COUNT`. `UITEST_QUEUE=all` starts with every item queued, in title order (for looking at
-    /// the Queue panel by hand).
+    /// the Queue panel by hand). `UITEST_SCENARIO=empty` seeds nothing: the empty states.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let environment = ProcessInfo.processInfo.environment
+        if environment["UITEST_SCENARIO"] == "empty" { return }
         if environment["UITEST_SCENARIO"] == "large" {
             let count = environment["UITEST_ITEM_COUNT"].flatMap(Int.init) ?? SampleCatalogue.defaultCount
             do {

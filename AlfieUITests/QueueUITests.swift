@@ -11,7 +11,8 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(queueCount: 2)
         addTagToQueue("Focus")
         waitFor(queueCount: 3)
-        waitFor(label: "Added 1, 1 already in queue", of: app.staticTexts["status-message"])
+        waitFor(label: "Added 1, 1 already in queue", of: element("toast-message"))
+        waitUntil("the toast hides itself", timeout: 10) { !element("toast").exists }
     }
 
     /// 7 (second half). Clear, then drag Chill from the Tags page onto the player bar: the queue holds 2.

@@ -194,9 +194,8 @@ struct PlayingScreen: View {
                     .accessibilityAddTraits(.isImage)
                     .accessibilityIdentifier("playing-artwork")
             } else {
-                Text("Nothing playing")
-                    .textStyle(.body)
-                    .foregroundStyle(Theme.textMuted)
+                EmptyState(icon: .play, title: "Nothing playing",
+                           detail: "Play something from the Library or the queue.")
             }
         }
         .accessibilityElement(children: .contain)

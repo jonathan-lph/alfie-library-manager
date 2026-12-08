@@ -22,6 +22,8 @@ struct AppShell<Page: View, Panel: View>: View {
                     content(width: proxy.size.width)
                 }
             }
+            // Over the rail, page and panel, just above the player bar; it takes no clicks but its own.
+            .overlay(alignment: .bottom) { ToastHost() }
             PlayerBar()
         }
         .background(Theme.base)

@@ -16,13 +16,23 @@ class AlfieUITestCase: XCTestCase {
     }
 
     func launch(tagged: Bool = true) {
+        launch(scenario: tagged ? "tagged" : nil)
+        waitFor(itemCount: 4)
+    }
+
+    /// Launches with nothing in the catalogue: the empty states.
+    func launchEmpty() {
+        launch(scenario: "empty")
+        waitFor(itemCount: 0)
+    }
+
+    private func launch(scenario: String?) {
         app = XCUIApplication()
         // Only flag-style arguments: under XCUITest a "-key value" pair stops the window from opening.
         app.launchArguments = ["-ui-testing"]
-        if tagged { app.launchEnvironment["UITEST_SCENARIO"] = "tagged" }
+        if let scenario { app.launchEnvironment["UITEST_SCENARIO"] = scenario }
         app.launch()
-        XCTAssertTrue(app.staticTexts["item-count"].waitForExistence(timeout: 20))
-        waitFor(itemCount: 4)
+        XCTAssertTrue(element("page-title").waitForExistence(timeout: 20))
     }
 
     /// Looks inside the main window (sheets included). Queries rooted at the app miss sheet contents.
@@ -40,8 +50,9 @@ class AlfieUITestCase: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) not found", file: file, line: line)
     }
 
+    /// The page's item count, which only VoiceOver reads (the page title's value; the design draws none).
     func waitFor(itemCount: Int, file: StaticString = #filePath, line: UInt = #line) {
-        waitFor(label: "\(itemCount) \(itemCount == 1 ? "item" : "items")", of: app.staticTexts["item-count"], file: file, line: line)
+        waitFor(label: "\(itemCount) \(itemCount == 1 ? "item" : "items")", of: element("page-title"), file: file, line: line)
     }
 
     func waitFor(label: String, of element: XCUIElement, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
@@ -239,7 +250,7 @@ class AlfieUITestCase: XCTestCase {
 
     func showTags() {
         element("rail-tags").click()
-        waitFor(element("tags-create-category"))
+        waitFor(element("tags-page"))
     }
 
     /// Opens the Queue panel from the player bar, unless it is open already.
@@ -309,7 +320,7 @@ class AlfieUITestCase: XCTestCase {
             }
         }
         // XCUITest jumps the pointer; coming from elsewhere makes sure the card sees it arrive.
-        element("item-count").hover()
+        element("page-title").hover()
         card.hover()
         let button = element("card-\(kind == "play" ? "play" : "queue")-\(title)")
         waitFor(button)
@@ -353,7 +364,7 @@ class AlfieUITestCase: XCTestCase {
 
     func closeSettings() {
         app.typeKey("w", modifierFlags: .command)
-        waitFor(element("item-count"))
+        waitFor(element("page-title"))
     }
 
     /// Adds a tag's items to the queue from its row's menu on the Tags page.

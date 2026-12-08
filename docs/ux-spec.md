@@ -23,8 +23,8 @@ for now (proposal 0003, D14).
 │ [◇]  │                                              │ details or Queue│
 │ rail │  page: Library, a tag page, Tags, or playing │                 │
 │      │                                              │                 │
-│      ├──────────────────────────────────────────────┤                 │
-│      │ status: "12 items" · last message            │                 │
+│      │                                              │                 │
+│      │           ┌ toast: last message ┐            │                 │
 ├──────┴──────────────────────────────────────────────┴─────────────────┤
 │ Player bar                                                            │
 └───────────────────────────────────────────────────────────────────────┘
@@ -73,10 +73,14 @@ A playing video is never shown inside a page; it fills the window (see "Video").
     field. With no match the dropdown says so. ⌘F puts the caret in the field.
 - **View mode** (the header's grid / list switch, remembered): Grid or List.
 - **Import**: File ▸ Import (⌘O), dragging files onto the window, or the empty
-  Library's button. While an import runs, the status
-  bar shows a progress bar, "Importing N of M", and **Stop**. Stopping keeps what was
-  imported so far, and the summary begins "Import stopped." Only one import runs at a
-  time: starting another meanwhile says so in the status bar.
+  Library's button. Files dragged over the window dim it behind a dashed outline: "Drop
+  to import", "Accepting audio, video, or folders." (the app's own drags never show it).
+  While an import runs, the toast shows "Importing N of M", a progress line, and
+  **Stop**. Stopping keeps what was imported so far, and the summary begins "Import
+  stopped." Only one import runs at a time: starting another meanwhile says so.
+- **Empty**: with nothing imported, the Library shows "Empty library", "Import audio and
+  video files to start." and an Import Media… button; Group, Sort and the grid / list
+  switch are hidden.
 
 ### Grid mode
 
@@ -159,7 +163,7 @@ Library, sharing its view mode and sort. It opens from a tag name in any subtitl
 tagged in a tag menu (Tags page or details panel), and a tag in the search suggestions.
 Each opening stacks a page, so Back returns through them in turn; opening the tag
 already shown does nothing. Deleting the tag shown leaves its page. A tag with no
-media shows "Nothing Here" until M13 rebuilds the empty states.
+media shows "Nothing is tagged “Name”", "Add this tag to media from its details panel."
 
 ## Details panel (right side)
 
@@ -255,8 +259,8 @@ it stays open across pages, the playing screen included (D20).
   actions on the row.
 - Drag a row onto another to put it before that one; drop it below the rows to put it
   last. Media and tags dragged in from elsewhere go where they are dropped the same way.
-  Reordering says nothing; adding reports in the status bar.
-- Empty: "The queue is empty", with a hint to add or drag media.
+  Reordering says nothing; adding reports in the toast.
+- Empty: "Empty queue", "Add media from library to start.", centred in the panel.
 
 **Shuffle and repeat** change the play order only; the queue list keeps its order.
 
@@ -340,6 +344,25 @@ thickens under the pointer (A20).
 The queue button shows no count; its accessibility label carries it ("Queue, N
 items"). Dragging a tag or media onto the bar adds it to the queue.
 
+## Messages and empty states
+
+Not in the design (D4, D13); proposed in M13 and confirmed.
+
+- **Toast**: the status bar is gone. Messages ("Added 14, 3 already in queue", "Merged
+  into “Chill”", playback errors) show in a toast centred just above the player bar, over
+  the page and panel. A message stays 5 seconds; a new one replaces it. An import's
+  progress takes the toast while it runs.
+- **Item count**: not drawn (the design shows none). VoiceOver reads it with the page
+  title ("Library, 4 items").
+- **Empty states** share one look: an icon on a surface tile, a muted title, a muted line
+  saying what to do, and sometimes a button. Library, tag page, Tags page ("No
+  categories", "Create a category and start adding tags.", Create Category), Queue panel
+  and the playing screen ("Nothing playing") use it. A category with no tags shows "No
+  tags yet" under its heading. Search with no match: "No files or tags match “text”".
+- **Buttons**: action buttons (Import Media…, Create Category, Stop, Restore Defaults)
+  are outlined with rounded corners, as are Settings' choice menus. The capsule pill is
+  kept for the Group and Sort controls only.
+
 ## Keyboard
 
 Every action below has a shortcut that the user can change in **Settings ▸ Keyboard**.
@@ -390,7 +413,7 @@ A separate window (⌘,) with two tabs, General and Keyboard, with Lucide icons.
 design: it uses the app's tokens (dark base, PP Mori, the pages' insets). Each pane is a
 list of titled sections; a row has the setting's name, sometimes a muted line about it,
 on the left and its control on the right, with surface dividers between rows. Choices
-are an outlined pill with the value and a chevron that opens the app's own menu.
+are an outlined, rounded box with the value and a chevron that opens the app's own menu.
 Appearance is hidden while the app is dark only. Later this may become a page in the
 main window, like the Tags page.
 

@@ -15,6 +15,7 @@ pipeline:
 - Delta: `TestVideo`, 30 s, with an embedded creation date of 17 May 2020.
 - `UITEST_SCENARIO=tagged` adds category Mood with Chill on Alpha and Bravo, and Focus
   on Bravo and Charlie.
+- `UITEST_SCENARIO=empty` seeds nothing, for the empty states (`launchEmpty()`).
 
 For checking performance by hand, `UITEST_SCENARIO=large` replaces the media above with
 `SampleCatalogue`: 150 videos with thumbnails but no files, each with 3–5 tags from
@@ -45,7 +46,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
    shows the Library with Charlie selected and its details open; Return with nothing
    highlighted does nothing; no match says so; Esc closes the dropdown; ⌘F focuses the
    field.
-3. Create a category with the Tags page's Create category tile and add Jazz and Blues
+3. Create the first category with the empty Tags page's Create Category button and add Jazz and Blues
    with its tag-plus field (the field stays for the next name; "jazz" is refused with a
    message); the details panel's field for that category suggests Jazz.
 4. Select Delta: add Chill and Focus from Mood's field (Return picks the first row);
@@ -54,8 +55,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
    selected items"); clicking it tags both. 5b. The same with three items, then the
    chip's × removes the tag from all three.
 6. Retired with multi-tag narrowing (proposal 0003, D5).
-7. "Add to Queue" on Chill (Tags page): the queue holds 2. On Focus: 3, and the status
-   reports one already in queue. 7b. Clear, then drag Chill onto the player bar: 2.
+7. "Add to Queue" on Chill (Tags page): the queue holds 2. On Focus: 3, and the toast
+   reports one already in queue, then hides itself. 7b. Clear, then drag Chill onto the player bar: 2.
 8. Add Delta through its context menu; the Queue panel lists four items in order.
    8b. The queue can be reordered by dragging in the Queue panel.
 9. Play Charlie while Alpha plays: Charlie plays, queue still has four. Playing the
@@ -128,7 +129,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     Chill suggestion adds Chill and the field keeps the focus; a click on the Chill chip,
     then on the panel's title, leaves the field; Dreamy's × removes it, and the tag stays
     on the Tags page.
-37. With twelve Mood tags, Alpha's Mood field (pushed to a second line by five chips)
+37. With twelve Mood tags, Alpha's Mood field (pushed to a fourth line by six long chips)
     opens a dropdown that stays inside the window and reaches over the player bar; its
     lowest row, over the bar, can be clicked (a screenshot
     `tag-dropdown-over-player-bar` is kept).
@@ -149,6 +150,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     next puts it after Alpha (the current row has no Play next); Bravo's Remove takes it
     out; Charlie's Play plays it and Alpha moves under "Played"; Clear empties the queue
     and shows the empty state.
+42. With nothing imported: the Library's empty state offers Import; the Queue panel says
+    it is empty; the Tags page's Create Category makes Mood, whose column says it has no
+    tags.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -203,6 +207,11 @@ These are easy to break again. Add any new one you hit.
 - **Launch arguments:** pass only flag-style arguments (`-ui-testing`). A `-key value`
   pair stops the window from opening under XCUITest. Pass data through the environment
   (`UITEST_SCENARIO`).
+- **Hiding a page:** a page that is an accessibility element of its own stays in the tree
+  when only its container is `accessibilityHidden`; under the playing screen the
+  container also ignores its children (`accessibilityElement(children: .ignore)`).
+- **Item count:** there is no status bar; `waitFor(itemCount:)` reads the value of
+  `page-title` ("4 items"), which is hidden while the playing screen shows.
 - **Queries:** look elements up inside `app.windows.firstMatch`; queries rooted at the
   app miss sheet contents. SwiftUI static text is reported in `value`, not `label`.
 - **Hover after typing:** typing hides the pointer until the mouse moves, and XCUITest's

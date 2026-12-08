@@ -45,7 +45,9 @@ struct TopBarSearch: View {
         DropdownSurface {
             VStack(spacing: 0) {
                 if suggestions.isEmpty {
-                    Text("No matching files or tags")
+                    Text("No files or tags match “\(text.trimmingCharacters(in: .whitespaces))”")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .textStyle(.body)
                         .foregroundStyle(Theme.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)

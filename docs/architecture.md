@@ -163,7 +163,8 @@ SwiftData models, so pages pass in what they read and the gallery can show them 
 sample data. `IconButton`, `PillButton`, `IconToggleGroup`, `TagChip`, `SearchField`,
 `MediaCard`, `MediaListRow` with `ColumnHeader`, `QueueRow`, `TagRow`, `SuggestionRow`,
 `ThumbnailView`, `TagSubtitle`, `PageHeader`, `SectionHeading`, `ProgressLine`,
-`VolumeSlider`, `Toast` and `EmptyState`. Buttons resolve their look through
+`VolumeSlider`, `Toast` (shown by `ToastHost`, which replaced the status bar) and
+`EmptyState`. Action buttons are `OutlineButton`s; `PillButton` is for Group and Sort. Buttons resolve their look through
 `InteractiveButtonStyle`, which hands them an `InteractionState`; the
 `forcedInteractionState` environment value overrides it for the gallery.
 

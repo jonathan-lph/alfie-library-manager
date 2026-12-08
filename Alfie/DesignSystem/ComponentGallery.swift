@@ -65,6 +65,9 @@ struct ComponentGallery: View {
                     PillButton(icon: .group, label: "Grouped by", value: "Publisher") {}
                 }
             }
+            states("Outline button (actions; pills are for Group and Sort only)", perRow: 3) {
+                OutlineButton(icon: .import, label: "Import Media…") {}
+            }
             live("Toggle group") {
                 IconToggleGroup(options: [
                     .init(value: "grid", icon: .grid2x2, label: "Grid"),
@@ -236,8 +239,9 @@ struct ComponentGallery: View {
                 }
             }
             labelled("Empty Library") {
-                EmptyState(icon: .library, message: "Your library is empty. Import audio and video files, or drag them onto the window.",
-                           actionLabel: "Import…") { lastAction = "Import" }
+                EmptyState(icon: .library, title: "Empty library",
+                           detail: "Import audio and video files to start.",
+                           actionIcon: .import, actionLabel: "Import Media…") { lastAction = "Import" }
                     .frame(width: 420, height: 260)
                     .overlay { RoundedRectangle(cornerRadius: Radius.row).strokeBorder(Theme.surface) }
             }
