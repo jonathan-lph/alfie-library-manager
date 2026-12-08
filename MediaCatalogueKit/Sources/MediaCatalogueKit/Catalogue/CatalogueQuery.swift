@@ -83,15 +83,43 @@ public enum SearchSuggestions {
         return item.tags.contains { rank($0.name, needle) != nil } ? 2 : nil
     }
 
-    private static func ascending(_ lhs: String, _ rhs: String) -> Bool {
+    static func ascending(_ lhs: String, _ rhs: String) -> Bool {
         lhs.localizedStandardCompare(rhs) == .orderedAscending
     }
 
     /// 0 when `text` starts with `needle`, 1 when it contains it, `nil` otherwise.
-    private static func rank(_ text: String, _ needle: String) -> Int? {
+    static func rank(_ text: String, _ needle: String) -> Int? {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         if text.range(of: needle, options: options.union(.anchored)) != nil { return 0 }
         return text.range(of: needle, options: options) != nil ? 1 : nil
+    }
+}
+
+/// What a category's add-tag field in the detail panel offers (A11): the category's tags that the selection
+/// does not all have yet, matching what was typed, and whether to offer creating a tag of that name.
+public enum TagSuggestions {
+    /// The tags of `category` not in `applied` (the tags every selected item has) whose name matches `text`;
+    /// all of them when `text` is empty. A match at the start comes before one inside, then A–Z.
+    @MainActor
+    public static func suggestions(for text: String, in category: TagCategory, excluding applied: Set<UUID>) -> [Tag] {
+        let needle = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let open = category.tags.filter { !applied.contains($0.id) }
+        guard !needle.isEmpty else {
+            return open.sorted { SearchSuggestions.ascending($0.name, $1.name) }
+        }
+        return open
+            .compactMap { tag in SearchSuggestions.rank(tag.name, needle).map { (rank: $0, tag: tag) } }
+            .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : SearchSuggestions.ascending($0.tag.name, $1.tag.name) }
+            .map(\.tag)
+    }
+
+    /// Whether to offer "create" for `text`: it is not blank and no tag of `category` has that name (as names
+    /// compare for uniqueness). When one does, it is offered as a suggestion instead, so picking it uses the
+    /// existing tag.
+    @MainActor
+    public static func offersCreate(_ text: String, in category: TagCategory) -> Bool {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !name.isEmpty && !category.tags.contains { CatalogueStore.sameName($0.name, name) }
     }
 }
 
