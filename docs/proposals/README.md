@@ -23,4 +23,4 @@ and its figures in the commit body. Then the file is deleted; git keeps it.
 
 - [0001 Home list performance](0001-home-list-performance.md): custom list shipped; waiting on a hand check at 1,000 items.
 - [0002 Continuous integration](0002-continuous-integration.md): in progress.
-- [0003 Design revamp](0003-design-revamp.md): in progress; M0 to M8 done, M9 (Tag page) next.
+- [0003 Design revamp](0003-design-revamp.md): in progress; M0 to M9 done, M10 (Tags page) next.

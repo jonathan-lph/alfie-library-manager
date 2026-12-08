@@ -115,6 +115,10 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     opens a dropdown that stays inside the window and reaches over the player bar; its
     lowest row, over the bar, can be clicked (a screenshot
     `tag-dropdown-over-player-bar` is kept).
+38. A tag page opens from a card's subtitle, from a subtitle on another tag page, from the
+    chip menu's Show tagged (a no-op on the tag's own page) and from search. It has Sort
+    but no Group and keeps Library lit; Back walks back page by page to the Library and
+    closes the details opened on the way.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

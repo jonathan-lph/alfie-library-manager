@@ -28,6 +28,49 @@ final class NavigationUITests: AlfieUITestCase {
         XCTAssertFalse(element("page-back").exists)
     }
 
+    /// 38. A tag page opens from a subtitle link, from another tag page's subtitle, from the chip menu's
+    /// "Show tagged" and from search; it has Sort but no Group, keeps Library lit on the rail, and Back walks
+    /// back through each page to the Library.
+    func test38_tagPageOpensFromEverywhereAndBackReturns() {
+        launch()
+        waitFor(element("library-page"))
+
+        element("card-subtitle-Alpha-Chill").click()
+        waitFor(element("tag-page"))
+        waitFor(label: "Chill", of: element("page-title"))
+        waitFor(itemCount: 2)
+        XCTAssertTrue(element("rail-library").isSelected)
+        XCTAssertFalse(element("library-group").exists, "a tag page has Sort but no Group")
+        waitFor(element("library-sort"))
+
+        element("card-subtitle-Bravo-Focus").click()
+        waitFor(label: "Focus", of: element("page-title"))
+        waitFor(itemCount: 2)
+
+        select("Charlie")
+        waitFor(chip("Focus"))
+        element("page-back").click()
+        waitFor(label: "Chill", of: element("page-title"))
+        XCTAssertFalse(element("right-panel").exists, "the details belong to the page they were opened on")
+
+        select("Alpha")
+        waitFor(chip("Chill"))
+        chip("Chill").rightClick()
+        app.buttons["menu-item-Show tagged"].firstMatch.click()
+        // Already on Chill's page: nothing to open, so Back still leads to the Library.
+        waitFor(label: "Chill", of: element("page-title"))
+
+        search("fo")
+        element("suggestion-tag-Focus").click()
+        waitFor(label: "Focus", of: element("page-title"))
+        element("page-back").click()
+        waitFor(label: "Chill", of: element("page-title"))
+        element("page-back").click()
+        waitFor(element("library-page"))
+        waitFor(itemCount: 4)
+        XCTAssertFalse(element("page-back").exists)
+    }
+
     /// 29. One right-hand slot: the Queue panel replaces the tag panel, the queue button closes it again,
     /// and Show / Hide Details (⌥⌘I) toggles the details on the Library.
     func test29_panelsShareTheRightSlot() {

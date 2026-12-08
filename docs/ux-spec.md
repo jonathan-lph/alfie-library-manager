@@ -39,7 +39,7 @@ for now (proposal 0003, D14).
 - **Rail**: Library and Tags. The current page's item is highlighted; a tag page keeps
   Library highlighted.
 - **Pages**: the Library, a tag page (one tag's media) and the Tags page. A page opened
-  from another (a tag page from the Tags page) has a back arrow, and View ▸ Back (⌘[)
+  from another (a tag page from the Tags page, a subtitle or search) has a back arrow, and View ▸ Back (⌘[)
   returns to where the user came from. The rail starts afresh, with nothing to go back
   to.
 - **Right panel**: one slot, holding one panel at a time. The details panel (the
@@ -144,8 +144,13 @@ and is empty when the file has none.
 
 ## Tag page
 
-One tag's media: the back arrow, the tag's name, the grid / list switch, and the same
-grid or list as the Library. It opens from Show Tagged on the Tags page.
+Design page 13. One tag's media: the back arrow, the tag's name, the grid / list switch,
+then Sort (no Group: the page is already one tag), and the same grid or list as the
+Library, sharing its view mode and sort. It opens from a tag name in any subtitle, Show
+tagged in a tag menu (Tags page or details panel), and a tag in the search suggestions.
+Each opening stacks a page, so Back returns through them in turn; opening the tag
+already shown does nothing. Deleting the tag shown leaves its page. A tag with no
+media shows "Nothing Here" until M13 rebuilds the empty states.
 
 ## Details panel (right side)
 

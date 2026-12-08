@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M8 done. M9 onwards not started)
+M0 to M9 done. M10 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -481,6 +481,11 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   part when M3 removes multi-tag narrowing).
 - Wire the subtitle tag links (D17) to this page everywhere `TagSubtitle` is used.
 - UI tests: open from the Tags page, from search and from a subtitle tag; back returns.
+- Built 2026-12-08: the page had come together along the way (the route and history in
+  M3, Sort without Group in M6, subtitle links in M6 and M7, Show tagged in M8), and
+  matched page 13 when checked. Kit: `CatalogueQuery(tagID:)` is the single-tag query.
+  M9 added test 38 (subtitle, a tag page's subtitle, Show tagged, search; Back through
+  each) and the spec. Queue rows get their links when M11 brings `QueueRow` into use.
 
 ### M10 Tags page
 
