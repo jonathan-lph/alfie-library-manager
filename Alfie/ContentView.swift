@@ -227,24 +227,15 @@ struct ContentView: View {
                 description: Text("No media carries this tag yet.")
             )
         } else {
+            let sections = LibraryLayout.sections(
+                for: visible, sort: model.librarySort, groupedBy: model.route == .library ? groupCategory : nil
+            )
+            let anyFeatured = categories.contains(where: \.isFeatured)
             switch model.viewMode {
             case .grid:
-                MediaGridView(
-                    items: visible,
-                    sections: LibraryLayout.sections(
-                        for: visible, sort: model.librarySort,
-                        groupedBy: model.route == .library ? groupCategory : nil
-                    ),
-                    anyFeatured: categories.contains(where: \.isFeatured)
-                )
+                MediaGridView(items: visible, sections: sections, anyFeatured: anyFeatured)
             case .list:
-                MediaTableView(
-                    rows: MediaRow.rows(
-                        for: visible, sortedBy: model.librarySort, queued: Set(model.queue.itemIDs),
-                        currentID: model.playback.currentItem?.id
-                    ),
-                    items: visible
-                )
+                MediaListView(items: visible, sections: sections, anyFeatured: anyFeatured)
             }
         }
     }

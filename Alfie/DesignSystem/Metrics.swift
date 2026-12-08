@@ -88,8 +88,8 @@ enum Metrics {
     static let suggestionRowHeight: CGFloat = 40
     static let listRowHeight: CGFloat = 44
     static let listKindColumnWidth: CGFloat = 24
-    static let listAddedAtWidth: CGFloat = 140
-    static let listDurationWidth: CGFloat = 80
+    static let listAddedAtWidth: CGFloat = 100
+    static let listDurationWidth: CGFloat = 64
     static let listActionsWidth: CGFloat = 64
     static let tagRowHeight: CGFloat = 26
     static let tagCountWidth: CGFloat = 16

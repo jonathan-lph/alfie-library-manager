@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M6 done. M7 onwards not started)
+M0 to M7 done. M8 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -429,6 +429,22 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   `ColumnHeader` (Title, Added At, clock). Sorting comes from the Sort pill, not column
   headers. Grouping as in M6.
 - UI tests: row select, row Play, row menu, sort persists.
+- Built 2026-12-08:
+  - `MediaListView` replaces `MediaTableView` (SwiftUI `Table`): `MediaListRow`s in a
+    lazy stack under `ColumnHeader`, one header per group, from the same
+    `LibrarySection`s as the grid. Date Created is no longer a column (D16).
+  - Selection shared with the grid in `LibrarySelection.swift` (`LibrarySelection`,
+    `libraryKeys`, `ModifierClickRouter`, `AppModel.libraryMenu`). Delete removes the
+    selection in the grid too, as it did in the old list.
+  - A row selects on the first click and plays on a double-click, with no delay; the
+    second click does not deselect.
+  - Kit: `MediaRow.rows` and `LibrarySort`'s table comparator removed with their tests.
+  - Search's revealed file now scrolls the list too.
+  - 1,000 items: jumping through the list and list → grid are immediate (0001 had
+    about 20 s); suggestions keep up while typing. Continuous scrolling is for
+    Jonathan to check by hand (0001).
+  - UI tests: 35 (row select, Play, Add to queue, menu, a header per group); 24, 25
+    and 26 moved to the Sort pill and the row's "+N".
 
 ### M8 Detail panel
 

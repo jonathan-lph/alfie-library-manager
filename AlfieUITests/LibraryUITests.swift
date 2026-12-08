@@ -8,7 +8,7 @@ final class LibraryUITests: AlfieUITestCase {
         launch(tagged: false)
         waitFor(element("card-Alpha"))
         setViewMode("List")
-        waitFor(element("media-table"))
+        waitFor(element("media-list"))
         waitFor(itemCount: 4)
         setViewMode("Grid")
         waitFor(element("card-Delta"))
@@ -85,30 +85,25 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Charlie")
     }
 
-    /// 24. The list's sort survives leaving the Library: Date Added, newest first, is still applied on return.
+    /// 24. The list's sort comes from the Sort pill and survives leaving the Library: Added At, newest first,
+    /// is still applied on return.
     func test24_listSortIsKeptAcrossPages() {
         launch(tagged: false)
         setViewMode("List")
         waitFor(element("row-Alpha"))
-        XCTAssertEqual(tableTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
-        let header = columnHeader("Date Added")
-        waitFor(header)
-        // SwiftUI reports table headers as not hittable, so click them by position.
-        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-        // The first click sorts oldest first, which is the order already shown, so there is nothing to wait
-        // for; a pause keeps the two clicks from being read as a double-click.
-        usleep(500_000)
-        header.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
-        waitUntil("newest first") { tableTitlesInOrder() == ["Delta", "Charlie", "Bravo", "Alpha"] }
+        XCTAssertEqual(listTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
+        chooseSort("Added At")
+        chooseSort("Descending")
+        waitUntil("newest first") { listTitlesInOrder() == ["Delta", "Charlie", "Bravo", "Alpha"] }
 
         showTags()
         showLibrary()
         waitFor(element("row-Delta"))
-        XCTAssertEqual(tableTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
+        XCTAssertEqual(listTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
     }
 
-    /// 25. Delta's embedded creation date shows in the list's Date Created column and in the tag panel; the
-    /// audio items, which have none, leave it empty.
+    /// 25. Delta's embedded creation date shows in the tag panel; the audio items, which have none, leave it
+    /// empty. Sorting by Date Created, newest first, puts Delta first and the undated items after it, A–Z.
     func test25_dateCreatedFromMetadata() {
         launch(tagged: false)
         select("Delta")
@@ -121,10 +116,10 @@ final class LibraryUITests: AlfieUITestCase {
         waitUntil("Alpha has no creation date") { created.count == 0 }
 
         setViewMode("List")
-        waitFor(columnHeader("Date Created"))
-        let cells = element("media-table").descendants(matching: .any)
-            .matching(NSPredicate(format: "value CONTAINS '2020' OR label CONTAINS '2020'"))
-        waitUntil("one row shows 2020") { cells.count >= 1 }
+        waitFor(element("row-Alpha"))
+        chooseSort("Date Created")
+        chooseSort("Descending")
+        waitUntil("Delta first") { listTitlesInOrder() == ["Delta", "Alpha", "Bravo", "Charlie"] }
     }
 
     /// 26. A card's subtitle shows three tags then "+N", which expands it; Settings ▸ General changes the
@@ -151,8 +146,10 @@ final class LibraryUITests: AlfieUITestCase {
 
         setTagLimit("3")
         setViewMode("List")
-        let more = element("media-table").descendants(matching: .any).matching(identifier: "more-tags")
-        waitUntil("the list shows +N for Bravo only") { more.count == 1 }
+        waitFor(element("row-subtitle-Bravo-more"))
+        for title in ["Alpha", "Charlie", "Delta"] {
+            XCTAssertFalse(element("row-subtitle-\(title)-more").exists, title)
+        }
     }
 
     /// 33. Group by Mood: a heading per tag, A–Z, with Bravo under both of its tags and Delta under "No Mood".
@@ -207,5 +204,36 @@ final class LibraryUITests: AlfieUITestCase {
         element("card-thumb-Alpha").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)).hover()
         sleep(2)
         XCTAssertNotEqual(element("card-thumb-Alpha").value as? String, "preview")
+    }
+
+    /// 35. The list (page 12): a click selects a row and opens the details; the row's hover Play plays it,
+    /// Add to queue queues it, and ⋯ offers A10's actions. Grouped, each group has its own header.
+    func test35_listRows() {
+        launch()
+        setViewMode("List")
+        waitFor(element("row-Charlie"))
+        element("row-Charlie").click()
+        waitFor(element("tag-panel"))
+        waitFor(element("row-Charlie"), labelContains: "Focus")
+
+        element("row-Bravo").hover()
+        element("row-queue-Bravo").click()
+        waitFor(queueCount: 1)
+        element("row-Alpha").hover()
+        element("row-play-Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+
+        element("row-Delta").hover()
+        element("row-more-Delta").click()
+        for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
+            XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
+        }
+        app.typeKey(.escape, modifierFlags: [])
+
+        element("library-group").click()
+        app.buttons["menu-item-Mood"].firstMatch.click()
+        waitFor(element("group-No Mood"))
+        let headers = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "column-header")
+        waitUntil("a header per group") { headers.count == 3 }
     }
 }

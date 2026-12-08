@@ -93,7 +93,7 @@ C4Component
         Component(names, "NamePromptModel", "@Observable", "The name sheet (new or renamed category or tag) and the offer of an existing tag when a new tag's name is taken.")
         Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
         Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
-        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaTableView) and the Tags page; picks the right panel.")
+        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, sharing LibrarySelection) and the Tags page; picks the right panel.")
         Component(panel, "TagPanel", "SwiftUI", "Opens on selection. Toggle chips per category edit the tags of all selected media; metadata in a two-column grid.")
         Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue; manage categories and their tags.")
         Component(chrome, "PlayerBar, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
@@ -270,7 +270,7 @@ once, in the background at launch (`MediaImporter.backfillDateCreated`).
 one tag's (`CatalogueQuery.tagID`). Search does not filter a page: `TopBarSearch` asks
 `SearchSuggestions` for matching tags and files and shows them in a dropdown. A tag
 opens its page (`AppModel.open`); a file calls `AppModel.revealInLibrary`, which selects
-it, opens its details and posts a `RevealRequest` the grid scrolls to. ⌘F bumps
+it, opens its details and posts a `RevealRequest` the grid or list scrolls to. ⌘F bumps
 `AppModel.searchFocusRequest`, which focuses the field.
 
 **Navigate.** The rail calls `AppModel.select`, which starts `NavigationHistory` afresh
@@ -286,14 +286,17 @@ after each resize and full-screen change, since AppKit lays the title bar out af
 SwiftUI content takes the top bar's clicks, so `WindowDragArea`, behind the bar, moves
 the window and handles a double-click as the system's title-bar setting says.
 
-The list never reads the SwiftData models while drawing. `ContentView` filters once per
-redraw and builds a `MediaRow` per visible item (`MediaRow.rows`, sorted by the kept
-`LibrarySort`). Each row holds plain values: title, kind, duration, dates, tag chips as name
-and colour, and whether the item is queued or current. The table's cells read only
-these, and since rows are `Equatable`, an unchanged one is not redrawn. The table body
-doesn't read the selection: a drag reads it when it starts (`MediaRow.dragIDs`), and a
-separate view opens the tag panel when it changes. The tag limit is read once for the
-table, not once per row.
+The grid and the list take the same `LibrarySection`s (`LibraryLayout.sections`: the
+kept `LibrarySort`, grouped by the kept category on the Library) and draw them in a
+`ScrollView` with lazy stacks, so only the cards or rows on screen are built. The list is
+`MediaListRow`s under a `ColumnHeader` (one per group when grouped); its order comes from
+the Sort pill, not the header. Both share `LibrarySelection`: click, ⌘- and ⇧-click
+(through `ModifierClickRouter`, an event monitor that hit-tests each item's SwiftUI frame,
+since SwiftUI taps never see modified clicks), the arrow keys, Esc and Delete on a view
+behind the content (`libraryKeys`), and the A10 menu (`AppModel.libraryMenu`). A drag
+reads the selection when it starts (`AppModel.dragIDs`). SwiftUI's `Table` was dropped
+here: it built a hosted view per cell and made the list lag at 1,000 items (proposal
+0001).
 
 **Tag in bulk.** Clicking a caption (or a row) selects media and opens `TagPanel`.
 Toggling a chip calls `CatalogueStore.setTag` for every selected item.

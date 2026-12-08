@@ -308,17 +308,20 @@ class AlfieUITestCase: XCTestCase {
         closeSettings()
     }
 
-    /// A list-view column header, by its title.
-    func columnHeader(_ title: String) -> XCUIElement {
-        let table = element("media-table")
-        let button = table.buttons[title].firstMatch
-        if button.waitForExistence(timeout: 3) { return button }
-        return table.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", title, title)).firstMatch
+    /// Chooses an entry in the Sort pill's menu ("Added At", "Descending", …).
+    func chooseSort(_ title: String) {
+        element("library-sort").click()
+        let item = app.buttons["menu-item-\(title)"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 3), title)
+        item.click()
     }
 
-    func tableTitlesInOrder() -> [String] {
-        app.windows.firstMatch.descendants(matching: .any)
+    /// The list's rows, top to bottom, by title.
+    func listTitlesInOrder() -> [String] {
+        let parts = ["row-play-", "row-queue-", "row-more-", "row-subtitle-"]
+        return app.windows.firstMatch.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'row-'")).allElementsBoundByIndex
+            .filter { element in !parts.contains { element.identifier.hasPrefix($0) } }
             .sorted { $0.frame.minY < $1.frame.minY }
             .map { String($0.identifier.dropFirst("row-".count)) }
     }

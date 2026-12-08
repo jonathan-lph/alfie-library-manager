@@ -76,11 +76,12 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 22. Creating a tag whose name exists in the category offers the existing tag;
     accepting tags the selection with it and adds no second tag.
 23. Right-clicking a chip in the tag panel renames the tag everywhere, then deletes it.
-24. The list's sort survives leaving the Library.
-25. Delta's embedded creation date shows in the list's Date Created column and the tag
-    panel; the audio items leave it empty.
+24. The list's sort, chosen with the Sort pill (Added At, Descending), survives leaving
+    the Library.
+25. Delta's embedded creation date shows in the tag panel; the audio items leave it
+    empty. In the list, Date Created descending gives Delta, then Alpha, Bravo, Charlie.
 26. A card's subtitle shows three tags then "+N", which expands it in place; Settings ▸
-    General changes the limit.
+    General changes the limit; in the list only Bravo's row shows "+N".
 27. In the video screen the keys stay with the player wherever the user clicks.
 28. The rail switches between the Library and Tags; Show Tagged opens a tag page with
     the Library highlighted; Back returns to the Tags page; the rail starts afresh.
@@ -96,6 +97,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     group; Group ▸ None removes the headings. A card's ⋯ menu offers A10's four actions.
 34. Resting the pointer on Delta's thumbnail plays its preview frames (the thumbnail's
     value turns "preview"); leaving restores the poster frame. Audio cards have none.
+35. The list: a click on Charlie's row opens the details; hover Bravo's row, Add to queue;
+    hover Alpha's row, Play; Delta's ⋯ menu offers A10's four actions; grouped by Mood,
+    each of the three groups has its own column header.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -112,14 +116,14 @@ so tests can reach every part:
 | Component | Identifiers |
 |---|---|
 | `MediaCard` | `card-<key>` (label: title and subtitle as shown), `card-thumb-<key>` (value `artwork`, `placeholder` or `preview`), `card-title-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>` |
-| `MediaListRow` | `row-<key>`, `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
+| `MediaListRow` | `row-<key>` (label: title and subtitle as shown), `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
 | `QueueRow` | `queue-row-<key>`, `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
 | `TagChip` | `<prefix>-<name>`, `<prefix>-remove-<name>` (prefix `chip` by default) |
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
-| Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading, `media-grid` |
+| Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading, `media-grid`, `media-list` |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
 

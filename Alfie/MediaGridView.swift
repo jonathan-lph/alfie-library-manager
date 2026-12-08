@@ -3,8 +3,8 @@ import MediaCatalogueKit
 import SwiftUI
 
 /// The Library in grid mode (pages 8, 9): cards in sections, one per group (or one untitled section). A click
-/// on a card selects it (opening the details); a double-click plays it; its hover buttons play it or add it to
-/// the queue; ⌘/⇧-click extends the selection; arrows move it; Esc clears it. With grouping an item can
+/// on a card selects it (opening the details); its hover buttons play it or add it to the queue; ⌘/⇧-click
+/// extends the selection; arrows move it; Esc clears it. With grouping an item can
 /// appear in several sections; it is still one item to select.
 struct MediaGridView: View {
     @Environment(AppModel.self) private var model
@@ -71,55 +71,33 @@ struct MediaGridView: View {
                 // it clears the selection and closes the details. The cards' own taps win over this one.
                 .frame(maxWidth: .infinity, minHeight: viewportHeight, alignment: .topLeading)
                 .contentShape(Rectangle())
-                .onTapGesture { closePanel() }
+                .onTapGesture { selection.closePanel() }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             // Cards scrolled out of a group's row keep frames beside the grid (under the details panel, say).
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { router.bounds = $0 }
-            // The keys go to a view behind the grid rather than to the grid itself: SwiftUI tells every
-            // button inside a focused view that it is focused, which would ring all the ⋯ buttons.
-            .background {
-                Color.clear
-                    .focusable()
-                    .focusEffectDisabled()
-                    .focused($isFocused)
-                    .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                        guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-                        let extending = press.modifiers.contains(.shift)
-                        switch press.key {
-                        case .leftArrow: moveSelection(by: -1, extending: extending, proxy: proxy)
-                        case .rightArrow: moveSelection(by: 1, extending: extending, proxy: proxy)
-                        case .upArrow where isGrouped: moveToGroup(by: -1, extending: extending, proxy: proxy)
-                        case .downArrow where isGrouped: moveToGroup(by: 1, extending: extending, proxy: proxy)
-                        case .upArrow: moveSelection(by: -columnCount, extending: extending, proxy: proxy)
-                        default: moveSelection(by: columnCount, extending: extending, proxy: proxy)
-                        }
-                        return .handled
-                    }
-                    .onExitCommand {
-                        if model.selection.isEmpty {
-                            model.showsDetails = false
-                        } else {
-                            model.selection = []
-                        }
-                    }
+            .libraryKeys(focus: $isFocused, model: model) { key, extending in
+                switch key {
+                case .leftArrow: moveSelection(by: -1, extending: extending, proxy: proxy)
+                case .rightArrow: moveSelection(by: 1, extending: extending, proxy: proxy)
+                case .upArrow where isGrouped: moveToGroup(by: -1, extending: extending, proxy: proxy)
+                case .downArrow where isGrouped: moveToGroup(by: 1, extending: extending, proxy: proxy)
+                case .upArrow: moveSelection(by: -columnCount, extending: extending, proxy: proxy)
+                default: moveSelection(by: columnCount, extending: extending, proxy: proxy)
+                }
+                return .handled
             }
             // A file chosen in search: scroll to it, whether the grid was showing or has just appeared.
             .onAppear { scrollToReveal(proxy) }
             .onChange(of: model.reveal) { _, _ in scrollToReveal(proxy) }
             .onAppear {
-                router.onClick = { id, flags in
-                    guard let item = byID[id] else { return }
-                    select(item, flags.contains(.shift) ? .range : .toggle)
-                }
+                router.onClick = { id, flags in select(id, flags.contains(.shift) ? .range : .toggle) }
                 router.start()
             }
             .onDisappear { router.stop() }
-            .onChange(of: items.map(\.id)) { _, _ in
-                router.onClick = { id, flags in
-                    guard let item = items.first(where: { $0.id == id }) else { return }
-                    select(item, flags.contains(.shift) ? .range : .toggle)
-                }
+            // The handler holds this view's sections, for ⇧-click ranges: renew it when they change.
+            .onChange(of: order) { _, _ in
+                router.onClick = { id, flags in select(id, flags.contains(.shift) ? .range : .toggle) }
             }
             .accessibilityIdentifier("media-grid")
         }
@@ -147,10 +125,10 @@ struct MediaGridView: View {
             tagLimit: tagLimit,
             isSelected: model.selection.contains(item.id),
             key: item.title,
-            onSelect: { select(item, .replace) },
+            onSelect: { select(item.id, .replace) },
             onPlay: { model.playNow(item) },
             onAddToQueue: { model.addToQueue([item]) },
-            menuItems: { menu(for: item) },
+            menuItems: { model.libraryMenu(for: item) },
             onTag: { model.open(.tag($0.id)) },
             previewFrames: item.kind == .video ? { model.previewFrames(for: item) } : nil
         )
@@ -160,22 +138,9 @@ struct MediaGridView: View {
         .id(cardID)
         // Straight into the router (not observed), so scrolling redraws nothing.
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            router.cards[cardID] = (item.id, frame)
+            router.frames[cardID] = (item.id, frame)
         }
-        .onDisappear { router.cards[cardID] = nil }
-    }
-
-    /// The card menu (A10). It acts on the selection when the card is part of a selection of several.
-    private func menu(for item: MediaItem) -> [MenuItem] {
-        let chosen = model.selection.contains(item.id) && model.selection.count > 1
-            ? model.items(withIDs: Array(model.selection)) : [item]
-        return [
-            .action("Play now", icon: .play) { model.playNow(chosen.first ?? item) },
-            .action("Add to queue", icon: .listPlus) { model.addToQueue(chosen) },
-            .action("Show in Finder", icon: .folderOpen) { model.showInFinder(chosen) },
-            .separator,
-            .action("Remove from library", icon: .trash2, destructive: true) { model.delete(chosen) },
-        ]
+        .onDisappear { router.frames[cardID] = nil }
     }
 
     /// Each item once, in the order the sections show them.
@@ -197,64 +162,20 @@ struct MediaGridView: View {
         DispatchQueue.main.async { proxy.scrollTo(cardID, anchor: .center) }
     }
 
-    // MARK: Clicks
+    // MARK: Selection
 
-    enum SelectMode { case replace, toggle, range }
+    private var selection: LibrarySelection { LibrarySelection(model: model, order: displayOrder) }
 
-    private func select(_ item: MediaItem, _ mode: SelectMode) {
+    private func select(_ id: UUID, _ mode: LibrarySelection.Mode) {
         isFocused = true
-        switch mode {
-        case .range:
-            if let anchorID, let range = range(from: anchorID, to: item.id) {
-                model.selection.formUnion(range)
-            } else {
-                model.selection.insert(item.id)
-                anchorID = item.id
-            }
-        case .toggle:
-            if model.selection.contains(item.id) {
-                model.selection.remove(item.id)
-            } else {
-                model.selection.insert(item.id)
-            }
-            anchorID = item.id
-        case .replace:
-            // Clicking the one selected card again deselects it and closes the panel.
-            if model.selection == [item.id] && model.showsDetails {
-                closePanel()
-                return
-            }
-            model.selection = [item.id]
-            anchorID = item.id
-        }
-        if !model.selection.isEmpty { model.showsDetails = true }
-    }
-
-    private func closePanel() {
-        model.selection = []
-        model.showsDetails = false
+        selection.select(id, mode, anchor: &anchorID)
     }
 
     // MARK: Keyboard
 
     private func moveSelection(by step: Int, extending: Bool, proxy: ScrollViewProxy) {
-        let ids = displayOrder
-        guard !ids.isEmpty else { return }
-        let currentIndex = anchorID.flatMap(ids.firstIndex(of:))
-        let target: Int
-        if let currentIndex {
-            target = min(max(currentIndex + step, 0), ids.count - 1)
-        } else {
-            target = step < 0 ? ids.count - 1 : 0
-        }
-        let id = ids[target]
-        if extending {
-            model.selection.insert(id)
-        } else {
-            model.selection = [id]
-        }
-        anchorID = id
-        model.showsDetails = true
+        guard let id = selection.item(step, from: anchorID) else { return }
+        selection.move(to: id, extending: extending, anchor: &anchorID)
         if let cardID = firstCardID(of: id) {
             withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(cardID) }
         }
@@ -278,59 +199,12 @@ struct MediaGridView: View {
         }
         let section = groups[target]
         let id = section.itemIDs[min(position, section.itemIDs.count - 1)]
-        if extending { model.selection.insert(id) } else { model.selection = [id] }
-        anchorID = id
-        model.showsDetails = true
+        selection.move(to: id, extending: extending, anchor: &anchorID)
         withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(Self.cardID(id, in: section.id)) }
-    }
-
-    private func range(from start: UUID, to end: UUID) -> Set<UUID>? {
-        let ids = displayOrder
-        guard let a = ids.firstIndex(of: start), let b = ids.firstIndex(of: end) else { return nil }
-        return Set(ids[min(a, b)...max(a, b)])
     }
 
     private func updateColumns(_ width: CGFloat) {
         let usable = width - 2 * (Spacing.xl - Spacing.sm)
         columnCount = max(1, Int(usable / Self.cardWidth))
-    }
-}
-
-/// Handles ⌘- and ⇧-clicks on cards. SwiftUI tap gestures in the grid never receive modified clicks, so a
-/// local event monitor finds the card under the pointer (from the cards' window frames) and consumes the click.
-@MainActor
-private final class ModifierClickRouter {
-    /// Each card's item and window frame, by card (an item can have a card in several groups).
-    var cards: [String: (itemID: UUID, frame: CGRect)] = [:]
-    /// The grid's visible frame: a click outside it is not on a card.
-    var bounds: CGRect = .infinite
-    var onClick: ((UUID, NSEvent.ModifierFlags) -> Void)?
-    private var monitor: Any?
-    private static let extending: NSEvent.ModifierFlags = [.command, .shift]
-
-    func start() {
-        guard monitor == nil else { return }
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
-            let flags = event.modifierFlags.intersection(Self.extending)
-            guard !flags.isEmpty, let window = NSApp.mainWindow, let content = window.contentView else { return event }
-            // The event may belong to another window (a tooltip, say), so start from the screen location.
-            // SwiftUI's global space is the content view with a top-left origin.
-            let inWindow = window.convertPoint(fromScreen: NSEvent.mouseLocation)
-            let point = CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y)
-            let handled = MainActor.assumeIsolated { self?.handle(at: point, flags: flags) ?? false }
-            return handled ? nil : event
-        }
-    }
-
-    func stop() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
-    }
-
-    private func handle(at point: CGPoint, flags: NSEvent.ModifierFlags) -> Bool {
-        guard bounds.contains(point),
-              let id = cards.values.first(where: { $0.frame.contains(point) })?.itemID else { return false }
-        onClick?(id, flags)
-        return true
     }
 }

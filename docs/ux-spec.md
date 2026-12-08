@@ -104,7 +104,8 @@ gap below them.
   poster frame again, and the next hover starts from the first frame. A missing file
   shows only the poster frame. The hover buttons stay on top.
 - **Click the card (thumbnail or title) → select**, which opens the details panel at
-  once. ⌘/⇧-click anywhere on the card extends the selection. Esc clears it.
+  once. ⌘/⇧-click anywhere on the card extends the selection. Esc clears it; Delete
+  removes the selection from the library (files untouched).
 - **No double-click in the grid**: waiting for a second click would delay every
   selection, and opening the panel moves the cards under it. A card plays from its
   Play button or its menu.
@@ -124,13 +125,22 @@ gap below them.
 
 ### List mode
 
-Sortable table: Play / Add to Queue buttons, Title, Tags (pills, limited as in the
-grid), Duration, Date Created, Date Added. The sort is remembered when leaving the Library
-and across launches. Date Created comes from the file's metadata (for a video without
-a creation-date tag, the container's own creation time) and is empty when the file
-has none. Row click selects (opens the tag panel); double-click or the row's Play button
-plays. Clicking empty space clears the selection and closes the panel.
-Same dragging and context menu.
+Design pages 5 and 12. The same header, pills, groups and sort as the grid. Rows under
+a column header: Title (with the subtitle, as on a card), Added At (2026-10-01) and a
+clock over the duration, right-aligned. Grouped, each group has its heading and its own
+header. Sorting is by the Sort pill only; the header is not clickable. Date Created is
+not a column (D16): it sorts, and shows in the details panel. It comes from the file's
+metadata (for a video without a creation-date tag, the container's own creation time)
+and is empty when the file has none.
+
+- A row shows its kind (film or audio lines) at the left; hovered or selected, that
+  becomes a **Play** button, and **Add to queue** and **⋯** appear at the right.
+- **Click → select** at once, opening the details panel. **Double-click plays** (the
+  first click has already selected; unlike the grid, nothing moves under the pointer).
+  ⌘/⇧-click extends the selection; ↑ ↓ move it; Esc clears it; Delete removes the
+  selection from the library (files untouched). Clicking the one selected row again,
+  or empty space, clears the selection and closes the panel.
+- Same row menu as the card (A10), from ⋯ or right-click; same dragging.
 
 ## Tag page
 

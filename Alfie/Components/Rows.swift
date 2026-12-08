@@ -52,7 +52,7 @@ struct MediaListRow: View {
             Text(dateAdded.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()))
                 .frame(width: Metrics.listAddedAtWidth, alignment: .leading)
             Text(DurationFormatter.string(from: duration))
-                .frame(width: Metrics.listDurationWidth, alignment: .leading)
+                .frame(width: Metrics.listDurationWidth, alignment: .trailing)
 
             HStack(spacing: Spacing.xs) {
                 IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
@@ -70,13 +70,18 @@ struct MediaListRow: View {
         .padding(.horizontal, Spacing.sm)
         .frame(height: Metrics.listRowHeight)
         .contentShape(Rectangle())
+        // A click selects at once; a double-click also opens. The second click of a double-click does not
+        // select again, which would deselect the row.
         .onTapGesture(count: 2, perform: onOpen)
-        .onTapGesture(perform: onSelect)
+        .simultaneousGesture(TapGesture().onEnded {
+            if (NSApp.currentEvent?.clickCount ?? 1) < 2 { onSelect() }
+        })
         .interactiveBackground(.row, state: state, in: RoundedRectangle(cornerRadius: Radius.row))
         .trackingHover($isHovered)
         .customContextMenu(menuItems)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
+        // The title and the subtitle as shown ("Bravo, Chill, +1"), as on a card.
+        .accessibilityLabel(tags.isEmpty ? title : "\(title), \(SubtitleText.summary(tags.map(\.name), limit: tagLimit))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("row-\(key)")
     }
@@ -92,7 +97,7 @@ struct ColumnHeader: View {
                 Text("Added At").frame(width: Metrics.listAddedAtWidth, alignment: .leading)
                 IconView(.clock, size: .xsmall)
                     .accessibilityLabel("Duration")
-                    .frame(width: Metrics.listDurationWidth, alignment: .leading)
+                    .frame(width: Metrics.listDurationWidth, alignment: .trailing)
                 Color.clear.frame(width: Metrics.listActionsWidth, height: 1)
             }
             .textStyle(.caption)

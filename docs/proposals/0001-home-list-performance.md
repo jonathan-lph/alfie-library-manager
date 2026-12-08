@@ -1,7 +1,9 @@
 # 0001 Home list performance
 
-**Status:** Pinned (28 November 2026), to be resumed after the other improvement work.
-Next step: the owner approves a design for a custom list.
+**Status:** Waiting on the owner's hand check (2026-12-08). Option 2 shipped as part of
+proposal 0003's M7: the list is a custom `LazyVStack` of rows, `Table` is gone. Next
+step: Jonathan scrolls the 1,000-item list top to bottom by hand; if it is smooth, delete
+this file.
 
 ## Problem
 
@@ -85,6 +87,16 @@ a set of tag IDs per item (`MediaItem.tagIDs`). The tag panel's chip state
 Measure typing in search with the 1,000-item seed. Only if it is slow: filter over the
 `MediaRow` values instead of the models, then debounce the search field. If it is
 already responsive, record the figure and close this part.
+
+## Result (2026-12-08)
+
+With `UITEST_SCENARIO=large`, 1,000 items: list → grid is immediate (was about 20 s
+with a spinner); jumping the scroll bar to 25, 50, 75 and 100 % drew each page at
+once; search suggestions keep up while typing (search no longer filters the page,
+D11, so the old filtering cost is gone). Not measured: continuous wheel scrolling
+through every row, which needs a person. Everything option 2 listed was rebuilt except
+column-header sorting and Date Created as a column, both dropped by design (D16), and
+column resizing.
 
 ## Done when
 
