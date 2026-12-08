@@ -19,6 +19,13 @@ struct TestCatalogue {
         store.onError = { [errors] in errors.list.append($0) }
     }
 
+    /// A tag in a "Misc" category, for tests where the category does not matter (every tag needs one, D21).
+    @discardableResult
+    func tag(_ name: String) throws -> Tag {
+        let misc = try store.categories().first { $0.name == "Misc" } ?? store.createCategory(named: "Misc")
+        return try store.createTag(named: name, in: misc)
+    }
+
     @discardableResult
     func addItem(_ title: String, kind: MediaKind = .audio, duration: TimeInterval = 60) -> MediaItem {
         store.addItem(title: title, kind: kind, duration: duration, path: "/media/\(title).\(kind == .audio ? "mp3" : "mp4")", bookmark: nil)

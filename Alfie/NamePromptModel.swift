@@ -6,28 +6,25 @@ import Observation
 enum NamePrompt: Equatable {
     case newCategory
     case renameCategory(UUID)
-    /// A new tag in a category (`nil`: uncategorised, until D21 in M10).
-    case newTag(categoryID: UUID?)
     case renameTag(UUID)
 
     var title: String {
         switch self {
         case .newCategory: return "New Category"
         case .renameCategory: return "Rename Category"
-        case .newTag: return "New Tag"
         case .renameTag: return "Rename Tag"
         }
     }
 
     var confirmLabel: String {
         switch self {
-        case .newCategory, .newTag: return "Create"
+        case .newCategory: return "Create"
         case .renameCategory, .renameTag: return "Rename"
         }
     }
 }
 
-/// The name sheet: a new or renamed category or tag.
+/// The name sheet: a new or renamed category, or a renamed tag. New tags are named inline (A11, A17).
 @MainActor
 @Observable
 final class NamePromptModel {
@@ -64,8 +61,6 @@ final class NamePromptModel {
                 if let category = store.category(id: id) {
                     try store.rename(category, to: text)
                 }
-            case .newTag(let categoryID):
-                try store.createTag(named: text, in: categoryID.flatMap(store.category(id:)))
             case .renameTag(let id):
                 if let tag = store.tag(id: id) {
                     try store.rename(tag, to: text)

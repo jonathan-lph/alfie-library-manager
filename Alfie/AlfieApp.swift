@@ -136,7 +136,6 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .newItem) {
             item(.importMedia)
             Divider()
-            Button("New Tag…") { model.names.prompt(.newTag(categoryID: nil)) }
             Button("New Category…") { model.names.prompt(.newCategory) }
         }
 

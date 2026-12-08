@@ -41,8 +41,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
    shows the Library with Charlie selected and its details open; Return with nothing
    highlighted does nothing; no match says so; Esc closes the dropdown; ⌘F focuses the
    field.
-3. Create a category on the Tags page and add a tag in its panel; the details panel's
-   field for that category suggests it.
+3. Create a category with the Tags page's Create category tile and add Jazz and Blues
+   with its tag-plus field (the field stays for the next name; "jazz" is refused with a
+   message); the details panel's field for that category suggests Jazz.
 4. Select Delta: add Chill and Focus from Mood's field (Return picks the first row);
    both chips and the card's subtitle show them.
 5. ⌘-select Alpha and Charlie: Chill, on only Alpha, is an outlined chip ("on some
@@ -73,7 +74,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 19. In Settings ▸ Keyboard, rebind Play / Pause to K: K toggles playback and Space no
     longer does. Assigning K to a second action is refused with a conflict message.
     Restore Defaults brings Space back.
-20. Tags page: open Mood, add "Calm", then trash it. Closing the panel leaves the cards.
+20. Tags page: Mood lists Chill, Focus, then the new, unused Calm by amount ("Sorted by:
+    Amount"), and Calm, Chill, Focus by name; Delete tag from Calm's ⋯ removes it without
+    asking; dragging Focus onto a new Genre column moves it there.
 21. Retired with the playlist UI (D14).
 22. Typing "focus" in Mood's field offers the
     existing Focus and no "create" row; Return tags Alpha with it, and the Tags page
@@ -87,8 +90,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 26. A card's subtitle shows three tags then "+N", which expands it in place; Settings ▸
     General changes the limit; in the list only Bravo's row shows "+N".
 27. In the video screen the keys stay with the player wherever the user clicks.
-28. The rail switches between the Library and Tags; Show Tagged opens a tag page with
-    the Library highlighted; Back returns to the Tags page; the rail starts afresh.
+28. The rail switches between the Library and Tags; Show tagged, or a click on a tag's
+    row, opens a tag page with the Library highlighted; Back returns to the Tags page;
+    the rail starts afresh.
 29. The details and Queue panels share the right slot; the queue button and ⌥⌘I toggle
     them.
 30. Dragging the panel's leading edge narrows it; double-clicking the edge restores it.
@@ -119,6 +123,10 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     chip menu's Show tagged (a no-op on the tag's own page) and from search. It has Sort
     but no Group and keeps Library lit; Back walks back page by page to the Library and
     closes the details opened on the way.
+39. The category menu: featuring Genre puts its column first with a star and Alpha's
+    subtitle then shows only Jazz; Move right does not pass the unfeatured Mood;
+    unfeatured, Move left puts it first; Rename… renames it; Delete category asks first
+    ("Its 1 tag…"), then Alpha loses Jazz and keeps Chill.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -138,6 +146,7 @@ so tests can reach every part:
 | `MediaListRow` | `row-<key>` (label: title and subtitle as shown), `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
 | `QueueRow` | `queue-row-<key>`, `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
+| Tags page | `tags-page`, `tags-sort`, `tags-create-category`, `category-<name>` (a column), `category-heading-<name>` (right-click for its menu), `category-add-<name>` and `category-more-<name>` (on hover), `category-new-tag-<name>` (the field), `category-new-tag-error`, `section-featured` (the star) |
 | `TagChip` | `<prefix>-<name>`, `<prefix>-remove-<name>` (prefix `chip` by default) |
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
@@ -170,6 +179,10 @@ These are easy to break again. Add any new one you hit.
   (`UITEST_SCENARIO`).
 - **Queries:** look elements up inside `app.windows.firstMatch`; queries rooted at the
   app miss sheet contents. SwiftUI static text is reported in `value`, not `label`.
+- **Hover after typing:** typing hides the pointer until the mouse moves, and XCUITest's
+  moves do not count, so after any typing (a sheet, a field) no hover registered and
+  hover buttons never drew (test18's old flake). Under `-ui-testing` the app shows the
+  pointer again after each key (`AppModel.keepPointerShownWhileTyping`).
 - **Resizing by drag:** the panel's edge is a SwiftUI drag gesture, which needs the
   slow form, `click(forDuration:thenDragTo:withVelocity:thenHoldForDuration:)`;
   `press(forDuration:thenDragTo:)` did not move it.

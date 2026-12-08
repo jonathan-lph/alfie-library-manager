@@ -22,7 +22,7 @@ public enum MediaKind: String, Codable, CaseIterable, Sendable {
 public enum TagColor: String, Codable, CaseIterable, Sendable {
     case red, orange, yellow, green, mint, blue, purple, pink, gray
 
-    /// The colours a category can have. Grey is reserved for uncategorised tags.
+    /// The colours a new category is given in turn. Stored but no longer shown (D9).
     public static let palette = allCases.filter { $0 != .gray }
 }
 
@@ -128,13 +128,46 @@ public final class TagCategory {
     public var sortedTags: [Tag] {
         tags.sortedByName
     }
+
+    /// The media that loses a tag if the category is deleted (D22's confirmation), each item once.
+    public var taggedItemCount: Int {
+        Set(tags.flatMap { $0.items.map(\.id) }).count
+    }
+
+    /// The order categories are shown in: featured first (D8), each part in creation order (`position`).
+    public static func shownOrder(_ categories: [TagCategory]) -> [TagCategory] {
+        let ordered = categories.sorted { $0.position < $1.position }
+        return ordered.filter(\.isFeatured) + ordered.filter { !$0.isFeatured }
+    }
+}
+
+/// How the Tags page orders each category's tags (A16): by how many items have the tag, most first, or by
+/// name. Kept by the app.
+public enum TagSort: String, CaseIterable, Sendable {
+    case amount, name
+
+    public static let storageKey = "tagSort"
+
+    public func sorted(_ tags: [Tag]) -> [Tag] {
+        switch self {
+        case .name:
+            return tags.sortedByName
+        case .amount:
+            // Name breaks ties, so equal counts read A–Z.
+            return tags.sortedByName.enumerated()
+                .sorted { $0.element.items.count != $1.element.items.count
+                    ? $0.element.items.count > $1.element.items.count : $0.offset < $1.offset }
+                .map(\.element)
+        }
+    }
 }
 
 @Model
 public final class Tag {
     public var id: UUID
     public var name: String
-    /// `nil` means the tag is uncategorised.
+    /// Always set (D21): the store creates and moves tags only into a category. Optional because SwiftData
+    /// relationships are.
     public var category: TagCategory?
     public var items: [MediaItem] = []
 
@@ -144,7 +177,7 @@ public final class Tag {
         self.category = category
     }
 
-    /// Tags take their category's colour; uncategorised tags are grey.
+    /// The category's colour. Stored but no longer shown (D9).
     public var color: TagColor { category?.color ?? .gray }
 }
 

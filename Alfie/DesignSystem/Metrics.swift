@@ -93,6 +93,9 @@ enum Metrics {
     static let listActionsWidth: CGFloat = 64
     static let tagRowHeight: CGFloat = 26
     static let tagCountWidth: CGFloat = 16
+    /// A category's column on the Tags page, and the Create category tile (page 15).
+    static let tagColumnWidth: CGFloat = 280
+    static let createCategoryHeight: CGFloat = 40
     static let queueThumbnailWidth: CGFloat = 120
     static let playerThumbnailWidth: CGFloat = 80
     static let progressLineHeight: CGFloat = 4

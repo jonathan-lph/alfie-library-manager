@@ -9,8 +9,8 @@ import Testing
         let alpha = catalogue.addItem("Alpha")
         let bravo = catalogue.addItem("Bravo")
         let charlie = catalogue.addItem("Charlie")
-        let chill = try catalogue.store.createTag(named: "Chill")
-        let focus = try catalogue.store.createTag(named: "Focus")
+        let chill = try catalogue.tag("Chill")
+        let focus = try catalogue.tag("Focus")
         catalogue.store.setTag(chill, assigned: true, on: [alpha, bravo])
         catalogue.store.setTag(focus, assigned: true, on: [bravo, charlie])
         let items = catalogue.store.items()
@@ -29,7 +29,7 @@ import Testing
         let only = catalogue.addItem("only-in-tag")
         catalogue.addItem("season-1-act-1")
         catalogue.addItem("Unrelated")
-        let actor = try catalogue.store.createTag(named: "Actor X")
+        let actor = try catalogue.tag("Actor X")
         catalogue.store.setTag(actor, assigned: true, on: [only])
 
         let result = SearchSuggestions.suggestions(for: "act", tags: catalogue.store.tags(), items: catalogue.store.items())
@@ -65,7 +65,7 @@ import Testing
         let catalogue = try TestCatalogue()
         for index in 1...10 {
             catalogue.addItem("Clip \(index)")
-            _ = try catalogue.store.createTag(named: "Clip tag \(index)")
+            _ = try catalogue.tag("Clip tag \(index)")
         }
         let result = SearchSuggestions.suggestions(for: "clip", tags: catalogue.store.tags(), items: catalogue.store.items())
         #expect(result.filter { if case .tag = $0 { true } else { false } }.count == SearchSuggestions.tagLimit)
@@ -110,12 +110,7 @@ private extension SearchSuggestion {
     @Test func tagsSortByNameAsPeopleDo() throws {
         let catalogue = try TestCatalogue()
         let names = ["track 10", "Track 2", "alpha", "Bravo"]
-        let tags = try names.map { try catalogue.store.createTag(named: $0) }
+        let tags = try names.map { try catalogue.tag($0) }
         #expect(tags.sortedByName.map(\.name) == ["alpha", "Bravo", "Track 2", "track 10"])
-    }
-
-    @Test func thePaletteLeavesOutGreyForUncategorisedTags() {
-        #expect(!TagColor.palette.contains(.gray))
-        #expect(TagColor.palette.count == TagColor.allCases.count - 1)
     }
 }

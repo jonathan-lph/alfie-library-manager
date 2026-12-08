@@ -38,7 +38,7 @@ import Testing
     }
 
     @Test func enqueueingATagIsATitleOrderedSnapshot() throws {
-        let chill = try catalogue.store.createTag(named: "Chill")
+        let chill = try catalogue.tag("Chill")
         catalogue.store.setTag(chill, assigned: true, on: [charlie, alpha])
 
         let result = queue.enqueue(tag: chill)
@@ -49,8 +49,8 @@ import Testing
     }
 
     @Test func enqueueingTwoTagsGivesTheirUnion() throws {
-        let chill = try catalogue.store.createTag(named: "Chill")
-        let focus = try catalogue.store.createTag(named: "Focus")
+        let chill = try catalogue.tag("Chill")
+        let focus = try catalogue.tag("Focus")
         catalogue.store.setTag(chill, assigned: true, on: [alpha, bravo])
         catalogue.store.setTag(focus, assigned: true, on: [bravo, charlie])
 

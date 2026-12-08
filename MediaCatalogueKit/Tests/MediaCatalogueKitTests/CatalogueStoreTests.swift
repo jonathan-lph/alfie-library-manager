@@ -20,7 +20,7 @@ import Testing
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
         let bravo = catalogue.addItem("Bravo")
-        let tag = try catalogue.store.createTag(named: "Chill")
+        let tag = try catalogue.tag("Chill")
         catalogue.store.setTag(tag, assigned: true, on: [alpha, bravo])
         let playlist = try catalogue.store.createPlaylist(named: "Mix")
         catalogue.store.add([alpha, bravo], to: playlist)
@@ -36,13 +36,13 @@ import Testing
 
     @Test func tagNamesAreTrimmedAndMustBeUnique() throws {
         let catalogue = try TestCatalogue()
-        let tag = try catalogue.store.createTag(named: "  Chill ")
+        let tag = try catalogue.tag("  Chill ")
         #expect(tag.name == "Chill")
         #expect(throws: CatalogueError.duplicateTag("chill")) {
-            try catalogue.store.createTag(named: "chill")
+            try catalogue.tag("chill")
         }
         #expect(throws: CatalogueError.emptyName) {
-            try catalogue.store.createTag(named: "   ")
+            try catalogue.tag("   ")
         }
         #expect(catalogue.store.tags().count == 1)
     }
@@ -56,7 +56,6 @@ import Testing
 
         #expect(catalogue.store.categories().map(\.name) == ["Producer", "Actor"])
         #expect(producer.color != actor.color)
-        #expect(producer.color != .gray, "grey is reserved for uncategorised tags")
         #expect(throws: CatalogueError.duplicateCategory("actor")) {
             try catalogue.store.createCategory(named: "actor")
         }
@@ -69,13 +68,10 @@ import Testing
         let catalogue = try TestCatalogue()
         let actor = try catalogue.store.createCategory(named: "Actor", color: .purple)
         let tag = try catalogue.store.createTag(named: "Tilda Swinton", in: actor)
-        let loose = try catalogue.store.createTag(named: "Favourite")
 
         #expect(tag.category?.name == "Actor")
         #expect(tag.color == .purple)
         #expect(actor.sortedTags.map(\.name) == ["Tilda Swinton"])
-        #expect(loose.category == nil)
-        #expect(loose.color == .gray)
     }
 
     @Test func recolouringACategoryRecoloursEveryTagInIt() throws {
@@ -109,9 +105,11 @@ import Testing
         let mood = try catalogue.store.createCategory(named: "Mood")
         let chill = try catalogue.store.createTag(named: "Chill", in: genre)
         try catalogue.store.createTag(named: "Chill", in: mood)
-        let jazz = try catalogue.store.createTag(named: "Jazz")
+        let jazz = try catalogue.tag("Jazz")
+        let misc = try #require(jazz.category)
 
         try catalogue.store.move(jazz, to: genre)
+        #expect(misc.tags.isEmpty)
         #expect(genre.sortedTags.map(\.name) == ["Chill", "Jazz"])
 
         #expect(throws: CatalogueError.duplicateTag("Chill")) {
@@ -132,19 +130,80 @@ import Testing
         #expect(catalogue.store.categories().map(\.name).last == "Mood")
     }
 
-    @Test func deletingACategoryKeepsItsTagsUncategorised() throws {
+    @Test func deletingACategoryDeletesItsTagsButNotTheMedia() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
+        let bravo = catalogue.addItem("Bravo")
         let mood = try catalogue.store.createCategory(named: "Mood")
+        let genre = try catalogue.store.createCategory(named: "Genre")
         let chill = try catalogue.store.createTag(named: "Chill", in: mood)
-        catalogue.store.setTag(chill, assigned: true, on: [alpha])
+        let focus = try catalogue.store.createTag(named: "Focus", in: mood)
+        try catalogue.store.createTag(named: "Unused", in: mood)
+        let jazz = try catalogue.store.createTag(named: "Jazz", in: genre)
+        catalogue.store.setTag(chill, assigned: true, on: [alpha, bravo])
+        catalogue.store.setTag(focus, assigned: true, on: [bravo])
+        catalogue.store.setTag(jazz, assigned: true, on: [alpha])
+
+        // The confirmation's counts: three tags, two items (Bravo counted once).
+        #expect(mood.tags.count == 3)
+        #expect(mood.taggedItemCount == 2)
 
         catalogue.store.delete(mood)
 
-        #expect(catalogue.store.categories().isEmpty)
-        #expect(catalogue.store.tags().map(\.name) == ["Chill"])
-        #expect(chill.category == nil)
-        #expect(alpha.tags.map(\.name) == ["Chill"])
+        #expect(catalogue.store.categories().map(\.name) == ["Genre"])
+        #expect(catalogue.store.tags().map(\.name) == ["Jazz"])
+        #expect(catalogue.store.items().count == 2)
+        #expect(alpha.tags.map(\.name) == ["Jazz"])
+        #expect(bravo.tags.isEmpty)
+    }
+
+    @Test func featuredCategoriesComeFirstAndMoveAmongThemselves() throws {
+        let catalogue = try TestCatalogue()
+        let names = ["Producer", "Actor", "Genre", "Mood"]
+        let categories = try names.map { try catalogue.store.createCategory(named: $0) }
+        let (producer, actor, genre, mood) = (categories[0], categories[1], categories[2], categories[3])
+        func shown() -> [String] { TagCategory.shownOrder(catalogue.store.categories()).map(\.name) }
+
+        catalogue.store.setFeatured(true, for: genre)
+        catalogue.store.setFeatured(true, for: mood)
+        #expect(shown() == ["Genre", "Mood", "Producer", "Actor"])
+        #expect(genre.isFeatured)
+
+        // Move left / right swap with the neighbour, never across the featured boundary.
+        #expect(!catalogue.store.canMove(genre, by: -1))
+        #expect(!catalogue.store.canMove(mood, by: 1))
+        #expect(!catalogue.store.canMove(producer, by: -1))
+        #expect(!catalogue.store.canMove(actor, by: 1))
+        catalogue.store.move(mood, by: -1)
+        #expect(shown() == ["Mood", "Genre", "Producer", "Actor"])
+        catalogue.store.move(producer, by: 1)
+        #expect(shown() == ["Mood", "Genre", "Actor", "Producer"])
+        catalogue.store.move(producer, by: 1)
+        #expect(shown() == ["Mood", "Genre", "Actor", "Producer"], "the last one stays")
+
+        // An unfeatured category goes back to its place among the rest.
+        catalogue.store.setFeatured(false, for: genre)
+        #expect(shown() == ["Mood", "Actor", "Producer", "Genre"])
+        catalogue.store.setFeatured(false, for: mood)
+        #expect(shown() == ["Actor", "Producer", "Mood", "Genre"])
+    }
+
+    @Test func tagsSortByAmountOrName() throws {
+        let catalogue = try TestCatalogue()
+        let items = (0..<3).map { catalogue.addItem("Item \($0)") }
+        let b = try catalogue.tag("B")
+        let a = try catalogue.tag("a")
+        let c = try catalogue.tag("C")
+        try catalogue.tag("Track 10")
+        try catalogue.tag("Track 2")
+        catalogue.store.setTag(c, assigned: true, on: items)
+        catalogue.store.setTag(b, assigned: true, on: [items[0]])
+        catalogue.store.setTag(a, assigned: true, on: [items[1]])
+        let tags = catalogue.store.tags()
+
+        #expect(TagSort.amount.sorted(tags).map(\.name) == ["C", "a", "B", "Track 2", "Track 10"])
+        #expect(TagSort.name.sorted(tags).map(\.name) == ["a", "B", "C", "Track 2", "Track 10"])
+        #expect(TagSort(rawValue: TagSort.amount.rawValue) == .amount)
     }
 
     @Test func renamingACategoryRejectsAnotherCategorysName() throws {
@@ -161,7 +220,7 @@ import Testing
     @Test func assigningATagIsIdempotentAndReversible() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
-        let tag = try catalogue.store.createTag(named: "Chill")
+        let tag = try catalogue.tag("Chill")
 
         catalogue.store.setTag(tag, assigned: true, on: [alpha])
         catalogue.store.setTag(tag, assigned: true, on: [alpha])
@@ -175,8 +234,8 @@ import Testing
 
     @Test func renamingATagRejectsAnotherTagsName() throws {
         let catalogue = try TestCatalogue()
-        let chill = try catalogue.store.createTag(named: "Chill")
-        try catalogue.store.createTag(named: "Focus")
+        let chill = try catalogue.tag("Chill")
+        try catalogue.tag("Focus")
 
         #expect(throws: CatalogueError.duplicateTag("focus")) {
             try catalogue.store.rename(chill, to: "focus")
@@ -188,7 +247,7 @@ import Testing
     @Test func deletingATagLeavesItsItems() throws {
         let catalogue = try TestCatalogue()
         let alpha = catalogue.addItem("Alpha")
-        let tag = try catalogue.store.createTag(named: "Chill")
+        let tag = try catalogue.tag("Chill")
         catalogue.store.setTag(tag, assigned: true, on: [alpha])
 
         catalogue.store.delete(tag)
@@ -345,9 +404,9 @@ import Testing
     @Test func mergingKeepsAllMediaOnTheSurvivingTag() throws {
         let catalogue = try TestCatalogue()
         let (a, b, c) = (catalogue.addItem("A"), catalogue.addItem("B"), catalogue.addItem("C"))
-        let jazz = try catalogue.store.createTag(named: "Jazz")
-        let jaz = try catalogue.store.createTag(named: "Jaz")
-        let bebop = try catalogue.store.createTag(named: "Bebop")
+        let jazz = try catalogue.tag("Jazz")
+        let jaz = try catalogue.tag("Jaz")
+        let bebop = try catalogue.tag("Bebop")
         catalogue.store.setTag(jazz, assigned: true, on: [a])
         catalogue.store.setTag(jaz, assigned: true, on: [a, b])
         catalogue.store.setTag(bebop, assigned: true, on: [c])
@@ -362,7 +421,7 @@ import Testing
 
     @Test func mergingATagIntoOnlyItselfIsRefused() throws {
         let catalogue = try TestCatalogue()
-        let jazz = try catalogue.store.createTag(named: "Jazz")
+        let jazz = try catalogue.tag("Jazz")
         #expect(throws: CatalogueError.cannotMergeIntoItself) { try catalogue.store.merge([jazz], into: jazz) }
     }
 
@@ -371,12 +430,13 @@ import Testing
         let actor = try catalogue.store.createCategory(named: "Actor")
         let producer = try catalogue.store.createCategory(named: "Producer")
         let clint = try catalogue.store.createTag(named: "Clint", in: producer)
-        let meryl = try catalogue.store.createTag(named: "Meryl")
-        let other = try catalogue.store.createTag(named: "Other")
+        let meryl = try catalogue.tag("Meryl")
+        let other = try catalogue.tag("Other")
         try catalogue.store.createTag(named: "Clint", in: actor)
 
+        let misc = try #require(meryl.category)
         #expect(throws: CatalogueError.duplicateTag("Clint")) { try catalogue.store.move([meryl, clint], to: actor) }
-        #expect(meryl.category == nil)
+        #expect(meryl.category?.id == misc.id)
 
         try catalogue.store.move([meryl, other], to: actor)
         #expect(meryl.category?.id == actor.id)
@@ -416,12 +476,9 @@ import Testing
         let mood = try catalogue.store.createCategory(named: "Mood")
         let genre = try catalogue.store.createCategory(named: "Genre")
         let chill = try catalogue.store.createTag(named: "Chill", in: mood)
-        let loose = try catalogue.store.createTag(named: "Loose")
 
         #expect(catalogue.store.tag(named: "chill ", in: mood)?.id == chill.id, "compared as uniqueness compares")
         #expect(catalogue.store.tag(named: "Chill", in: genre) == nil)
-        #expect(catalogue.store.tag(named: "Chill", in: nil) == nil)
-        #expect(catalogue.store.tag(named: "loose", in: nil)?.id == loose.id)
     }
 }
 
@@ -504,10 +561,10 @@ import Testing
 
     @Test func aTakenNameWithNothingToTagIsAnError() throws {
         let catalogue = try TestCatalogue()
-        _ = try catalogue.store.createTag(named: "Chill")
+        let misc = try #require(try catalogue.tag("Chill").category)
 
         #expect(throws: CatalogueError.duplicateTag("Chill")) {
-            try catalogue.store.createTag(named: "Chill", in: nil, tagging: [])
+            try catalogue.store.createTag(named: "Chill", in: misc, tagging: [])
         }
     }
 

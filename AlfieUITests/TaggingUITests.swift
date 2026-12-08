@@ -1,20 +1,25 @@
 import XCTest
 
-/// Tagging: categories, the tag panel, the Tags page and the existing-tag offer.
+/// Tagging: categories, the details panel's tag fields and the Tags page.
 @MainActor
 final class TaggingUITests: AlfieUITestCase {
-    /// 3. Create a category on the Tags page and add a tag in its panel; the tag panel offers it.
+    /// 3. Create a category with the Create category tile and add two tags with its tag-plus field (the
+    /// field stays for the next name; a taken name is refused); the details panel offers them.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
         showTags()
-        element("tags-new-category").click()
+        element("tags-create-category").click()
         enterName("Genre")
-        openCategory("Genre")
-        let field = element("panel-new-tag")
+        waitFor(column("Genre"))
+        addTagsOnTagsPage(["Jazz", "Blues"], to: "Genre")
+
+        clickHoverButton(categoryButton("add", of: "Genre"))
+        let field = element("category-new-tag-Genre")
         waitFor(field)
-        field.click()
-        field.typeText("Jazz\r")
-        waitFor(tagRow("Jazz"))
+        field.typeText("jazz\r")
+        waitFor(element("category-new-tag-error"))
+        field.typeKey(.escape, modifierFlags: [])
+        waitUntil("the field closes") { !field.exists }
         showLibrary()
         select("Alpha")
         let add = element("panel-add-Genre")
@@ -70,23 +75,83 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(card("Bravo").label.contains("Focus"))
     }
 
-    /// 20. Tags page: open Mood, add "Calm" with the field, then trash it. Closing the panel leaves the cards.
+    /// 20. Tags page: Mood's column lists its tags by amount (Chill and Focus, two items each, before the
+    /// new, unused Calm), or by name; the choice shows on the pill. A row's ⋯ opens the tag menu, whose
+    /// Delete tag removes an unused tag at once; dragging a tag onto another column moves it there.
     func test20_tagsPageAddsAndDeletesTags() {
         launch()
-        openCategory("Mood")
-        let card = element("tags-category-Mood")
-        let field = element("panel-new-tag")
-        waitFor(field)
-        field.click()
-        field.typeText("Calm\r")
-        waitFor(tagRow("Calm"))
-        hoverRow("panel-tag-Calm")
-        waitFor(element("panel-delete-Calm"))
-        clickHoverButton(element("panel-delete-Calm"))
+        showTags()
+        waitFor(label: "Sorted by: Amount", of: element("tags-sort"))
+        addTagsOnTagsPage(["Calm"], to: "Mood")
+        XCTAssertEqual(tagNames(in: "Mood"), ["Chill", "Focus", "Calm"])
+
+        element("tags-sort").click()
+        app.buttons["menu-item-Name"].firstMatch.click()
+        waitFor(label: "Sorted by: Name", of: element("tags-sort"))
+        waitUntil("sorted by name") { tagNames(in: "Mood") == ["Calm", "Chill", "Focus"] }
+
+        element("tags-sort").hover()
+        tagRow("Calm").hover()
+        let more = element("tag-row-more-Calm")
+        waitFor(more)
+        clickHoverButton(more)
+        app.buttons["menu-item-Delete tag"].firstMatch.click()
         waitUntil("Calm is deleted") { !tagRow("Calm").exists }
-        element("panel-close").click()
-        waitUntil("the panel closes") { !element("category-panel").exists }
-        XCTAssertTrue(card.exists)
+        XCTAssertFalse(app.buttons["tag-confirm"].exists, "an unused tag goes without asking")
+
+        element("tags-create-category").click()
+        enterName("Genre")
+        waitFor(column("Genre"))
+        tagRow("Focus").click(forDuration: 0.8, thenDragTo: column("Genre"))
+        waitUntil("Focus moves to Genre") { tagNames(in: "Genre") == ["Focus"] }
+        XCTAssertEqual(tagNames(in: "Mood"), ["Chill"])
+    }
+
+    /// 39. The category menu: Feature category puts the column first with a star, and the subtitles then show
+    /// only featured tags; Move left and Move right reorder, never across featured ones; Rename…; Delete
+    /// category asks first, naming its tags and items, then removes the tags from the media.
+    func test39_categoryMenuFeaturesMovesRenamesAndDeletes() {
+        launch()
+        showTags()
+        element("tags-create-category").click()
+        enterName("Genre")
+        waitFor(column("Genre"))
+        showLibrary()
+        select("Alpha")
+        addTag("Jazz", in: "Genre")
+        waitFor(card("Alpha"), labelContains: "Jazz")
+
+        showTags()
+        XCTAssertLessThan(column("Mood").frame.minX, column("Genre").frame.minX)
+        chooseCategoryMenu("Feature category", of: "Genre")
+        waitUntil("Genre comes first") { column("Genre").frame.minX < column("Mood").frame.minX }
+        waitFor(column("Genre").descendants(matching: .any)["section-featured"])
+        chooseCategoryMenu("Move right", of: "Genre")
+        XCTAssertLessThan(column("Genre").frame.minX, column("Mood").frame.minX, "not past an unfeatured one")
+        showLibrary()
+        waitFor(card("Alpha"), labelContains: "Jazz")
+        XCTAssertFalse(card("Alpha").label.contains("Chill"), "only featured tags in the subtitle")
+
+        showTags()
+        chooseCategoryMenu("Unfeature category", of: "Genre")
+        waitUntil("Genre goes back") { column("Mood").frame.minX < column("Genre").frame.minX }
+        chooseCategoryMenu("Move left", of: "Genre")
+        waitUntil("Genre moves left") { column("Genre").frame.minX < column("Mood").frame.minX }
+
+        chooseCategoryMenu("Rename…", of: "Genre")
+        clearAndType("Style")
+        waitFor(column("Style"))
+
+        chooseCategoryMenu("Delete category", of: "Style")
+        let confirm = app.buttons["tag-confirm"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "a category with tags asks first")
+        let message = NSPredicate(format: "label CONTAINS 'Its 1 tag' OR value CONTAINS 'Its 1 tag'")
+        XCTAssertTrue(app.staticTexts.matching(message).firstMatch.exists, "the message names the tags")
+        confirm.click()
+        waitUntil("Style is deleted") { !column("Style").exists }
+        showLibrary()
+        waitUntil("Alpha loses Jazz") { !card("Alpha").label.contains("Jazz") }
+        waitFor(card("Alpha"), labelContains: "Chill")
     }
 
     /// 22. Typing a name that exists in the category offers that tag, not "create": picking it tags the
@@ -102,9 +167,9 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(anywhere("panel-create-focus").exists)
         field.typeText("\r")
         waitFor(chip("Focus"))
-        openCategory("Mood")
+        showTags()
         waitFor(tagRow("Focus"))
-        let focusRows = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "panel-tag-Focus")
+        let focusRows = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "tag-row-Focus")
         XCTAssertEqual(focusRows.count, 1, "no second Focus tag")
         XCTAssertFalse(tagRow("focus").exists)
     }
@@ -174,7 +239,7 @@ final class TaggingUITests: AlfieUITestCase {
         element("panel-chip-remove-Dreamy").click()
         waitUntil("Dreamy is removed") { !chip("Dreamy").exists }
         XCTAssertFalse(card("Delta").label.contains("Dreamy"))
-        openCategory("Mood")
+        showTags()
         waitFor(tagRow("Dreamy"))
     }
 
@@ -213,5 +278,14 @@ final class TaggingUITests: AlfieUITestCase {
 
     private func hasFocus(_ element: XCUIElement) -> Bool {
         (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
+    }
+
+    /// The tags in a category's column on the Tags page, top to bottom.
+    private func tagNames(in category: String) -> [String] {
+        column(category).descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'tag-row-' AND NOT (identifier BEGINSWITH 'tag-row-queue-') AND NOT (identifier BEGINSWITH 'tag-row-more-')"))
+            .allElementsBoundByIndex
+            .sorted { $0.frame.minY < $1.frame.minY }
+            .map { String($0.identifier.dropFirst("tag-row-".count)) }
     }
 }

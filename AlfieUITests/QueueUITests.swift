@@ -22,7 +22,7 @@ final class QueueUITests: AlfieUITestCase {
         openQueuePanel()
         element("queue-clear").click()
         waitFor(queueCount: 0)
-        openCategory("Mood")
+        showTags()
         // click(forDuration:thenDragTo:) starts a real drag session; press(forDuration:thenDragTo:) does not.
         tagRow("Chill").click(forDuration: 0.8, thenDragTo: element("player-bar"))
         waitFor(queueCount: 2)

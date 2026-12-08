@@ -39,6 +39,8 @@ extension PageHeader where Controls == EmptyView {
 struct SectionHeading<Trailing: View>: View {
     let title: String
     var count: Int?
+    /// A featured category (D8): a filled star before the count.
+    var isStarred = false
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -50,6 +52,16 @@ struct SectionHeading<Trailing: View>: View {
                 .accessibilityAddTraits(.isHeader)
             trailing
             Spacer(minLength: Spacing.sm)
+            if isStarred {
+                IconView(.starFilled, size: .xsmall)
+                    .foregroundStyle(Theme.text)
+                    // The icon hides itself from VoiceOver; this element stands for it.
+                    .accessibilityElement()
+                    .accessibilityHidden(false)
+                    .accessibilityLabel("Featured")
+                    .accessibilityAddTraits(.isImage)
+                    .accessibilityIdentifier("section-featured")
+            }
             if let count {
                 Text("\(count)")
                     .font(FontFace.regular.monospacedDigitFont(size: TextStyle.body.size))

@@ -44,7 +44,7 @@ C4Container
     Person(user, "Media owner")
 
     System_Boundary(sys, "Alfie") {
-        Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. One window: top bar, rail, Library / tag page / Tags page, a right panel (details, Queue or a category), player bar; settings.")
+        Container(ui, "Alfie.app", "Swift 6, SwiftUI, AppKit", "Sandboxed app process. One window: top bar, rail, Library / tag page / Tags page, a right panel (details or Queue), player bar; settings.")
         Container(kit, "MediaCatalogueKit", "Swift package, linked in-process", "Domain model and all behaviour: catalogue, tag categories, tagging, the queue, playlists, import, thumbnails, playback. No UI code.")
         ContainerDb(db, "Catalogue store", "SwiftData on SQLite", "Media records (title, kind, duration, bookmark, thumbnail), tag categories, tags, the queue, saved playlists. Lives in the app's sandbox container.")
         ContainerDb(prefs, "Preferences", "UserDefaults", "Appearance override (hidden; the app is dark only), Library view mode (grid / list), Library list sort, tags shown per item, right panel width, keyboard bindings, skip interval.")
@@ -90,12 +90,12 @@ C4Component
 
     Container_Boundary(ui, "Alfie.app (SwiftUI)") {
         Component(appmodel, "AppModel", "@Observable", "Composition root. Owns UI state: navigation history, search focus and reveal requests, view mode, media selection, the open right panel and its width, status and errors.")
-        Component(names, "NamePromptModel", "@Observable", "The name sheet (new or renamed category or tag) and the offer of an existing tag when a new tag's name is taken.")
+        Component(names, "NamePromptModel", "@Observable", "The name sheet: a new or renamed category, a renamed tag. New tags are named inline.")
         Component(video, "VideoScreenController", "@Observable", "The full-window video screen and macOS full screen: entered by the user, left on Esc or when playback moves to audio.")
         Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
         Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, sharing LibrarySelection) and the Tags page; picks the right panel.")
         Component(panel, "DetailPanel", "SwiftUI", "Opens on selection. Per category: applied chips and an add-tag field (TagSuggestions) that edit the tags of all selected media; metadata in a two-column grid.")
-        Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue; manage categories and their tags.")
+        Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue; manage categories and their tags in one column per category (AppModel.categoryMenu, tagMenu).")
         Component(chrome, "PlayerBar, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
         Component(keys, "ShortcutRouter + KeyboardSettings", "AppKit event monitor + SwiftUI", "Maps key presses to actions using the bindings. Keys without ⌘ act only while the player has focus. Settings pane records and validates shortcuts.")
     }
@@ -219,19 +219,23 @@ classDiagram
         TimeInterval resumePosition
     }
     MediaItem "*" -- "*" Tag : tagged with
-    TagCategory "0..1" o-- "*" Tag : groups
+    TagCategory "1" o-- "*" Tag : groups
     Playlist "1" *-- "*" PlaylistEntry : ordered entries
     PlaylistEntry "*" --> "1" MediaItem : refers to
 ```
 
 Model rules (all enforced in `CatalogueStore`, all unit-tested):
 
-- A tag belongs to at most one category; a tag with none is *uncategorised*.
+- Every tag belongs to a category (D21): the store creates and moves tags only into one.
+  `Tag.category` stays optional in the schema because SwiftData relationships are.
 - Tag names are unique **within a category**, so "Clint Eastwood" can be both a
   Producer and an Actor.
-- Colour belongs to the category; its tags inherit it. Uncategorised tags are grey.
-- Deleting a category keeps its tags (they become uncategorised). Deleting a tag or a
-  playlist never deletes media. Deleting media removes the record only, never the file.
+- Categories are shown featured first, each part by `position` (`TagCategory.shownOrder`);
+  Move left / right swap positions with a neighbour of the same featuring. The stored
+  colour is no longer shown (D9).
+- Deleting a category deletes its tags (D22); `TagCategory.taggedItemCount` counts the
+  media that loses them, for the confirmation. Deleting a tag or a playlist never
+  deletes media. Deleting media removes the record only, never the file.
 - A playlist holds ordered *entries*. Exactly one playlist has `isQueue = true`: it is
   created on first launch, cannot be renamed or deleted, and is never listed as a saved
   playlist.
@@ -276,7 +280,7 @@ it, opens its details and posts a `RevealRequest` the grid or list scrolls to. �
 **Navigate.** The rail calls `AppModel.select`, which starts `NavigationHistory` afresh
 on that page; Show Tagged calls `AppModel.open(.tag(id))`, which stacks the tag page so
 Back (the page's arrow, ⌘[) returns. A page change clears the selection and closes the
-details and category panels; the Queue panel stays. The right panel is one
+details panel; the Queue panel stays. The right panel is one
 `AppModel.rightPanel` value, so opening one panel replaces another; its width is one
 remembered value, fitted to the window by `RightPanelWidth.clamped`.
 
@@ -307,6 +311,14 @@ dropdown is a `FloatingDropdown`: a borderless child panel above the window that
 becomes key (so typing stays in the field), placed like the menus
 (`MenuPresenter.place`), so nothing in the window covers or clips it. The tag menu is `AppModel.tagMenu`; a deletion of a tag
 in use or a merge waits in `AppModel.tagConfirmation` for the user's yes.
+
+**Manage tags.** `TagsPage` lays out one column per category (`TagCategory.shownOrder`),
+its tags ordered by the kept `TagSort` (amount or name). The column heading's tag-plus
+opens an inline field that calls `CatalogueStore.createTag(named:in:)`; its menu is
+`AppModel.categoryMenu` (featuring, Move left / right, rename, delete). Deleting a
+category with tags waits in `AppModel.tagConfirmation` as `.deleteCategory`; deleting
+leaves any tag page of its tags first. Dragging a tag row onto another column calls
+`CatalogueStore.move(_:to:)`.
 
 **Build a queue.** Adding a tag (*Add to Queue*, or dragging it onto the player bar) →
 `QueueService.enqueue(tag:)`; adding media, or *Add All to Queue* →

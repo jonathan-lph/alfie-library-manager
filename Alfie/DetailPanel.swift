@@ -53,9 +53,9 @@ struct DetailPanel: View {
         }
     }
 
-    /// Featured categories first (D8), each group in the categories' own order.
+    /// Featured categories first (D8), in the Tags page's order.
     private var orderedCategories: [TagCategory] {
-        categories.filter(\.isFeatured) + categories.filter { !$0.isFeatured }
+        TagCategory.shownOrder(categories)
     }
 }
 

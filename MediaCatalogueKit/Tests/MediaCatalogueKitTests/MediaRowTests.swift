@@ -9,7 +9,7 @@ import Testing
         let item = catalogue.addItem("Alpha", kind: .video, duration: 90)
         let mood = try catalogue.store.createCategory(named: "Mood", color: .blue)
         let focus = try catalogue.store.createTag(named: "focus", in: mood)
-        let chill = try catalogue.store.createTag(named: "Chill")
+        let chill = try catalogue.store.createTag(named: "Chill", in: mood)
         catalogue.store.setTag(focus, assigned: true, on: [item])
         catalogue.store.setTag(chill, assigned: true, on: [item])
 
@@ -22,7 +22,7 @@ import Testing
         #expect(row.dateAdded == item.dateAdded)
         #expect(row.dateCreated == nil)
         #expect(row.chips == [
-            MediaRow.Chip(id: chill.id, name: "Chill", color: .gray),
+            MediaRow.Chip(id: chill.id, name: "Chill", color: .blue),
             MediaRow.Chip(id: focus.id, name: "focus", color: .blue),
         ])
         #expect(row.isQueued)

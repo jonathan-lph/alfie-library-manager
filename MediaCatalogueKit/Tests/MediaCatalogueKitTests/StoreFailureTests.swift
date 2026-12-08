@@ -21,7 +21,7 @@ import Testing
     @Test func aSuccessfulSaveReportsNothing() throws {
         let catalogue = try TestCatalogue()
         catalogue.addItem("Alpha")
-        _ = try catalogue.store.createTag(named: "Chill")
+        _ = try catalogue.tag("Chill")
         #expect(catalogue.errors.list.isEmpty)
     }
 
@@ -82,10 +82,10 @@ import Testing
 
     @Test func aFailedReadCreatesNoDuplicateTag() throws {
         let catalogue = try TestCatalogue()
-        _ = try catalogue.store.createTag(named: "Chill")
+        _ = try catalogue.tag("Chill")
         catalogue.faults.failsReads = true
 
-        #expect(throws: Self.readFailed) { try catalogue.store.createTag(named: "chill") }
+        #expect(throws: Self.readFailed) { try catalogue.tag("chill") }
 
         catalogue.faults.failsReads = false
         #expect(catalogue.store.tags().map(\.name) == ["Chill"])
@@ -94,14 +94,14 @@ import Testing
     @Test func aFailedReadRefusesRenamingOrMovingTags() throws {
         let catalogue = try TestCatalogue()
         let mood = try catalogue.store.createCategory(named: "Mood")
-        let chill = try catalogue.store.createTag(named: "Chill")
+        let chill = try catalogue.tag("Chill")
         catalogue.faults.failsReads = true
 
         #expect(throws: Self.readFailed) { try catalogue.store.rename(chill, to: "Calm") }
         #expect(throws: Self.readFailed) { try catalogue.store.move(chill, to: mood) }
         #expect(throws: Self.readFailed) { try catalogue.store.move([chill], to: mood) }
         #expect(chill.name == "Chill")
-        #expect(chill.category == nil)
+        #expect(chill.category?.name == "Misc")
     }
 
     @Test func aFailedReadCreatesNoDuplicateCategory() throws {

@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M9 done. M10 onwards not started)
+M0 to M10 done. M11 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -499,6 +499,25 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   category tile, featured star, delete confirmation (D22).
 - UI tests: feature a category and see subtitles change; move left/right; rename;
   delete; create category; add a tag.
+- Built 2026-12-08:
+  - Kit: `createTag`, `move` and `tag(named:in:)` take a category, no longer optional;
+    the uncategorised paths and their tests are gone (a `TestCatalogue.tag` helper puts
+    tests' tags in "Misc"). `delete(_ category:)` deletes its tags;
+    `TagCategory.taggedItemCount` for the confirmation; `setFeatured`;
+    `TagCategory.shownOrder` (featured first, then `position`); `canMove` / `move(_:by:)`
+    swap with a neighbour of the same featuring; `TagSort` (amount, ties A–Z; name).
+  - `TagsPage` rebuilt: the "Sorted by" pill, a sideways-scrolling row of category
+    columns (`SectionHeading` with a hover tag-plus and ⋯, a star, the count; `TagRow`s
+    that open the tag page on a click, drag to another column), and the Create category
+    tile. The category panel (`RightPanel.category`, `CategoryTagsPanel`), the colour
+    menus, `PageCard`, `CardGrid`, `RowTrashButton`, the old `TagMenu` / `CategoryMenu`
+    and File ▸ New Tag… are gone. `AppModel.categoryMenu`; `TagConfirmation`
+    `.deleteCategory`. The details panel orders categories by `shownOrder` too.
+  - Create category still uses the name sheet (A17 makes only the tag field inline).
+  - Under `-ui-testing` the pointer is shown again after each key, so hover works after
+    typing (this was test18's flake).
+  - UI tests: 3 and 20 rewritten, 39 added (category menu), 22, 28, 36, 7b and the
+    helpers moved to the columns.
 
 ### M11 Queue panel and playing screen
 

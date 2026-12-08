@@ -236,10 +236,42 @@ public final class CatalogueStore {
         save()
     }
 
-    /// Deletes the category only; its tags stay, uncategorised.
+    /// Features a category, or stops featuring it (D8): featured categories come first and make up subtitles.
+    public func setFeatured(_ featured: Bool, for category: TagCategory) {
+        guard category.isFeatured != featured else { return }
+        category.isFeatured = featured
+        save()
+    }
+
+    /// Whether `category` can move one place left (`step` -1) or right (+1) in the shown order. Featured
+    /// categories always come first, so a category moves only among those with the same featuring.
+    public func canMove(_ category: TagCategory, by step: Int) -> Bool {
+        neighbour(of: category, by: step) != nil
+    }
+
+    /// Moves `category` one place left (`step` -1) or right (+1) in the shown order (Move left, Move right).
+    public func move(_ category: TagCategory, by step: Int) {
+        guard let other = neighbour(of: category, by: step) else { return }
+        let ordered = categories()
+        for (position, each) in ordered.enumerated() where each.position != position {
+            each.position = position
+        }
+        (category.position, other.position) = (other.position, category.position)
+        save()
+    }
+
+    private func neighbour(of category: TagCategory, by step: Int) -> TagCategory? {
+        let shown = TagCategory.shownOrder(categories())
+        guard let index = shown.firstIndex(where: { $0.id == category.id }), shown.indices.contains(index + step)
+        else { return nil }
+        let other = shown[index + step]
+        return other.isFeatured == category.isFeatured ? other : nil
+    }
+
+    /// Deletes the category and its tags (D22). Media loses those tags and keeps its files and other tags.
     public func delete(_ category: TagCategory) {
         for tag in category.tags {
-            tag.category = nil
+            context.delete(tag)
         }
         context.delete(category)
         save()
@@ -247,9 +279,9 @@ public final class CatalogueStore {
 
     // MARK: Tags
 
-    /// Tag names are unique within their category (or among uncategorised tags).
+    /// Every tag belongs to a category (D21); names are unique within it.
     @discardableResult
-    public func createTag(named name: String, in category: TagCategory? = nil) throws -> Tag {
+    public func createTag(named name: String, in category: TagCategory) throws -> Tag {
         let name = try Self.cleaned(name)
         try ensureNoTag(named: name, in: category, except: nil)
         let tag = Tag(name: name)
@@ -264,7 +296,7 @@ public final class CatalogueStore {
     /// When the name is taken in that category and there are items to tag, nothing changes and the existing
     /// tag comes back as `.existing`, so the user can be offered it instead. With nothing to tag, a taken
     /// name is an error (`duplicateTag`).
-    public func createTag(named name: String, in category: TagCategory?, tagging items: [MediaItem]) throws -> NewTagOutcome {
+    public func createTag(named name: String, in category: TagCategory, tagging items: [MediaItem]) throws -> NewTagOutcome {
         do {
             let tag = try createTag(named: name, in: category)
             if !items.isEmpty { setTag(tag, assigned: true, on: items) }
@@ -284,8 +316,8 @@ public final class CatalogueStore {
         save()
     }
 
-    public func move(_ tag: Tag, to category: TagCategory?) throws {
-        guard tag.category?.id != category?.id else { return }
+    public func move(_ tag: Tag, to category: TagCategory) throws {
+        guard tag.category?.id != category.id else { return }
         try ensureNoTag(named: tag.name, in: category, except: tag)
         tag.category = category
         save()
@@ -297,12 +329,12 @@ public final class CatalogueStore {
     }
 
     /// Moves several tags at once. Refused as a whole if any name would clash in the destination.
-    public func move(_ tags: [Tag], to category: TagCategory?) throws {
-        let moving = tags.filter { $0.category?.id != category?.id }
+    public func move(_ tags: [Tag], to category: TagCategory) throws {
+        let moving = tags.filter { $0.category?.id != category.id }
         guard !moving.isEmpty else { return }
         let movingIDs = Set(moving.map(\.id))
         var names: [String] = try fetchTags()
-            .filter { $0.category?.id == category?.id && !movingIDs.contains($0.id) }
+            .filter { $0.category?.id == category.id && !movingIDs.contains($0.id) }
             .map(\.name)
         for tag in moving {
             if names.contains(where: { Self.sameName($0, tag.name) }) {
@@ -467,11 +499,10 @@ public final class CatalogueStore {
         }
     }
 
-    /// The tag with this name in the category (`nil`: among uncategorised tags), compared as names are for
-    /// uniqueness.
-    public func tag(named name: String, in category: TagCategory?) -> Tag? {
+    /// The tag with this name in the category, compared as names are for uniqueness.
+    public func tag(named name: String, in category: TagCategory) -> Tag? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return tags().first { $0.category?.id == category?.id && Self.sameName($0.name, name) }
+        return tags().first { $0.category?.id == category.id && Self.sameName($0.name, name) }
     }
 
     private func ensureNoTag(named name: String, in category: TagCategory?, except: Tag?) throws {

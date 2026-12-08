@@ -58,23 +58,47 @@ class AlfieUITestCase: XCTestCase {
         waitFor(label: "Queue, \(count) items", of: queueButton, file: file, line: line)
     }
 
-    /// A tag's row in its category's panel on the Tags page (open it with `openCategory`).
-    func tagRow(_ name: String) -> XCUIElement { element("panel-tag-\(name)") }
+    /// A tag's row on the Tags page.
+    func tagRow(_ name: String) -> XCUIElement { element("tag-row-\(name)") }
 
-    /// Shows the Tags page with `category`'s tags open in the right panel.
-    func openCategory(_ category: String) {
-        showTags()
-        // Clicking the open category's card again closes its panel, so click only to open or switch.
-        // The title is static text, which XCUITest may report in `value` rather than `label`.
-        let title = element("panel-title")
-        let shown = element("category-panel").exists
-            && (title.label.contains(category) || ((title.value as? String) ?? "").contains(category))
-        if !shown {
-            let card = element("tags-category-\(category)")
-            waitFor(card)
-            card.click()
+    /// A category's column on the Tags page.
+    func column(_ category: String) -> XCUIElement { element("category-\(category)") }
+
+    /// Hovers a category's heading on the Tags page, so its hover buttons draw, and returns one:
+    /// `category-add-<name>` (kind "add") or `category-more-<name>` (kind "more").
+    func categoryButton(_ kind: String, of category: String) -> XCUIElement {
+        let heading = element("category-heading-\(category)")
+        let button = element("category-\(kind)-\(category)")
+        // XCUITest jumps the pointer, so the heading may miss it arriving: come from elsewhere, at a few points.
+        for dx in [0.5, 0.2, 0.8] where !button.exists {
+            element("tags-sort").hover()
+            heading.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.5)).hover()
+            _ = button.waitForExistence(timeout: 2)
         }
-        waitFor(element("category-panel"))
+        waitFor(button)
+        return button
+    }
+
+    /// Adds tags to a category on the Tags page with its tag-plus field, one Return each, then closes the field.
+    func addTagsOnTagsPage(_ names: [String], to category: String) {
+        clickHoverButton(categoryButton("add", of: category))
+        let field = element("category-new-tag-\(category)")
+        waitFor(field)
+        field.click()
+        for name in names {
+            field.typeText(name + "\r")
+            waitFor(tagRow(name))
+        }
+        field.typeKey(.escape, modifierFlags: [])
+        waitUntil("the field closes") { !field.exists }
+    }
+
+    /// Chooses `title` from the category menu, opened by right-clicking the category's heading.
+    func chooseCategoryMenu(_ title: String, of category: String) {
+        element("category-heading-\(category)").rightClick()
+        let item = app.buttons["menu-item-\(title)"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 3), title)
+        item.click()
     }
 
     func enterName(_ name: String) {
@@ -180,7 +204,7 @@ class AlfieUITestCase: XCTestCase {
 
     func showTags() {
         element("rail-tags").click()
-        waitFor(element("tags-new-category"))
+        waitFor(element("tags-create-category"))
     }
 
     /// Opens the Queue panel from the player bar, unless it is open already.
@@ -297,13 +321,13 @@ class AlfieUITestCase: XCTestCase {
         waitFor(element("item-count"))
     }
 
-    /// Adds a tag's items to the queue from its row on the Tags page. The seeded tags are in Mood.
-    func addTagToQueue(_ name: String, in category: String = "Mood") {
-        openCategory(category)
+    /// Adds a tag's items to the queue from its row's menu on the Tags page.
+    func addTagToQueue(_ name: String) {
+        showTags()
         let row = tagRow(name)
         waitFor(row)
         row.rightClick()
-        app.menuItems["Add to Queue"].firstMatch.click()
+        app.buttons["menu-item-Add to queue"].firstMatch.click()
     }
 
     /// Opens Settings on the General tab (Settings remembers its last tab, so click it only if needed).

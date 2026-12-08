@@ -27,6 +27,10 @@ struct SearchField: View {
     /// does not jump).
     var onKey: (Key) -> Bool = { _ in false }
     var identifier = "search-field"
+    /// The leading icon: a magnifier, or the tag-plus of a new-tag field (page 15).
+    var icon: Icon = .search
+    /// Fill the width offered (a column) instead of the size's own width.
+    var fillsWidth = false
 
     @State private var isHovered = false
     @Environment(\.forcedInteractionState) private var forced
@@ -35,7 +39,7 @@ struct SearchField: View {
         let focused = forced?.isFocused ?? isFocused.wrappedValue
         let hovered = forced?.isHovered ?? isHovered
         HStack(spacing: Spacing.sm) {
-            IconView(.search, size: size.icon)
+            IconView(icon, size: size.icon)
                 .foregroundStyle(focused || !text.isEmpty ? Theme.text : Theme.textMuted)
             TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.textMuted))
                 .textFieldStyle(.plain)
@@ -52,8 +56,8 @@ struct SearchField: View {
         .padding(.horizontal, size.padding)
         .frame(height: size.height)
         // The small field keeps its width as text is typed, so it never jumps between lines of chips.
-        .frame(width: size == .small ? size.width : nil)
-        .frame(maxWidth: size.width)
+        .frame(width: !fillsWidth && size == .small ? size.width : nil)
+        .frame(maxWidth: fillsWidth ? .infinity : size.width)
         .background {
             RoundedRectangle(cornerRadius: size.radius)
                 .fill(hovered && !focused ? Theme.surface : .clear)

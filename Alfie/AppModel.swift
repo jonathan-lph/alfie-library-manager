@@ -20,8 +20,6 @@ enum RightPanel: Equatable {
     case details
     /// The queue, on any page.
     case queue
-    /// A category's tags on the Tags page (`AppModel.sectionKey`).
-    case category(String)
 }
 
 /// The right panel's width: one value, shared by every panel, kept between `minimum` and half the window
@@ -100,7 +98,12 @@ final class AppModel {
             if !isUITesting { UserDefaults.standard.set(libraryGrouping.stored, forKey: LibraryGrouping.storageKey) }
         }
     }
-    static let uncategorisedKey = "uncategorised"
+    /// How the Tags page orders each category's tags (A16).
+    var tagSort: TagSort {
+        didSet {
+            if !isUITesting { UserDefaults.standard.set(tagSort.rawValue, forKey: TagSort.storageKey) }
+        }
+    }
 
     var isImporting = false
     var statusMessage: String?
@@ -140,10 +143,13 @@ final class AppModel {
             .flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
         libraryGrouping = isUITesting ? .none : UserDefaults.standard.string(forKey: LibraryGrouping.storageKey)
             .map(LibraryGrouping.init(stored:)) ?? .none
+        tagSort = isUITesting ? .amount : UserDefaults.standard.string(forKey: TagSort.storageKey)
+            .flatMap(TagSort.init(rawValue:)) ?? .amount
         names = NamePromptModel(store: store)
         errorMessage = startupError
         if isUITesting {
             playback.setVolume(0)
+            Self.keepPointerShownWhileTyping()
         }
         // Deferred: the store is also read while views draw, where state must not change. While one message
         // is showing, later ones are dropped rather than stacked.
@@ -225,16 +231,6 @@ final class AppModel {
         }
     }
 
-    /// The category whose tags the panel shows on the Tags page (`sectionKey`), if any.
-    var openCategoryKey: String? {
-        if case .category(let key) = rightPanel { return key }
-        return nil
-    }
-
-    static func sectionKey(_ category: TagCategory?) -> String {
-        category?.id.uuidString ?? uncategorisedKey
-    }
-
     /// The frames a video card steps through while hovered, made on first hover (A24).
     func previewFrames(for item: MediaItem) -> AsyncStream<Data> {
         let source = item.bookmark.flatMap { FileBookmarkResolver().resolve($0)?.url } ?? URL(fileURLWithPath: item.path)
@@ -308,13 +304,6 @@ final class AppModel {
     func playButton() {
         playback.togglePlayPause()
         playerHasFocus = playback.hasItem
-    }
-
-    // MARK: Side panels
-
-    func toggleCategory(_ category: TagCategory?) {
-        let key = Self.sectionKey(category)
-        rightPanel = openCategoryKey == key ? nil : .category(key)
     }
 
     // MARK: Shortcuts
@@ -410,12 +399,16 @@ final class AppModel {
         store.delete(tag)
     }
 
+    /// Deletes the category and its tags (D22); a page showing one of them is left first.
     func delete(_ category: TagCategory) {
-        if openCategoryKey == Self.sectionKey(category) { rightPanel = nil }
+        let ids = Set(category.tags.map(\.id))
+        let wasShowing = routeTagID.map(ids.contains) ?? false
+        for id in ids { history.removeTag(id) }
+        if wasShowing { pageDidChange() }
         store.delete(category)
     }
 
-    func move(_ tag: Tag, to category: TagCategory?) {
+    func move(_ tag: Tag, to category: TagCategory) {
         do {
             try store.move(tag, to: category)
         } catch {

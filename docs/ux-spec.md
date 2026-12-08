@@ -20,9 +20,9 @@ for now (proposal 0003, D14).
 │ ● ● ●                  🔍 Search files and tags                       │ top bar
 ├──────┬──────────────────────────────────────────────┬─────────────────┤
 │ [▥]  │ ← Library                         [▦] [▤]    │ Right panel  [⇥]│
-│ [◇]  │                                              │ details, Queue  │
-│ rail │  page: Library, a tag page, or Tags          │ or a category's │
-│      │                                              │ tags            │
+│ [◇]  │                                              │ details or Queue│
+│ rail │  page: Library, a tag page, or Tags          │                 │
+│      │                                              │                 │
 │      ├──────────────────────────────────────────────┤                 │
 │      │ status: "12 items" · last message            │                 │
 ├──────┴──────────────────────────────────────────────┴─────────────────┤
@@ -43,10 +43,9 @@ for now (proposal 0003, D14).
   returns to where the user came from. The rail starts afresh, with nothing to go back
   to.
 - **Right panel**: one slot, holding one panel at a time. The details panel (the
-  selection's tags and metadata) belongs to the Library and tag pages; a category's tags
-  to the Tags page; the Queue panel shows on every page. Opening one replaces the other;
-  the collapse button at its top right closes it. Changing page closes the details and
-  category panels and keeps the Queue panel.
+  selection's tags and metadata) belongs to the Library and tag pages; the Queue panel
+  shows on every page. Opening one replaces the other; the collapse button at its top
+  right closes it. Changing page closes the details and keeps the Queue panel.
 - The panel slides in over the page's right edge; the page narrows in one step. Its
   leading edge resizes it: drag between 360 pt and half the window; double-click to
   return to the standard width (580 pt). One width, remembered, for every panel.
@@ -250,24 +249,33 @@ toggle it). Playing an item opens it.
 
 ## Tags page
 
-For managing categories and their tags.
+Design pages 10 and 15. For managing categories and their tags. There is no right panel
+of its own; the Queue panel can still open here.
 
-- The page shows one **card per category**: name, tag count and a **colour dot**.
-  Choosing a colour from the dot recolours every tag in the category (tags always
-  take their category's colour; uncategorised tags are grey). An Uncategorised card
-  appears while uncategorised tags exist. The page header has **New category**.
-- **Clicking a card opens the right panel** with that category's tags (click again or
-  the collapse button to close).
-  - At the top, an always-present **Add a tag** field: type a name, Return adds it and
-    keeps the caret there for the next one.
-  - Rows: name and item count; a **trash** button shows on hover. An unused tag is
-    deleted at once; a tag on media asks first.
-  - Row context menu: Show Tagged (opens the tag page), Add to Queue, Rename, Move to Category ▸, Merge
-    Into ▸ (another tag of the category), Delete.
-  - A row can be dragged onto the player bar to add the tag, or onto another category
-    card to move it there.
-- Card context menu: Rename, Colour, Move Up / Down, Delete Category (tags are kept,
-  uncategorised).
+- Under the title, the **Sort pill** always shows its choice: "Sorted by: Amount" (most
+  items first, ties A–Z; the default) or "Name" (A–Z). It is remembered.
+- One **column per category**, side by side in a row that scrolls sideways (A16):
+  featured categories first, then the rest, each part in creation order. Every tag
+  belongs to a category (D21); there is no Uncategorised column. Colours are gone from
+  the UI (D9).
+- A column's **heading**: the name, then, while the pointer is on it, a **tag-plus**
+  button and **⋯**; at the right a filled **star** if the category is featured, and its
+  tag count.
+  - **Tag-plus** opens a field under the heading: Return adds the tag and keeps the field
+    for the next name; a name the category has is refused with a message under the field;
+    Esc, Return on an empty field, or a click elsewhere closes it.
+  - **⋯ or a right-click** on the heading opens the category menu: Rename…, Feature
+    category (Unfeature category once featured), Move left, Move right, then Delete
+    category. Move left and right swap with the neighbouring column and never cross
+    between featured and unfeatured ones. An unfeatured category goes back to its place
+    among the rest. **Delete category** deletes its tags too (D22); with tags it asks
+    first, naming how many tags and how many items lose them. Media files are untouched.
+- A **tag row** (TagRow): item count, name; on hover Add to queue and ⋯. A click opens
+  its tag page (a tag with no media does nothing). ⋯ or a right-click opens the tag menu
+  (A14, A17), the same as on a chip. A row can be dragged onto another column to move it
+  there, or onto the Queue panel or player bar to queue its items.
+- The last column is the **Create category** tile; it asks for a name. File ▸ New
+  Category… does the same. (File ▸ New Tag… is gone: tags are named in a category.)
 
 ## Playlists
 
@@ -361,11 +369,11 @@ Other rules:
 | Selecting | Card click (or row click) selects and opens the details panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
 | Navigation | A rail with Library and Tags; no sidebar, no tag sections. A tag is reached from the Tags page and opens a single-tag page (D5). |
-| Right panel | One slot shared by the details, Queue and category panels; resizable from its leading edge, one remembered width (A7, D18, A23). |
+| Right panel | One slot shared by the details and Queue panels; resizable from its leading edge, one remembered width (A7, D18, A23). |
 | Queue | A right-hand panel opened from the player bar, not a page (D6). |
-| Tags page | Category cards; a category's tags are edited in the right panel. |
+| Tags page | One column per category in a sideways-scrolling row, featured first; tags are added and managed in the columns (A16, A17). |
+| Categories | Every tag has a category (D21). Deleting a category deletes its tags (D22). Several categories can be featured: they come first and make up the subtitles (D8). Colours are not shown (D9). |
 | Video | Plays in macOS full screen; never previewed in the Library. |
-| Many tags per category | Collapsible sections in the details panel. |
 | Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
 | Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
 | Several tags | No narrowing by several tags; a tag page shows one tag (D5). |

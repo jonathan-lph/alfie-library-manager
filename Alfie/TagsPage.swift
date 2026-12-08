@@ -1,64 +1,90 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// Categories as cards with their tag counts. A click opens the category's tags in the side panel.
-/// Tags dragged onto a card move into that category.
+/// The Tags page (pages 10, 15): the Sort pill, then one column per category in a row that scrolls sideways
+/// (A16), featured first, ending with the Create category tile. Each column lists its tags with their item
+/// counts; dragging a tag onto another column moves it there.
 struct TagsPage: View {
     @Environment(AppModel.self) private var model
     let categories: [TagCategory]
-    let tags: [Tag]
 
     var body: some View {
-        let uncategorised = tags.filter { $0.category == nil }
-        Group {
-            if categories.isEmpty && tags.isEmpty {
-                ContentUnavailableView {
-                    Label("No Tags Yet", systemImage: "tag")
-                } description: {
-                    Text("Create a category such as Genre or Actor, then add tags to it.")
-                } actions: {
-                    Button("New Category…") { model.names.prompt(.newCategory) }
-                }
-            } else {
-                CardGrid {
-                    ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
-                        CategoryCard(category: category, count: category.tags.count, position: index,
-                                     categoryCount: categories.count)
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(title: "Tags", trailing: { EmptyView() }, controls: { sortPill })
+                .padding(.horizontal, Spacing.xl)
+                .padding(.top, Spacing.lg)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: Spacing.xxl) {
+                    ForEach(TagCategory.shownOrder(categories)) { category in
+                        CategoryColumn(category: category, categories: categories)
                     }
-                    if !uncategorised.isEmpty {
-                        CategoryCard(category: nil, count: uncategorised.count, position: 0, categoryCount: 0)
-                    }
+                    CreateCategoryTile { model.names.prompt(.newCategory) }
                 }
+                .padding(.horizontal, Spacing.xl)
+                .padding(.top, Spacing.xl)
+                .frame(maxHeight: .infinity, alignment: .top)
             }
+            .scrollIndicators(.automatic)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tags-page")
+    }
+
+    /// "Sorted by: Amount" or "Name" (A16), always showing its value as drawn.
+    private var sortPill: some View {
+        WithMenuAnchor { anchor in
+            PillButton(icon: .arrowDownUp, label: "Sorted by", value: Self.title(model.tagSort)) {
+                anchor.present(TagSort.allCases.map { sort in
+                    .option(Self.title(sort), checked: model.tagSort == sort) { model.tagSort = sort }
+                })
+            }
+            .accessibilityIdentifier("tags-sort")
+        }
+    }
+
+    static func title(_ sort: TagSort) -> String {
+        switch sort {
+        case .amount: return "Amount"
+        case .name: return "Name"
+        }
     }
 }
 
-private struct CategoryCard: View {
+/// One category: its heading (name; on hover the add-tag and ⋯ buttons; a star when featured; the tag
+/// count), an inline field while adding a tag (A17), then its tags.
+private struct CategoryColumn: View {
     @Environment(AppModel.self) private var model
-    let category: TagCategory?
-    let count: Int
-    let position: Int
-    let categoryCount: Int
+    let category: TagCategory
+    let categories: [TagCategory]
 
+    @State private var isHovered = false
+    @State private var isAdding = false
     @State private var isTargeted = false
 
     var body: some View {
-        let name = category?.name ?? "Uncategorised"
-        PageCard(
-            title: name,
-            subtitle: "\(count) \(count == 1 ? "tag" : "tags")",
-            isOpen: model.openCategoryKey == AppModel.sectionKey(category),
-            isTargeted: isTargeted,
-            open: { model.toggleCategory(category) }
-        ) {
-            if let category {
-                CategoryColourMenu(category: category)
-            } else {
-                Image(nsImage: TagColor.gray.swatch)
-                    .help("Uncategorised tags are grey")
+        let tags = model.tagSort.sorted(category.tags)
+        VStack(alignment: .leading, spacing: Spacing.sm) {
+            heading(count: tags.count)
+            if isAdding {
+                NewTagField(category: category, isAdding: $isAdding)
             }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(tags) { tag in
+                        row(tag)
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+            // The rows' hover background reaches past the column's edge; their text lines up with the heading.
+            .padding(.horizontal, -Spacing.sm)
+        }
+        .frame(width: Metrics.tagColumnWidth, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background {
+            RoundedRectangle(cornerRadius: Radius.row)
+                .fill(isTargeted ? Theme.surface : .clear)
+                .padding(-Spacing.sm)
         }
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
             let moving = payloads.compactMap(\.tagID).compactMap(model.tag(withID:))
@@ -71,224 +97,143 @@ private struct CategoryCard: View {
                 return false
             }
         } isTargeted: { isTargeted = $0 }
-        .contextMenu {
-            if let category {
-                Button("Rename…") { model.names.prompt(.renameCategory(category.id), initialText: category.name) }
-                Picker("Colour", selection: Binding(
-                    get: { category.color },
-                    set: { model.store.setColor($0, for: category) }
-                )) {
-                    ForEach(TagColor.palette, id: \.self) { color in
-                        Label {
-                            Text(color.rawValue.capitalized)
-                        } icon: {
-                            Image(nsImage: color.swatch)
-                        }
-                        .tag(color)
-                    }
-                }
-                Button("Move Up") { model.store.moveCategories(fromOffsets: [position], toOffset: position - 1) }
-                    .disabled(position == 0)
-                Button("Move Down") { model.store.moveCategories(fromOffsets: [position], toOffset: position + 2) }
-                    .disabled(position >= categoryCount - 1)
-                Divider()
-                Button("Delete Category", role: .destructive) { model.delete(category) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("category-\(category.name)")
+    }
+
+    private func heading(count: Int) -> some View {
+        SectionHeading(title: category.name, count: count, isStarred: category.isFeatured) {
+            HStack(spacing: Spacing.xxs) {
+                IconButton(.tagPlus, label: "Add tag", size: .small) { isAdding = true }
+                    .accessibilityIdentifier("category-add-\(category.name)")
+                MenuButton(items: { model.categoryMenu(for: category) })
+                    .accessibilityIdentifier("category-more-\(category.name)")
             }
+            // Drawn only while the heading is hovered; VoiceOver reaches both through the heading's actions.
+            .opacity(isHovered ? 1 : 0)
+            .allowsHitTesting(isHovered)
         }
-        .accessibilityIdentifier("tags-category-\(name)")
+        .contentShape(Rectangle())
+        .trackingHover($isHovered)
+        .customContextMenu { model.categoryMenu(for: category) }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Add tag") { isAdding = true }
+        .accessibilityIdentifier("category-heading-\(category.name)")
+    }
+
+    private func row(_ tag: Tag) -> some View {
+        TagRow(
+            name: tag.name, count: tag.items.count, key: tag.name,
+            onOpen: { if !tag.items.isEmpty { model.open(.tag(tag.id)) } },
+            onAddToQueue: { model.addToQueue(tag) },
+            menuItems: { model.tagMenu(for: tag, categories: categories) }
+        )
+        .draggable(CatalogueDrag.tag(tag.id)) {
+            Text(tag.name)
+                .textStyle(.body)
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, Spacing.sm)
+                .frame(height: Metrics.tagRowHeight)
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.row))
+        }
     }
 }
 
-/// A category's colour swatch; choosing a colour recolours every tag in the category.
-struct CategoryColourMenu: View {
+/// The field the tag-plus button opens (A17): Return adds the tag and keeps the field for the next one; Esc,
+/// Return on an empty field, or a click elsewhere closes it.
+private struct NewTagField: View {
     @Environment(AppModel.self) private var model
     let category: TagCategory
+    @Binding var isAdding: Bool
 
-    var body: some View {
-        Menu {
-            Picker("Colour", selection: Binding(
-                get: { category.color },
-                set: { model.store.setColor($0, for: category) }
-            )) {
-                ForEach(TagColor.palette, id: \.self) { color in
-                    Label {
-                        Text(color.rawValue.capitalized)
-                    } icon: {
-                        Image(nsImage: color.swatch)
-                    }
-                    .tag(color)
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Image(nsImage: category.color.swatch)
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Colour of \(category.name) and its tags")
-        .accessibilityLabel("Colour of \(category.name)")
-        .accessibilityValue(category.color.rawValue.capitalized)
-        .accessibilityIdentifier("category-colour-\(category.name)")
-    }
-}
-
-/// One category's tags. The field at the top adds a tag on Return; a row's trash button deletes it.
-struct CategoryTagsPanel: View {
-    @Environment(AppModel.self) private var model
-    let category: TagCategory?
-    let tags: [Tag]
-    let categories: [TagCategory]
-
-    @State private var newName = ""
+    @State private var name = ""
     @State private var error: String?
-    @State private var confirmation: Confirmation?
-    @FocusState private var fieldFocused: Bool
-
-    enum Confirmation: Identifiable {
-        case delete(Tag), merge(Tag, into: Tag)
-        var id: String {
-            switch self {
-            case .delete(let tag): return "delete-\(tag.id)"
-            case .merge(let tag, let target): return "merge-\(tag.id)-\(target.id)"
-            }
-        }
-    }
+    @State private var frame: CGRect = .null
+    @State private var watcher = ClickOutsideWatcher()
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        let name = category?.name ?? "Uncategorised"
-        VStack(spacing: 0) {
-            PanelHeader(title: name, subtitle: "\(tags.count) \(tags.count == 1 ? "tag" : "tags")",
-                        close: { model.rightPanel = nil }) { EmptyView() }
-            VStack(alignment: .leading, spacing: 4) {
-                TextField("Add a tag", text: $newName)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($fieldFocused)
-                    .onSubmit(add)
-                    .onChange(of: newName) { _, _ in error = nil }
-                    .accessibilityIdentifier("panel-new-tag")
-                if let error {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                        .accessibilityIdentifier("panel-new-tag-error")
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 10)
-            Divider()
-            if tags.isEmpty {
-                ContentUnavailableView("No Tags", systemImage: "tag",
-                                       description: Text("Type a name above and press Return."))
-            } else {
-                List {
-                    ForEach(tags) { tag in
-                        TagListRow(tag: tag, siblings: tags, categories: categories, confirm: { confirmation = $0 })
-                    }
-                }
-                .listStyle(.inset)
-                .accessibilityIdentifier("panel-tag-list")
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            SearchField(placeholder: "New tag in \(category.name)…", text: $name, size: .small,
+                        isFocused: $isFocused, onKey: handle, identifier: "category-new-tag-\(category.name)",
+                        icon: .tagPlus, fillsWidth: true)
+            if let error {
+                Text(error)
+                    .textStyle(.caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .accessibilityIdentifier("category-new-tag-error")
             }
         }
-        .confirmationDialog(
-            confirmationTitle,
-            isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
-            presenting: confirmation
-        ) { action in
-            switch action {
-            case .delete(let tag):
-                Button("Delete Tag", role: .destructive) { model.delete(tag) }
-            case .merge(let tag, let target):
-                Button("Merge") { merge(tag, into: target) }
-            }
-        } message: { action in
-            switch action {
-            case .delete(let tag):
-                Text("\(tag.items.count) \(tag.items.count == 1 ? "item loses" : "items lose") this tag. "
-                     + "Media keeps its files and its other tags.")
-            case .merge(_, let target):
-                Text("Every item with this tag will be tagged “\(target.name)” instead.")
-            }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .onChange(of: name) { _, _ in error = nil }
+        .onAppear {
+            model.playerHasFocus = false
+            // Once the field is in the window; set at once, the focus can be lost.
+            Task { @MainActor in isFocused = true }
+            watcher.start(isOutside: { !contains(screenPoint: $0) }) { isAdding = false }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("category-panel")
+        .onDisappear { watcher.stop() }
     }
 
-    private var confirmationTitle: String {
-        switch confirmation {
-        case .delete(let tag): return "Delete “\(tag.name)”?"
-        case .merge(let tag, let target): return "Merge “\(tag.name)” into “\(target.name)”?"
-        case nil: return ""
+    private func handle(_ key: SearchField.Key) -> Bool {
+        switch key {
+        case .submit:
+            add()
+            return true
+        case .escape:
+            isAdding = false
+            return true
+        case .up, .down:
+            return true
         }
     }
 
     private func add() {
-        let name = newName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else {
+            isAdding = false
+            return
+        }
         do {
-            _ = try model.store.createTag(named: name, in: category)
-            newName = ""
+            try model.store.createTag(named: trimmed, in: category)
+            name = ""
         } catch {
             self.error = error.localizedDescription
         }
-        fieldFocused = true
+        isFocused = true
     }
 
-    private func merge(_ tag: Tag, into target: Tag) {
-        do {
-            try model.store.merge([tag, target], into: target)
-            model.statusMessage = "Merged into “\(target.name)”"
-        } catch {
-            model.errorMessage = error.localizedDescription
-        }
+    private func contains(screenPoint point: NSPoint) -> Bool {
+        guard let window = NSApp.mainWindow, let content = window.contentView else { return false }
+        let inWindow = window.convertPoint(fromScreen: point)
+        return frame.contains(CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y))
     }
 }
 
-private struct TagListRow: View {
-    @Environment(AppModel.self) private var model
-    let tag: Tag
-    let siblings: [Tag]
-    let categories: [TagCategory]
-    let confirm: (CategoryTagsPanel.Confirmation) -> Void
-
-    @State private var isHovering = false
+/// The last column (page 15): an outlined tile that names a new category.
+private struct CreateCategoryTile: View {
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text(tag.name)
-                .lineLimit(1)
-            Spacer()
-            Text("\(tag.items.count)")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("\(tag.items.count) items")
-            RowTrashButton(isVisible: isHovering, label: "Delete \(tag.name)", identifier: "panel-delete-\(tag.name)") {
-                // Unused tags go at once; a tag on media asks first, since removing it is not undoable.
-                if tag.items.isEmpty { model.delete(tag) } else { confirm(.delete(tag)) }
+        Button(action: action) {
+            HStack(spacing: Spacing.sm) {
+                IconView(.bookPlus, size: .small)
+                Text("Create category").textStyle(.body)
             }
+            .frame(width: Metrics.tagColumnWidth, height: Metrics.createCategoryHeight)
+            .contentShape(RoundedRectangle(cornerRadius: Radius.button))
         }
-        .padding(.vertical, 2)
-        .contentShape(Rectangle())
-        .onHover { isHovering = $0 }
-        .draggable(CatalogueDrag.tag(tag.id)) {
-            Label(tag.name, systemImage: "tag")
-                .padding(6)
-                .background(.regularMaterial, in: Capsule())
-        }
-        .contextMenu {
-            Button("Show Tagged") { model.open(.tag(tag.id)) }
-                .disabled(tag.items.isEmpty)
-            TagMenu(tag: tag, categories: categories)
-            let others = siblings.filter { $0.id != tag.id }
-            if !others.isEmpty {
-                Menu("Merge Into") {
-                    ForEach(others) { target in
-                        Button(target.name) { confirm(.merge(tag, into: target)) }
-                    }
+        .buttonStyle(InteractiveButtonStyle { label, state in
+            label
+                .foregroundStyle(state.isHovered ? Theme.text : Theme.textMuted)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.button)
+                        .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
                 }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("panel-tag-\(tag.name)")
+                .interactiveBackground(StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface),
+                                       state: state, in: RoundedRectangle(cornerRadius: Radius.button))
+        })
+        .accessibilityLabel("Create category")
+        .accessibilityIdentifier("tags-create-category")
     }
 }

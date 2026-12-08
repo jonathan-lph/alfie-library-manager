@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MediaCatalogueKit
 
@@ -43,6 +44,15 @@ extension AppModel {
            let focus = try? store.createTag(named: "Focus", in: mood) {
             store.setTag(chill, assigned: true, on: ["Alpha", "Bravo"].compactMap { byTitle[$0] })
             store.setTag(focus, assigned: true, on: ["Bravo", "Charlie"].compactMap { byTitle[$0] })
+        }
+    }
+
+    /// Typing hides the pointer until the mouse moves, and the moves XCUITest makes do not count: no view sees
+    /// the pointer arrive, so hover buttons never draw. In UI-test runs the pointer stays shown after each key.
+    static func keepPointerShownWhileTyping() {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            DispatchQueue.main.async { NSCursor.setHiddenUntilMouseMoves(false) }
+            return event
         }
     }
 }

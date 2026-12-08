@@ -3,26 +3,32 @@ import XCTest
 /// The window's shell: the rail, the tag page and Back, and the right-hand panel slot.
 @MainActor
 final class NavigationUITests: AlfieUITestCase {
-    /// 28. The rail switches between the Library and Tags. "Show Tagged" on a tag opens its page with the
-    /// Library highlighted; Back returns to the Tags page; the rail starts afresh with no Back.
+    /// 28. The rail switches between the Library and Tags. "Show tagged" in a tag's menu, or a click on its
+    /// row, opens its page with the Library highlighted; Back returns to the Tags page; the rail starts afresh
+    /// with no Back.
     func test28_railTagPageAndBack() {
         launch()
         waitFor(element("library-page"))
         XCTAssertTrue(element("rail-library").isSelected)
         XCTAssertFalse(element("page-back").exists)
 
-        openCategory("Mood")
+        showTags()
         XCTAssertTrue(element("rail-tags").isSelected)
         tagRow("Chill").rightClick()
-        app.menuItems["Show Tagged"].firstMatch.click()
+        app.buttons["menu-item-Show tagged"].firstMatch.click()
         waitFor(element("tag-page"))
         waitFor(label: "Chill", of: element("page-title"))
         waitFor(itemCount: 2)
         XCTAssertTrue(element("rail-library").isSelected)
-        XCTAssertFalse(element("category-panel").exists, "the Tags page's panel stays with its page")
 
         element("page-back").click()
-        waitFor(element("tags-new-category"))
+        waitFor(element("tags-create-category"))
+
+        // A click on a tag's row opens its page too.
+        tagRow("Focus").click()
+        waitFor(label: "Focus", of: element("page-title"))
+        element("page-back").click()
+        waitFor(element("tags-create-category"))
         showLibrary()
         waitFor(itemCount: 4)
         XCTAssertFalse(element("page-back").exists)

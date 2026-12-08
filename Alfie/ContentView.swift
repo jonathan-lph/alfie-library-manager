@@ -96,22 +96,12 @@ struct ContentView: View {
         CatalogueQuery(tagID: model.routeTagID).apply(to: items)
     }
 
-    private var openCategory: (category: TagCategory?, tags: [Tag])? {
-        guard let key = model.openCategoryKey else { return nil }
-        if key == AppModel.uncategorisedKey {
-            let uncategorised = tags.filter { $0.category == nil }
-            return uncategorised.isEmpty ? nil : (nil, uncategorised)
-        }
-        return categories.first { AppModel.sectionKey($0) == key }.map { ($0, $0.sortedTags) }
-    }
-
     /// A panel shows only on the pages it belongs to; the Queue panel on every page.
     private var showsPanel: Bool {
         switch model.rightPanel {
         case nil: return false
         case .queue: return true
         case .details: return model.pageHasDetails
-        case .category: return model.route == .tags && openCategory != nil
         }
     }
 
@@ -130,7 +120,7 @@ struct ContentView: View {
                 case .tag:
                     mediaPage(title: routeTag?.name ?? "", onBack: backAction, visible)
                 case .tags:
-                    tagsPage
+                    TagsPage(categories: categories)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -144,18 +134,6 @@ struct ContentView: View {
     private var backAction: (() -> Void)? {
         guard model.history.canGoBack else { return nil }
         return { model.goBack() }
-    }
-
-    private var tagsPage: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: "Tags") {
-                PillButton(icon: .bookPlus, label: "New category") { model.names.prompt(.newCategory) }
-                    .accessibilityIdentifier("tags-new-category")
-            }
-            .padding(.horizontal, Spacing.xl)
-            .padding(.top, Spacing.lg)
-            TagsPage(categories: categories, tags: tags)
-        }
     }
 
     /// The Library or a tag page: the header with the grid / list switch, then the media.
@@ -189,10 +167,6 @@ struct ContentView: View {
             LibraryTagPanel(items: items, categories: categories)
         case .queue:
             QueuePanel()
-        case .category:
-            if let open = openCategory {
-                CategoryTagsPanel(category: open.category, tags: open.tags, categories: categories)
-            }
         case nil:
             EmptyView()
         }
