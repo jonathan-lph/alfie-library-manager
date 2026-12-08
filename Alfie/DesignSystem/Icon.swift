@@ -37,7 +37,7 @@ enum Icon: String, CaseIterable {
     case listStart = "list-start"
     case listMinus = "list-minus"
     // Menus
-    case pencil, star, merge
+    case pencil, star, merge, check
     case folderOpen = "folder-open"
     case trash2 = "trash-2"
     case squareArrowUp = "square-arrow-up"

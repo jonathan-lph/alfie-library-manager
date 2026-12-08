@@ -88,6 +88,12 @@ struct ContentView: View {
         model.routeTagID.flatMap { id in tags.first { $0.id == id } }
     }
 
+    /// The category the Library is grouped by, while it exists.
+    private var groupCategory: TagCategory? {
+        guard case .category(let id) = model.libraryGrouping else { return nil }
+        return categories.first { $0.id == id }
+    }
+
     /// The Library's items, or a tag page's.
     private var visibleItems: [MediaItem] {
         CatalogueQuery(tagID: model.routeTagID).apply(to: items)
@@ -166,9 +172,13 @@ struct ContentView: View {
                     ],
                     selection: Binding(get: { model.viewMode }, set: { model.viewMode = $0 })
                 )
+            } controls: {
+                LibraryPills(categories: categories, groups: model.route == .library)
             }
             .padding(.horizontal, Spacing.xl)
             .padding(.top, Spacing.lg)
+            // Room between the pills and the cards scrolled up under them.
+            .padding(.bottom, Spacing.sm)
             media(visible)
         }
         .accessibilityElement(children: .contain)
@@ -218,7 +228,15 @@ struct ContentView: View {
             )
         } else {
             switch model.viewMode {
-            case .grid: MediaGridView(items: visible)
+            case .grid:
+                MediaGridView(
+                    items: visible,
+                    sections: LibraryLayout.sections(
+                        for: visible, sort: model.librarySort,
+                        groupedBy: model.route == .library ? groupCategory : nil
+                    ),
+                    anyFeatured: categories.contains(where: \.isFeatured)
+                )
             case .list:
                 MediaTableView(
                     rows: MediaRow.rows(
@@ -320,5 +338,68 @@ struct NamePromptSheet: View {
     private func commit() {
         guard !model.names.text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         model.names.commit()
+    }
+}
+
+/// The Group and Sort pills under the Library's title (pages 8, 9). Idle they read "Group" and "Sort";
+/// set, "Grouped by: Mood" and "Sorted by: Duration". The tag page has Sort only (A15).
+private struct LibraryPills: View {
+    @Environment(AppModel.self) private var model
+    let categories: [TagCategory]
+    let groups: Bool
+
+    var body: some View {
+        HStack(spacing: Spacing.sm) {
+            if groups {
+                WithMenuAnchor { anchor in
+                    PillButton(icon: .group, label: groupCategory == nil ? "Group" : "Grouped by",
+                               value: groupCategory?.name) { anchor.present(groupMenu) }
+                        .accessibilityIdentifier("library-group")
+                }
+            }
+            WithMenuAnchor { anchor in
+                PillButton(icon: .arrowDownUp, label: isDefaultSort ? "Sort" : "Sorted by",
+                           value: isDefaultSort ? nil : Self.title(model.librarySort.key)) { anchor.present(sortMenu) }
+                    .accessibilityIdentifier("library-sort")
+            }
+        }
+    }
+
+    /// The grouping's category, while it still exists.
+    private var groupCategory: TagCategory? {
+        guard case .category(let id) = model.libraryGrouping else { return nil }
+        return categories.first { $0.id == id }
+    }
+
+    private var isDefaultSort: Bool { model.librarySort == LibrarySort() }
+
+    private var groupMenu: [MenuItem] {
+        [.option("None", checked: groupCategory == nil) { model.libraryGrouping = .none }]
+            + categories.map { category in
+                .option(category.name, checked: groupCategory?.id == category.id) {
+                    model.libraryGrouping = .category(category.id)
+                }
+            }
+    }
+
+    private var sortMenu: [MenuItem] {
+        let sort = model.librarySort
+        let keys: [LibrarySort.Key] = [.title, .dateAdded, .duration, .dateCreated]
+        return keys.map { key in
+            .option(Self.title(key), checked: sort.key == key) { model.librarySort.key = key }
+        } + [
+            .separator,
+            .option("Ascending", checked: sort.ascending) { model.librarySort.ascending = true },
+            .option("Descending", checked: !sort.ascending) { model.librarySort.ascending = false },
+        ]
+    }
+
+    static func title(_ key: LibrarySort.Key) -> String {
+        switch key {
+        case .title: return "Title"
+        case .dateAdded: return "Added At"
+        case .duration: return "Duration"
+        case .dateCreated: return "Date Created"
+        }
     }
 }

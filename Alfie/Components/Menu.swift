@@ -19,6 +19,8 @@ struct MenuItem: Identifiable {
     /// Destroys something (Delete, Remove). Drawn like the others, as designed; announced as such.
     var isDestructive = false
     var isEnabled = true
+    /// The current choice in a menu of options (Sort, Group): drawn with a check at the trailing end.
+    var isChecked = false
     var kind: Kind
 
     static func action(
@@ -26,6 +28,11 @@ struct MenuItem: Identifiable {
         perform: @escaping @MainActor () -> Void
     ) -> MenuItem {
         MenuItem(title: title, icon: icon, isDestructive: destructive, isEnabled: enabled, kind: .action(perform))
+    }
+
+    /// One option of a choice; `checked` marks the current one.
+    static func option(_ title: String, checked: Bool, perform: @escaping @MainActor () -> Void) -> MenuItem {
+        MenuItem(title: title, isChecked: checked, kind: .action(perform))
     }
 
     static func submenu(_ title: String, icon: Icon? = nil, enabled: Bool = true, items: [MenuItem]) -> MenuItem {
@@ -68,6 +75,8 @@ struct MenuRow: View {
             Spacer(minLength: Spacing.lg)
             if item.submenuItems != nil {
                 IconView(.chevronRight, size: .xsmall).foregroundStyle(Theme.textMuted)
+            } else if item.isChecked {
+                IconView(.check, size: .xsmall).foregroundStyle(Theme.text)
             }
         }
         .padding(.horizontal, Spacing.sm)
@@ -164,6 +173,7 @@ struct MenuPanel: View {
         }
         .accessibilityIdentifier(item.identifier)
         .accessibilityLabel(item.title)
+        .accessibilityAddTraits(item.isChecked ? .isSelected : [])
         .accessibilityHint(item.isDestructive ? "Destructive" : (item.submenuItems != nil ? "Opens a submenu" : ""))
     }
 
@@ -265,11 +275,18 @@ final class MenuPresenter {
 
     var isOpen: Bool { !windows.isEmpty }
 
-    /// Shows a menu below `anchor` (a rect in screen coordinates), aligned to its leading edge.
-    func present(_ items: [MenuItem], below anchor: NSRect) {
+    /// The window the open menu belongs to: menus and submenus stay inside it where they fit.
+    private var bounds: NSRect?
+
+    /// Shows a menu below `anchor` (a rect in screen coordinates), aligned to its leading edge; where that
+    /// would cross the window's right edge, aligned to its trailing edge, and where there is no room below,
+    /// above it.
+    func present(_ items: [MenuItem], below anchor: NSRect, in window: NSWindow? = nil) {
         closeAll()
-        show(items, level: 0, highlightFirst: false) { size in
-            NSPoint(x: anchor.minX, y: anchor.minY - Spacing.xs - size.height)
+        bounds = (window ?? NSApp.mainWindow)?.frame
+        show(items, level: 0, highlightFirst: false) { size, bounds in
+            Self.place(size, x: anchor.minX, orX: anchor.maxX - size.width,
+                       y: anchor.minY - Spacing.xs - size.height, orY: anchor.maxY + Spacing.xs, in: bounds)
         }
     }
 
@@ -281,15 +298,18 @@ final class MenuPresenter {
         }
         clearClosedSource()
         guard let rect = anchor.screenRect else { return }
-        present(items, below: rect)
+        present(items, below: rect, in: anchor.window)
         source = anchor
     }
 
-    /// Shows a menu with its top-left corner at the pointer (right-click).
-    func present(_ items: [MenuItem], at point: NSPoint) {
+    /// Shows a menu with its top-left corner at the pointer (right-click), or another corner where that
+    /// keeps it inside the window.
+    func present(_ items: [MenuItem], at point: NSPoint, in window: NSWindow? = nil) {
         closeAll()
-        show(items, level: 0, highlightFirst: false) { size in
-            NSPoint(x: point.x, y: point.y - size.height)
+        bounds = (window ?? NSApp.keyWindow ?? NSApp.mainWindow)?.frame
+        show(items, level: 0, highlightFirst: false) { size, bounds in
+            Self.place(size, x: point.x, orX: point.x - size.width, y: point.y - size.height, orY: point.y,
+                       in: bounds)
         }
     }
 
@@ -300,9 +320,12 @@ final class MenuPresenter {
         let parent = windows[level - 1].menuFrame
         let rowTop = parent.maxY - MenuPanel.offset(ofRow: row, in: windows[level - 1].items)
         openRows[level] = row
-        show(items, level: level, highlightFirst: highlightFirst) { size in
-            // The submenu's first row lines up with the row that opened it.
-            NSPoint(x: parent.maxX - Spacing.xs, y: rowTop + Spacing.xs - size.height)
+        show(items, level: level, highlightFirst: highlightFirst) { size, bounds in
+            // The submenu's first row lines up with the row that opened it; it opens to the left of its
+            // parent when there is no room on the right.
+            let y = rowTop + Spacing.xs - size.height
+            return Self.place(size, x: parent.maxX - Spacing.xs, orX: parent.minX + Spacing.xs - size.width,
+                              y: y, orY: y, in: bounds)
         }
     }
 
@@ -319,6 +342,7 @@ final class MenuPresenter {
         if let top = windows.last { top.makeKey() }
         if windows.isEmpty {
             source = nil
+            bounds = nil
             stopWatching()
         }
     }
@@ -326,7 +350,7 @@ final class MenuPresenter {
     func closeAll() { close(from: 0) }
 
     private func show(
-        _ items: [MenuItem], level: Int, highlightFirst: Bool, origin: (NSSize) -> NSPoint
+        _ items: [MenuItem], level: Int, highlightFirst: Bool, origin: (NSSize, NSRect?) -> NSPoint
     ) {
         let window = MenuWindow(depth: level, items: items)
         let firstSelectable = highlightFirst ? items.firstIndex(where: \.isSelectable) : nil
@@ -339,11 +363,24 @@ final class MenuPresenter {
         let size = NSSize(width: host.fittingSize.width - 2 * margin, height: host.fittingSize.height - 2 * margin)
         host.frame = NSRect(origin: .zero, size: host.fittingSize)
         window.contentView = host
-        let menuFrame = fitted(NSRect(origin: origin(size), size: size))
+        let menuFrame = fitted(NSRect(origin: origin(size, bounds), size: size))
         window.setFrame(menuFrame.insetBy(dx: -margin, dy: -margin), display: false)
         windows.append(window)
         window.makeKeyAndOrderFront(nil)
         startWatching()
+    }
+
+    /// The menu's origin: (`x`, `y`) unless that crosses the window's right or bottom edge and the
+    /// alternative (`orX`, `orY`) does not; then nudged inside the window if it fits there at all.
+    static func place(_ size: NSSize, x: CGFloat, orX: CGFloat, y: CGFloat, orY: CGFloat,
+                      in bounds: NSRect?) -> NSPoint {
+        guard let bounds else { return NSPoint(x: x, y: y) }
+        var origin = NSPoint(x: x, y: y)
+        if x + size.width > bounds.maxX, orX >= bounds.minX { origin.x = orX }
+        if y < bounds.minY, orY + size.height <= bounds.maxY { origin.y = orY }
+        if size.width <= bounds.width { origin.x = min(max(origin.x, bounds.minX), bounds.maxX - size.width) }
+        if size.height <= bounds.height { origin.y = min(max(origin.y, bounds.minY), bounds.maxY - size.height) }
+        return origin
     }
 
     /// Keeps the menu on the screen it opens on.
@@ -498,6 +535,10 @@ final class ContextMenuRegistry {
     }
 
     private var entries: [ObjectIdentifier: Entry] = [:]
+    /// Each view's frame in SwiftUI's global space (the window's content, top-left origin). The anchor's
+    /// NSView can be larger than the view (in a lazy grid every card's is the whole grid), so this is what is
+    /// hit-tested; the NSView still says which part is visible. Kept apart, as it can arrive before `register`.
+    private var frames: [ObjectIdentifier: CGRect] = [:]
     private var monitor: Any?
 
     func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem]) {
@@ -511,8 +552,13 @@ final class ContextMenuRegistry {
         startIfNeeded()
     }
 
+    func setFrame(_ frame: CGRect, for anchor: MenuAnchor) {
+        frames[ObjectIdentifier(anchor)] = frame
+    }
+
     func unregister(_ anchor: MenuAnchor) {
         entries[ObjectIdentifier(anchor)] = nil
+        frames[ObjectIdentifier(anchor)] = nil
     }
 
     private func startIfNeeded() {
@@ -532,9 +578,15 @@ final class ContextMenuRegistry {
     /// Opens the menu of the innermost registered view at `point`. Returns whether one opened.
     private func open(at point: NSPoint, in window: NSWindow) -> Bool {
         entries = entries.filter { $0.value.anchor.isAttached }
-        let hits = entries.values.compactMap { entry -> (Entry, NSRect)? in
+        frames = frames.filter { entries[$0.key] != nil }
+        let inWindow = window.convertPoint(fromScreen: point)
+        let global = CGPoint(x: inWindow.x, y: (window.contentView?.frame.height ?? 0) - inWindow.y)
+        let hits = entries.values.compactMap { entry -> (Entry, CGRect)? in
             guard entry.anchor.window === window, let rect = entry.anchor.visibleScreenRect, rect.contains(point)
             else { return nil }
+            if let frame = frames[ObjectIdentifier(entry.anchor)] {
+                return frame.contains(global) ? (entry, frame) : nil
+            }
             return (entry, rect)
         }
         guard let (entry, _) = hits.min(by: { $0.1.width * $0.1.height < $1.1.width * $1.1.height }) else {
@@ -544,7 +596,7 @@ final class ContextMenuRegistry {
         guard !items.isEmpty else { return false }
         // After this click is handled: opened now, the menu's own click watcher would see this same click
         // as one outside the menu and close it at once.
-        DispatchQueue.main.async { MenuPresenter.shared.present(items, at: point) }
+        DispatchQueue.main.async { MenuPresenter.shared.present(items, at: point, in: window) }
         return true
     }
 }
@@ -556,6 +608,9 @@ private struct ContextMenuSource: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(MenuAnchorTarget(anchor: anchor))
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                ContextMenuRegistry.shared.setFrame(frame, for: anchor)
+            }
             .onAppear { ContextMenuRegistry.shared.register(anchor, items: items) }
             .onDisappear { ContextMenuRegistry.shared.unregister(anchor) }
             .accessibilityAction(.showMenu) {

@@ -54,11 +54,12 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(element("suggestion-file-Delta"))
     }
 
-    /// 13b. Clicking a thumbnail selects the card and opens the tag panel without playing it.
+    /// 13b. Clicking a thumbnail selects the card and opens the details panel without playing it; a
+    /// double-click does not play either.
     func test13b_thumbnailSelectsAndHoverButtonsAct() {
         launch()
         // Off-centre: the middle of the thumbnail is the hover Play button.
-        element("thumb-Alpha").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)).click()
+        element("card-thumb-Alpha").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)).click()
         waitFor(element("tag-panel"))
         XCTAssertTrue(element("card-Alpha").isSelected)
         waitFor(nowPlaying: "Not Playing")
@@ -67,12 +68,17 @@ final class LibraryUITests: AlfieUITestCase {
         waitUntil("the panel closes on reclick") { !element("tag-panel").exists }
         select("Alpha")
         let grid = element("media-grid")
-        grid.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.97)).click()
+        // Right of the cards: beside the open panel the grid has room for one column only.
+        grid.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).click()
         waitUntil("the panel closes on empty space") { !element("tag-panel").exists }
         hoverButton("enqueue", "Charlie").click()
         waitFor(queueCount: 1)
-        // Double-click plays, in the grid and in the list.
-        element("caption-Bravo").doubleClick()
+        // In the grid a double-click is only two clicks (a card plays from its Play button); the list plays
+        // on double-click.
+        caption("Bravo").doubleClick()
+        usleep(500_000)
+        waitFor(nowPlaying: "Not Playing")
+        hoverButton("play", "Bravo").click()
         waitFor(nowPlaying: "Bravo")
         setViewMode("List")
         element("row-Charlie").doubleClick()
@@ -121,7 +127,8 @@ final class LibraryUITests: AlfieUITestCase {
         waitUntil("one row shows 2020") { cells.count >= 1 }
     }
 
-    /// 26. The Library shows three tag chips then "+N"; Settings ▸ General changes the limit, All removes "+N".
+    /// 26. A card's subtitle shows three tags then "+N", which expands it; Settings ▸ General changes the
+    /// limit, All removes "+N".
     func test26_tagLimitSetting() {
         launch()
         select("Bravo")
@@ -131,16 +138,74 @@ final class LibraryUITests: AlfieUITestCase {
             waitFor(value: "on", of: chip(name))
         }
         // Bravo: Calm, Chill, Deep, Focus.
-        waitFor(caption("Bravo"), labelContains: "+1")
+        waitFor(card("Bravo"), labelContains: "+1")
+        // "+1" expands the subtitle in place (D17).
+        XCTAssertFalse(element("card-subtitle-Bravo-Focus").exists)
+        element("card-subtitle-Bravo-more").click()
+        waitFor(element("card-subtitle-Bravo-Focus"))
         setTagLimit("1")
-        waitFor(caption("Bravo"), labelContains: "+3")
+        waitFor(card("Bravo"), labelContains: "+3")
         setTagLimit("All")
-        waitUntil("no +N with All") { !caption("Bravo").label.contains("+") }
-        XCTAssertTrue(caption("Bravo").label.contains("Focus"))
+        waitUntil("no +N with All") { !card("Bravo").label.contains("+") }
+        XCTAssertTrue(card("Bravo").label.contains("Focus"))
 
         setTagLimit("3")
         setViewMode("List")
         let more = element("media-table").descendants(matching: .any).matching(identifier: "more-tags")
         waitUntil("the list shows +N for Bravo only") { more.count == 1 }
+    }
+
+    /// 33. Group by Mood: a heading per tag, A–Z, with Bravo under both of its tags and Delta under "No Mood".
+    /// Sort descending reorders inside each group. The card's ⋯ menu offers A10's actions.
+    func test33_groupSortAndCardMenu() {
+        launch()
+        element("library-group").click()
+        app.buttons["menu-item-Mood"].firstMatch.click()
+        let chill = element("group-Chill"), focus = element("group-Focus"), none = element("group-No Mood")
+        waitFor(chill)
+        waitFor(focus)
+        waitFor(none)
+        XCTAssertLessThan(chill.frame.minY, focus.frame.minY)
+        XCTAssertLessThan(focus.frame.minY, none.frame.minY)
+        let bravos = app.windows.firstMatch.descendants(matching: .any).matching(identifier: "card-Bravo")
+        XCTAssertEqual(bravos.count, 2, "Bravo is under Chill and under Focus")
+        waitFor(element("library-group"), labelContains: "Mood")
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "grouped-by-mood"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        // Chill holds Alpha then Bravo; descending puts Bravo first.
+        XCTAssertLessThan(card("Alpha").frame.minX, card("Bravo").frame.minX)
+        element("library-sort").click()
+        app.buttons["menu-item-Descending"].firstMatch.click()
+        waitUntil("descending puts Bravo before Alpha") { card("Bravo").frame.minX < card("Alpha").frame.minX }
+        waitFor(element("library-sort"), labelContains: "Sorted by")
+
+        element("library-group").click()
+        app.buttons["menu-item-None"].firstMatch.click()
+        waitUntil("the groups go") { !element("group-Chill").exists }
+
+        element("card-more-Charlie").click()
+        for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
+            XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
+        }
+        app.buttons["menu-item-Add to queue"].firstMatch.click()
+        waitFor(queueCount: 1)
+    }
+
+    /// 34. Resting the pointer on a video card plays its preview frames (A24); leaving shows the poster frame
+    /// again. Audio cards have none.
+    func test34_hoverPreview() {
+        launch()
+        let delta = element("card-thumb-Delta")
+        waitFor(delta)
+        delta.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)).hover()
+        waitFor(value: "preview", of: delta)
+        element("card-title-Alpha").hover()
+        waitFor(value: "artwork", of: delta)
+        element("card-thumb-Alpha").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.8)).hover()
+        sleep(2)
+        XCTAssertNotEqual(element("card-thumb-Alpha").value as? String, "preview")
     }
 }

@@ -50,6 +50,10 @@ final class AppModel {
     let isUITesting: Bool
     let keyboard: KeyboardSettings
     let video: VideoScreenController
+    /// Hover-preview frames on disk (A24): the caches folder, or a throwaway folder under UI tests.
+    @ObservationIgnored private(set) lazy var previews: PreviewFrames = isUITesting
+        ? PreviewFrames(directory: FileManager.default.temporaryDirectory.appending(path: "AlfieUITestPreviews"))
+        : .inCaches()
     let names: NamePromptModel
     @ObservationIgnored private var router: ShortcutRouter?
     @ObservationIgnored private var nowPlaying: NowPlayingBridge?
@@ -90,6 +94,12 @@ final class AppModel {
             if !isUITesting { UserDefaults.standard.set(librarySort.stored, forKey: LibrarySort.storageKey) }
         }
     }
+    /// The Library's grouping (A9): none, or a category's tags. The tag page has none (A15).
+    var libraryGrouping: LibraryGrouping {
+        didSet {
+            if !isUITesting { UserDefaults.standard.set(libraryGrouping.stored, forKey: LibraryGrouping.storageKey) }
+        }
+    }
     /// Collapsed tag-category sections (category ID, or `uncategorisedKey`), shared by sidebar and tag panel.
     var collapsedSections: Set<String> = []
     static let uncategorisedKey = "uncategorised"
@@ -128,6 +138,8 @@ final class AppModel {
         rightPanelWidth = isUITesting || storedWidth == 0 ? RightPanelWidth.standard : CGFloat(storedWidth)
         librarySort = isUITesting ? LibrarySort() : UserDefaults.standard.string(forKey: LibrarySort.storageKey)
             .flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
+        libraryGrouping = isUITesting ? .none : UserDefaults.standard.string(forKey: LibraryGrouping.storageKey)
+            .map(LibraryGrouping.init(stored:)) ?? .none
         names = NamePromptModel(store: store)
         errorMessage = startupError
         if isUITesting {
@@ -231,6 +243,12 @@ final class AppModel {
 
     static func sectionKey(_ category: TagCategory?) -> String {
         category?.id.uuidString ?? uncategorisedKey
+    }
+
+    /// The frames a video card steps through while hovered, made on first hover (A24).
+    func previewFrames(for item: MediaItem) -> AsyncStream<Data> {
+        let source = item.bookmark.flatMap { FileBookmarkResolver().resolve($0)?.url } ?? URL(fileURLWithPath: item.path)
+        return previews.frames(for: item.id, source: source, duration: item.duration)
     }
 
     // MARK: Queue

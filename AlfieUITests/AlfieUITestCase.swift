@@ -78,7 +78,11 @@ class AlfieUITestCase: XCTestCase {
         element("name-confirm").click()
     }
 
-    func caption(_ title: String) -> XCUIElement { element("caption-\(title)") }
+    /// A card's title: click it to select the card without touching the hover buttons.
+    func caption(_ title: String) -> XCUIElement { element("card-title-\(title)") }
+
+    /// A card, labelled with its title and subtitle ("Bravo, Chill, +1").
+    func card(_ title: String) -> XCUIElement { element("card-\(title)") }
 
     func chip(_ name: String) -> XCUIElement { element("panel-chip-\(name)") }
 
@@ -174,7 +178,7 @@ class AlfieUITestCase: XCTestCase {
         let delta = element("card-Delta")
         waitFor(delta)
         delta.rightClick()
-        app.menuItems["Add to Queue"].firstMatch.click()
+        app.buttons["menu-item-Add to queue"].firstMatch.click()
         waitFor(queueCount: 4)
     }
 
@@ -216,10 +220,19 @@ class AlfieUITestCase: XCTestCase {
     func hoverButton(_ kind: String, _ title: String) -> XCUIElement {
         let card = element("card-\(title)")
         waitFor(card)
+        // With a side panel open the grid may have one column; bring the card's middle into view.
+        // `isHittable` is true for a card scrolled out of sight, so compare frames. (XCUITest's scroll sign
+        // follows a system setting, so try one way, then the other.)
+        let grid = element("media-grid"), thumb = element("card-thumb-\(title)")
+        for deltaY in [-60.0, 60.0] {
+            for _ in 0..<12 where !grid.frame.contains(thumb.frame) {
+                grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).scroll(byDeltaX: 0, deltaY: deltaY)
+            }
+        }
         // XCUITest jumps the pointer; coming from elsewhere makes sure the card sees it arrive.
         element("item-count").hover()
         card.hover()
-        let button = element("\(kind)-\(title)")
+        let button = element("card-\(kind == "play" ? "play" : "queue")-\(title)")
         waitFor(button)
         return button
     }

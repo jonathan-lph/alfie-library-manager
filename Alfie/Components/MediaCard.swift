@@ -14,23 +14,43 @@ struct MediaCard: View {
     let tags: [SubtitleTag]
     var tagLimit = 3
     var isSelected = false
-    /// Identifiers are `card-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`,
-    /// `card-subtitle-<key>`.
+    /// Identifiers are `card-<key>`, `card-thumb-<key>` (value "artwork", "placeholder", or "preview" while
+    /// the hover preview shows),
+    /// `card-title-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>`.
     var key: String
     var onSelect: () -> Void = {}
-    var onOpen: () -> Void = {}
+    /// Double-click; `nil` leaves a click to select at once, with no wait for a second click.
+    var onOpen: (() -> Void)?
     var onPlay: () -> Void = {}
     var onAddToQueue: () -> Void = {}
     var menuItems: () -> [MenuItem] = { [] }
     var onTag: ((SubtitleTag) -> Void)?
+    /// The hover preview's frames (A24); `nil` for audio, which has none.
+    var previewFrames: (() -> AsyncStream<Data>)?
 
     @State private var isHovered = false
+    /// The preview's frames so far, and the one showing; empty shows the poster frame.
+    @State private var frames: [NSImage] = []
+    @State private var frameIndex = 0
     @Environment(\.forcedInteractionState) private var forced
 
     var body: some View {
         let showsActions = forced?.isHovered ?? isHovered
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            ThumbnailView(image: image, kind: kind, duration: duration)
+            // A click selects; with `onOpen`, a double-click also opens. The hover buttons sit above both.
+            ThumbnailView(image: frames.isEmpty ? image : frames[frameIndex % frames.count], kind: kind, duration: duration)
+                .task(id: isHovered) { await loadPreview() }
+                .task(id: isHovered) { await stepPreview() }
+                .contentShape(Rectangle())
+                .cardClicks(onSelect: onSelect, onOpen: onOpen)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(title)
+                .accessibilityValue(!frames.isEmpty ? "preview" : image == nil ? "placeholder" : "artwork")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onSelect() }
+                .accessibilityAction(named: "Play", onPlay)
+                .accessibilityAction(named: "Add to queue", onAddToQueue)
+                .accessibilityIdentifier("card-thumb-\(key)")
                 .overlay {
                     if showsActions {
                         IconButton(.play, label: "Play", size: .large, style: .overlay, action: onPlay)
@@ -44,9 +64,6 @@ struct MediaCard: View {
                             .accessibilityIdentifier("card-queue-\(key)")
                     }
                 }
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2, perform: onOpen)
-                .onTapGesture(perform: onSelect)
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 HStack(spacing: Spacing.xs) {
@@ -57,8 +74,10 @@ struct MediaCard: View {
                         .truncationMode(.middle)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
-                        .onTapGesture(count: 2, perform: onOpen)
-                        .onTapGesture(perform: onSelect)
+                        .cardClicks(onSelect: onSelect, onOpen: onOpen)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { onSelect() }
+                        .accessibilityIdentifier("card-title-\(key)")
                     MenuButton(items: menuItems)
                         .accessibilityIdentifier("card-more-\(key)")
                 }
@@ -74,8 +93,44 @@ struct MediaCard: View {
         .trackingHover($isHovered)
         .customContextMenu(menuItems)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
+        // The title and the subtitle as shown ("Bravo, Chill, +1"), so VoiceOver reads the card as it looks.
+        .accessibilityLabel(tags.isEmpty ? title : "\(title), \(SubtitleText.summary(tags.map(\.name), limit: tagLimit))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("card-\(key)")
+    }
+
+    /// While hovered: wait a moment, then take the frames as they arrive. Leaving cancels this, which stops
+    /// making frames and puts the poster frame back; the next hover starts again from the first frame.
+    private func loadPreview() async {
+        frames = []
+        frameIndex = 0
+        guard isHovered, let previewFrames else { return }
+        try? await Task.sleep(for: PreviewFrames.startDelay)
+        guard !Task.isCancelled else { return }
+        for await data in previewFrames() {
+            guard !Task.isCancelled else { return }
+            if let image = NSImage(data: data) { frames.append(image) }
+        }
+    }
+
+    /// While hovered: step through the frames there are so far, looping, silently.
+    private func stepPreview() async {
+        guard isHovered, previewFrames != nil else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: PreviewFrames.frameInterval)
+            if !frames.isEmpty { frameIndex = (frameIndex + 1) % frames.count }
+        }
+    }
+}
+
+private extension View {
+    /// A click selects. With `onOpen`, a double-click also opens it (the first click still selects at once).
+    @ViewBuilder
+    func cardClicks(onSelect: @escaping () -> Void, onOpen: (() -> Void)?) -> some View {
+        if let onOpen {
+            onTapGesture(count: 2, perform: onOpen).simultaneousGesture(TapGesture().onEnded(onSelect))
+        } else {
+            onTapGesture(perform: onSelect)
+        }
     }
 }

@@ -26,7 +26,8 @@ struct ThumbnailView: View {
         }
         .aspectRatio(Metrics.thumbnailAspectRatio, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-        .accessibilityHidden(true)
+        // One element with nothing to say of its own; callers name it (a card, the player bar's button).
+        .accessibilityElement(children: .ignore)
     }
 
     /// The colour for an icon drawn straight onto this thumbnail.

@@ -2,88 +2,114 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Library in grid mode. A click on a card selects it (opening the tag panel); its hover buttons play it or add
-/// it to the queue;
-/// ⌘/⇧-click anywhere on a card extends the selection; arrows move it; Esc clears it.
+/// The Library in grid mode (pages 8, 9): cards in sections, one per group (or one untitled section). A click
+/// on a card selects it (opening the details); a double-click plays it; its hover buttons play it or add it to
+/// the queue; ⌘/⇧-click extends the selection; arrows move it; Esc clears it. With grouping an item can
+/// appear in several sections; it is still one item to select.
 struct MediaGridView: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
+    let sections: [LibrarySection]
+    /// Whether any category is featured, for the subtitle rule (D8).
+    let anyFeatured: Bool
+    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
     @FocusState private var isFocused: Bool
     @State private var anchorID: UUID?
     @State private var columnCount = 1
+    @State private var viewportHeight: CGFloat = 0
     @State private var router = ModifierClickRouter()
 
-    /// Cards keep one width; a narrower page shows fewer columns instead of smaller cards.
-    private static let cardWidth: CGFloat = 200
-    private static let spacing: CGFloat = 16
+    /// A card is the thumbnail's width plus the padding its selected background takes; a narrower page shows
+    /// fewer columns instead of smaller cards.
+    private static let cardWidth = Metrics.cardWidth + 2 * Spacing.sm
 
     var body: some View {
-        // Worked out once here rather than in every card.
-        let queued = Set(model.queue.itemIDs)
-        let currentID = model.playback.currentItem?.id
-        let selectedInOrder = model.selection.count > 1 ? items.map(\.id).filter(model.selection.contains) : []
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let order = displayOrder
+        let selectedInOrder = model.selection.count > 1 ? order.filter(model.selection.contains) : []
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: Self.cardWidth, maximum: Self.cardWidth), spacing: Self.spacing)],
-                    alignment: .leading,
-                    spacing: Self.spacing
-                ) {
-                    ForEach(items) { item in
-                        GridCard(
-                            item: item,
-                            isSelected: model.selection.contains(item.id),
-                            isPlaying: item.id == currentID,
-                            isQueued: queued.contains(item.id),
-                            dragIDs: model.dragIDs(for: item, selectedInOrder: selectedInOrder),
-                            onSelect: { select(item, .replace) }
-                        )
-                        .id(item.id)
-                        // Straight into the router (not observed), so scrolling redraws nothing.
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                            router.frames[item.id] = frame
+                LazyVStack(alignment: .leading, spacing: Spacing.xl) {
+                    ForEach(sections) { section in
+                        if let title = section.title {
+                            // Grouped: a heading, then the group's cards in one row that scrolls sideways.
+                            VStack(alignment: .leading, spacing: Spacing.sm) {
+                                SectionHeading(title: title)
+                                    .padding(.horizontal, Self.inset + Spacing.sm)
+                                    .accessibilityIdentifier("group-\(title)")
+                                ScrollView(.horizontal) {
+                                    LazyHStack(alignment: .top, spacing: 0) {
+                                        // A row offers no width of its own, so each card takes the grid's.
+                                        cards(of: section, byID: byID, selectedInOrder: selectedInOrder)
+                                            .frame(width: Self.cardWidth)
+                                    }
+                                    .padding(.horizontal, Self.inset)
+                                }
+                                .scrollIndicators(.automatic)
+                            }
+                        } else {
+                            LazyVGrid(
+                                columns: [GridItem(.adaptive(minimum: Self.cardWidth, maximum: Self.cardWidth),
+                                                   spacing: 0, alignment: .top)],
+                                alignment: .leading,
+                                spacing: 0
+                            ) {
+                                cards(of: section, byID: byID, selectedInOrder: selectedInOrder)
+                            }
+                            .padding(.horizontal, Self.inset)
                         }
-                        .onDisappear { router.frames[item.id] = nil }
                     }
                 }
-                .padding(Self.spacing)
+                .padding(.top, Spacing.sm)
+                .padding(.bottom, Spacing.xl)
                 .background(GeometryReader { geometry in
                     Color.clear.onAppear { updateColumns(geometry.size.width) }
                         .onChange(of: geometry.size.width) { _, width in updateColumns(width) }
                 })
+                // At least as tall as the visible area, so a click on empty space below the cards lands here:
+                // it clears the selection and closes the details. The cards' own taps win over this one.
+                .frame(maxWidth: .infinity, minHeight: viewportHeight, alignment: .topLeading)
+                .contentShape(Rectangle())
+                .onTapGesture { closePanel() }
             }
-            // A click on empty space clears the selection and closes the tag panel.
-            .contentShape(Rectangle())
-            .onTapGesture { closePanel() }
-            .focusable()
-            .focusEffectDisabled()
-            .focused($isFocused)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
+            // Cards scrolled out of a group's row keep frames beside the grid (under the details panel, say).
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { router.bounds = $0 }
+            // The keys go to a view behind the grid rather than to the grid itself: SwiftUI tells every
+            // button inside a focused view that it is focused, which would ring all the ⋯ buttons.
+            .background {
+                Color.clear
+                    .focusable()
+                    .focusEffectDisabled()
+                    .focused($isFocused)
+                    .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+                        guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+                        let extending = press.modifiers.contains(.shift)
+                        switch press.key {
+                        case .leftArrow: moveSelection(by: -1, extending: extending, proxy: proxy)
+                        case .rightArrow: moveSelection(by: 1, extending: extending, proxy: proxy)
+                        case .upArrow where isGrouped: moveToGroup(by: -1, extending: extending, proxy: proxy)
+                        case .downArrow where isGrouped: moveToGroup(by: 1, extending: extending, proxy: proxy)
+                        case .upArrow: moveSelection(by: -columnCount, extending: extending, proxy: proxy)
+                        default: moveSelection(by: columnCount, extending: extending, proxy: proxy)
+                        }
+                        return .handled
+                    }
+                    .onExitCommand {
+                        if model.selection.isEmpty {
+                            model.showsDetails = false
+                        } else {
+                            model.selection = []
+                        }
+                    }
+            }
             // A file chosen in search: scroll to it, whether the grid was showing or has just appeared.
             .onAppear { scrollToReveal(proxy) }
             .onChange(of: model.reveal) { _, _ in scrollToReveal(proxy) }
-            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-                let step: Int
-                switch press.key {
-                case .leftArrow: step = -1
-                case .rightArrow: step = 1
-                case .upArrow: step = -columnCount
-                default: step = columnCount
-                }
-                moveSelection(by: step, extending: press.modifiers.contains(.shift), proxy: proxy)
-                return .handled
-            }
-            .onExitCommand {
-                if model.selection.isEmpty {
-                    model.showsDetails = false
-                } else {
-                    model.selection = []
-                }
-            }
             .onAppear {
                 router.onClick = { id, flags in
-                    guard let item = items.first(where: { $0.id == id }) else { return }
+                    guard let item = byID[id] else { return }
                     select(item, flags.contains(.shift) ? .range : .toggle)
                 }
                 router.start()
@@ -97,6 +123,78 @@ struct MediaGridView: View {
             }
             .accessibilityIdentifier("media-grid")
         }
+    }
+
+    /// The page's side margin, less the padding round each card's selected background.
+    private static let inset = Spacing.xl - Spacing.sm
+
+    private func cards(of section: LibrarySection, byID: [UUID: MediaItem], selectedInOrder: [UUID]) -> some View {
+        ForEach(section.itemIDs, id: \.self) { id in
+            if let item = byID[id] {
+                card(item, in: section, selectedInOrder: selectedInOrder)
+            }
+        }
+    }
+
+    private func card(_ item: MediaItem, in section: LibrarySection, selectedInOrder: [UUID]) -> some View {
+        let cardID = Self.cardID(item.id, in: section.id)
+        return MediaCard(
+            title: item.title,
+            kind: item.kind,
+            image: ThumbnailCache.shared.image(for: item),
+            duration: item.duration,
+            tags: SubtitleTags.tags(of: item, anyFeatured: anyFeatured).map { SubtitleTag(id: $0.id, name: $0.name) },
+            tagLimit: tagLimit,
+            isSelected: model.selection.contains(item.id),
+            key: item.title,
+            onSelect: { select(item, .replace) },
+            onPlay: { model.playNow(item) },
+            onAddToQueue: { model.addToQueue([item]) },
+            menuItems: { menu(for: item) },
+            onTag: { model.open(.tag($0.id)) },
+            previewFrames: item.kind == .video ? { model.previewFrames(for: item) } : nil
+        )
+        .draggable(CatalogueDrag.media(model.dragIDs(for: item, selectedInOrder: selectedInOrder))) {
+            ThumbnailView(image: ThumbnailCache.shared.image(for: item), kind: item.kind).frame(width: 120)
+        }
+        .id(cardID)
+        // Straight into the router (not observed), so scrolling redraws nothing.
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+            router.cards[cardID] = (item.id, frame)
+        }
+        .onDisappear { router.cards[cardID] = nil }
+    }
+
+    /// The card menu (A10). It acts on the selection when the card is part of a selection of several.
+    private func menu(for item: MediaItem) -> [MenuItem] {
+        let chosen = model.selection.contains(item.id) && model.selection.count > 1
+            ? model.items(withIDs: Array(model.selection)) : [item]
+        return [
+            .action("Play now", icon: .play) { model.playNow(chosen.first ?? item) },
+            .action("Add to queue", icon: .listPlus) { model.addToQueue(chosen) },
+            .action("Show in Finder", icon: .folderOpen) { model.showInFinder(chosen) },
+            .separator,
+            .action("Remove from library", icon: .trash2, destructive: true) { model.delete(chosen) },
+        ]
+    }
+
+    /// Each item once, in the order the sections show them.
+    private var displayOrder: [UUID] {
+        var seen = Set<UUID>()
+        return sections.flatMap(\.itemIDs).filter { seen.insert($0).inserted }
+    }
+
+    private static func cardID(_ itemID: UUID, in sectionID: String) -> String { "\(sectionID)/\(itemID)" }
+
+    /// The first card of an item, to scroll to.
+    private func firstCardID(of itemID: UUID) -> String? {
+        sections.first { $0.itemIDs.contains(itemID) }.map { Self.cardID(itemID, in: $0.id) }
+    }
+
+    private func scrollToReveal(_ proxy: ScrollViewProxy) {
+        guard let id = model.takeReveal(), let cardID = firstCardID(of: id) else { return }
+        // After the layout pass that brings the item in, or there is nothing yet to scroll to.
+        DispatchQueue.main.async { proxy.scrollTo(cardID, anchor: .center) }
     }
 
     // MARK: Clicks
@@ -140,8 +238,8 @@ struct MediaGridView: View {
     // MARK: Keyboard
 
     private func moveSelection(by step: Int, extending: Bool, proxy: ScrollViewProxy) {
-        guard !items.isEmpty else { return }
-        let ids = items.map(\.id)
+        let ids = displayOrder
+        guard !ids.isEmpty else { return }
         let currentIndex = anchorID.flatMap(ids.firstIndex(of:))
         let target: Int
         if let currentIndex {
@@ -157,173 +255,44 @@ struct MediaGridView: View {
         }
         anchorID = id
         model.showsDetails = true
-        withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(id) }
+        if let cardID = firstCardID(of: id) {
+            withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(cardID) }
+        }
     }
 
-    private func scrollToReveal(_ proxy: ScrollViewProxy) {
-        guard let id = model.takeReveal() else { return }
-        // After the layout pass that brings the item in, or there is nothing yet to scroll to.
-        DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) }
+    private var isGrouped: Bool { sections.contains { $0.title != nil } }
+
+    /// ↑ and ↓ in groups: the card at the same place in the group above or below (or its last card).
+    private func moveToGroup(by step: Int, extending: Bool, proxy: ScrollViewProxy) {
+        let groups = sections.filter { !$0.itemIDs.isEmpty }
+        guard !groups.isEmpty else { return }
+        let current = anchorID.flatMap { id in groups.firstIndex { $0.itemIDs.contains(id) } }
+        let target: Int
+        let position: Int
+        if let current, let anchorID, let index = groups[current].itemIDs.firstIndex(of: anchorID) {
+            target = min(max(current + step, 0), groups.count - 1)
+            position = index
+        } else {
+            target = step < 0 ? groups.count - 1 : 0
+            position = 0
+        }
+        let section = groups[target]
+        let id = section.itemIDs[min(position, section.itemIDs.count - 1)]
+        if extending { model.selection.insert(id) } else { model.selection = [id] }
+        anchorID = id
+        model.showsDetails = true
+        withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(Self.cardID(id, in: section.id)) }
     }
 
     private func range(from start: UUID, to end: UUID) -> Set<UUID>? {
-        let ids = items.map(\.id)
+        let ids = displayOrder
         guard let a = ids.firstIndex(of: start), let b = ids.firstIndex(of: end) else { return nil }
         return Set(ids[min(a, b)...max(a, b)])
     }
 
     private func updateColumns(_ width: CGFloat) {
-        let usable = width - 2 * Self.spacing
-        columnCount = max(1, Int((usable + Self.spacing) / (Self.cardWidth + Self.spacing)))
-    }
-}
-
-/// One card: thumbnail above a caption; a click anywhere selects. Hovering shows Play and Add to Queue.
-private struct GridCard: View {
-    @Environment(AppModel.self) private var model
-    let item: MediaItem
-    let isSelected: Bool
-    let isPlaying: Bool
-    let isQueued: Bool
-    let dragIDs: [UUID]
-    let onSelect: () -> Void
-
-    @State private var isHovering = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            thumbnail(isPlaying: isPlaying, isQueued: isQueued)
-            Caption(item: item)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { model.playNow(item) }
-                .simultaneousGesture(TapGesture().onEnded(onSelect))
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { onSelect() }
-                .accessibilityIdentifier("caption-\(item.title)")
-        }
-        .padding(6)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(isSelected ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.clear))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
-        )
-        .onHover { isHovering = $0 }
-        .draggable(CatalogueDrag.media(dragIDs)) {
-            Thumbnail(item: item).frame(width: 120)
-        }
-        .contextMenu {
-            MediaMenu(items: menuItems)
-        }
-
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("card-\(item.title)")
-    }
-
-    private func thumbnail(isPlaying: Bool, isQueued: Bool) -> some View {
-        Thumbnail(item: item)
-            .overlay(alignment: .bottomTrailing) { durationBadge }
-            .overlay(alignment: .topLeading) {
-                HStack(spacing: 4) {
-                    if isPlaying { badge("speaker.wave.2.fill", label: "Playing") }
-                    if isQueued { badge("list.bullet", label: "In queue") }
-                }
-                .padding(5)
-            }
-            .contentShape(Rectangle())
-            // A click selects at once; a double-click also plays.
-            .onTapGesture(count: 2) { model.playNow(item) }
-            .simultaneousGesture(TapGesture().onEnded(onSelect))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(item.title)
-            .accessibilityValue(item.thumbnail == nil ? "placeholder" : "artwork")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onSelect() }
-            .accessibilityAction(named: "Play") { model.playNow(item) }
-            .accessibilityAction(named: "Add to Queue") { model.addToQueue([item]) }
-            .accessibilityIdentifier("thumb-\(item.title)")
-            .overlay { hoverButtons(isQueued: isQueued) }
-    }
-
-    /// Play in the middle, Add to Queue in the top-right corner. Shown while the pointer is over the card.
-    @ViewBuilder
-    private func hoverButtons(isQueued: Bool) -> some View {
-        if isHovering {
-            ZStack(alignment: .topTrailing) {
-                Button { model.playNow(item) } label: {
-                    Image(systemName: "play.circle.fill")
-                        .font(.system(size: 34))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.45))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .help("Play")
-                .accessibilityLabel("Play \(item.title)")
-                .accessibilityIdentifier("play-\(item.title)")
-
-                Button { model.addToQueue([item]) } label: {
-                    Image(systemName: isQueued ? "checkmark" : "plus")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 22, height: 22)
-                        .background(.regularMaterial, in: Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .disabled(isQueued)
-                .padding(5)
-                .help(isQueued ? "In Queue" : "Add to Queue")
-                .accessibilityLabel(isQueued ? "\(item.title) is in the queue" : "Add \(item.title) to Queue")
-                .accessibilityIdentifier("enqueue-\(item.title)")
-            }
-        }
-    }
-
-    private var durationBadge: some View {
-        Text(DurationFormatter.string(from: item.duration))
-            .font(.caption2.monospacedDigit())
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 4))
-            .foregroundStyle(.white)
-            .padding(5)
-    }
-
-    /// The context menu acts on the selection when the card is part of it, else on this card.
-    private var menuItems: [MediaItem] {
-        guard model.selection.contains(item.id), model.selection.count > 1 else { return [item] }
-        return model.items(withIDs: Array(model.selection))
-    }
-
-    private func badge(_ symbol: String, label: String) -> some View {
-        Image(systemName: symbol)
-            .font(.caption2.weight(.semibold))
-            .padding(4)
-            .background(.regularMaterial, in: Circle())
-            .accessibilityLabel(label)
-    }
-}
-
-/// Title, then up to three pills coloured by category and "+N" for the rest.
-private struct Caption: View {
-    let item: MediaItem
-    @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(item.title)
-                .font(.callout.weight(.medium))
-                .lineLimit(1)
-            LimitedTagChips(chips: MediaRow.Chip.chips(for: item.tags), limit: tagLimit)
-                .frame(height: 16, alignment: .leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 2)
+        let usable = width - 2 * (Spacing.xl - Spacing.sm)
+        columnCount = max(1, Int(usable / Self.cardWidth))
     }
 }
 
@@ -331,7 +300,10 @@ private struct Caption: View {
 /// local event monitor finds the card under the pointer (from the cards' window frames) and consumes the click.
 @MainActor
 private final class ModifierClickRouter {
-    var frames: [UUID: CGRect] = [:]
+    /// Each card's item and window frame, by card (an item can have a card in several groups).
+    var cards: [String: (itemID: UUID, frame: CGRect)] = [:]
+    /// The grid's visible frame: a click outside it is not on a card.
+    var bounds: CGRect = .infinite
     var onClick: ((UUID, NSEvent.ModifierFlags) -> Void)?
     private var monitor: Any?
     private static let extending: NSEvent.ModifierFlags = [.command, .shift]
@@ -356,7 +328,8 @@ private final class ModifierClickRouter {
     }
 
     private func handle(at point: CGPoint, flags: NSEvent.ModifierFlags) -> Bool {
-        guard let id = frames.first(where: { $0.value.contains(point) })?.key else { return false }
+        guard bounds.contains(point),
+              let id = cards.values.first(where: { $0.frame.contains(point) })?.itemID else { return false }
         onClick?(id, flags)
         return true
     }

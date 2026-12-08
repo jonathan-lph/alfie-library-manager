@@ -7,7 +7,7 @@ final class PlayerUITests: AlfieUITestCase {
     /// window with the video; Esc returns to the queue list and pauses; the bar's button reopens it.
     func test13_videoPlaysFullScreen() {
         launch(tagged: false)
-        let thumb = element("thumb-Delta")
+        let thumb = element("card-thumb-Delta")
         waitFor(thumb)
         waitFor(label: "artwork", of: thumb)
         XCTAssertFalse(element("video-surface").exists)

@@ -29,8 +29,8 @@ final class TaggingUITests: AlfieUITestCase {
         chip("Focus").click()
         waitFor(value: "on", of: chip("Chill"))
         waitFor(value: "on", of: chip("Focus"))
-        waitFor(caption("Delta"), labelContains: "Chill")
-        waitFor(caption("Delta"), labelContains: "Focus")
+        waitFor(card("Delta"), labelContains: "Chill")
+        waitFor(card("Delta"), labelContains: "Focus")
     }
 
     /// 5. ⌘-select Alpha and Charlie: a chip on only one shows mixed; clicking it tags both.
@@ -42,7 +42,7 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(value: "mixed", of: chip("Chill"))
         chip("Chill").click()
         waitFor(value: "on", of: chip("Chill"))
-        waitFor(caption("Charlie"), labelContains: "Chill")
+        waitFor(card("Charlie"), labelContains: "Chill")
     }
 
     /// WP4 check: a chip toggled with three items selected changes all three.
@@ -58,12 +58,12 @@ final class TaggingUITests: AlfieUITestCase {
         chip("Focus").click()
         waitFor(value: "on", of: chip("Focus"))
         for title in ["Alpha", "Bravo", "Delta"] {
-            waitFor(caption(title), labelContains: "Focus")
+            waitFor(card(title), labelContains: "Focus")
         }
         chip("Focus").click()
         waitFor(value: "off", of: chip("Focus"))
-        waitFor(caption("Bravo"), labelContains: "Chill")
-        XCTAssertFalse(caption("Bravo").label.contains("Focus"))
+        waitFor(card("Bravo"), labelContains: "Chill")
+        XCTAssertFalse(card("Bravo").label.contains("Focus"))
     }
 
     /// 20. Tags page: open Mood, add "Calm" with the field, then trash it. Closing the panel leaves the cards.

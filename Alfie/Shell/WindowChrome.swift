@@ -27,7 +27,22 @@ struct WindowChrome: NSViewRepresentable {
                     MainActor.assumeIsolated { self?.apply() }
                 }
             }
+            Self.placeForUITesting(window)
             apply()
+        }
+
+        /// Under UI tests the window ignores the saved frame, which it shares with the user's own copy (same
+        /// bundle id) and which may hang off the screen: it opens at the default size, centred, and saves
+        /// nothing back.
+        private static func placeForUITesting(_ window: NSWindow) {
+            guard ProcessInfo.processInfo.arguments.contains("-ui-testing") else { return }
+            window.setFrameAutosaveName("")
+            // SwiftUI restores the saved frame after the view joins the window, so place it after that.
+            DispatchQueue.main.async {
+                window.setFrameAutosaveName("")
+                window.setContentSize(NSSize(width: 1100, height: 700))
+                window.center()
+            }
         }
 
         override func layout() {

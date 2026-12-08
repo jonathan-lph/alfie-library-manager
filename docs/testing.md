@@ -57,7 +57,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 12. Not an E2E test: queue persistence across relaunch is covered by the kit's unit
     tests.
 13. Delta shows a thumbnail and the video surface appears when it plays.
-    13b. Clicking a thumbnail selects the card and opens the tag panel without playing.
+    13b. Clicking a thumbnail selects the card and opens the details panel without playing;
+    a click on empty space beside the panel closes it; a double-click on a card does not
+    play (its Play button does); a double-click on a list row does.
 14. Transport: Next advances, Pause toggles, last item ends with the queue intact.
 15. Retired: the app is dark only and has no appearance setting.
 16. Click Alpha's thumbnail (player takes focus): Space pauses and resumes; → moves
@@ -77,7 +79,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 24. The list's sort survives leaving the Library.
 25. Delta's embedded creation date shows in the list's Date Created column and the tag
     panel; the audio items leave it empty.
-26. The Library shows three tag chips then "+N"; Settings ▸ General changes the limit.
+26. A card's subtitle shows three tags then "+N", which expands it in place; Settings ▸
+    General changes the limit.
 27. In the video screen the keys stay with the player wherever the user clicks.
 28. The rail switches between the Library and Tags; Show Tagged opens a tag page with
     the Library highlighted; Back returns to the Tags page; the rail starts afresh.
@@ -88,6 +91,11 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 32. The player bar: shuffle and repeat show their state, mute toggles, the queue button
     opens and closes the Queue panel on the Tags page, and a playing video's thumbnail
     opens the video screen.
+33. Group by Mood: headings Chill, Focus, No Mood in that order, Bravo under two of
+    them (a screenshot `grouped-by-mood` is kept). Sort descending reorders within a
+    group; Group ▸ None removes the headings. A card's ⋯ menu offers A10's four actions.
+34. Resting the pointer on Delta's thumbnail plays its preview frames (the thumbnail's
+    value turns "preview"); leaving restores the poster frame. Audio cards have none.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).
@@ -103,7 +111,7 @@ so tests can reach every part:
 
 | Component | Identifiers |
 |---|---|
-| `MediaCard` | `card-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>` |
+| `MediaCard` | `card-<key>` (label: title and subtitle as shown), `card-thumb-<key>` (value `artwork`, `placeholder` or `preview`), `card-title-<key>`, `card-play-<key>`, `card-queue-<key>`, `card-more-<key>`, `card-subtitle-<key>` |
 | `MediaListRow` | `row-<key>`, `row-play-<key>`, `row-queue-<key>`, `row-more-<key>`, `row-subtitle-<key>` |
 | `QueueRow` | `queue-row-<key>`, `queue-play-<key>`, `queue-next-<key>`, `queue-remove-<key>` |
 | `TagRow` | `tag-row-<key>`, `tag-row-queue-<key>`, `tag-row-more-<key>` |
@@ -111,6 +119,7 @@ so tests can reach every part:
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
+| Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading, `media-grid` |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
 
@@ -125,6 +134,13 @@ These are easy to break again. Add any new one you hit.
 - **Custom sliders:** the progress line and volume bar report themselves as sliders,
   but `adjust(toNormalizedSliderPosition:)` fails on them ("Unable to get expected
   orientation attribute"). Click a point on them instead.
+- **Window position:** the test copy shares saved settings with the user's own copy (same
+  bundle id), including the window frame, which may hang off the screen. Under
+  `-ui-testing` the window ignores it and opens centred at 1100 × 700 (`WindowChrome`).
+- **Off-screen cards:** `isHittable` is true for a card scrolled out of sight, and the
+  grid element has no hit point. `hoverButton` scrolls at the grid's centre until the
+  card's thumbnail is inside the grid's frame (with a side panel open the grid can be one
+  column wide).
 - **Launch arguments:** pass only flag-style arguments (`-ui-testing`). A `-key value`
   pair stops the window from opening under XCUITest. Pass data through the environment
   (`UITEST_SCENARIO`).

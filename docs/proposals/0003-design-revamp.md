@@ -1,7 +1,7 @@
 # 0003 Design revamp
 
 **Status: In progress** (planned 2026-12-07; all assumptions confirmed the same day.
-M0 to M5 done. M6 onwards not started)
+M0 to M6 done. M7 onwards not started)
 
 Rebuild the app's interface to match the design in
 [docs/design/Alfie.pdf](../design/Alfie.pdf). This file is the handoff: what the design
@@ -399,6 +399,29 @@ In `Alfie/Components/`, each with all states and an accessibility identifier sch
   and that generating previews never blocks scrolling.
 - UI tests: group by a category, sort, hover actions, card menu (A10), "+N" expands the
   subtitle. Manual check: the hover preview's look and timing.
+- Built 2026-12-08:
+  - Kit: `TagCategory.isFeatured` (defaulted, no new schema version); `LibraryLayout`
+    (sort with title tie-break; sections per tag of a category, A–Z, then "No
+    <category>"; `LibraryGrouping` stored as text); `SubtitleTags` (featured
+    categories' tags, else all tags A–Z, proposed until M10 adds featuring);
+    `PreviewFrames` (30 frames at the middle of equal slices, JPEGs in Caches,
+    streamed, cancellable, empty for a missing file). Tests for each.
+  - `MediaGridView` rebuilt: sections in a `LazyVStack` of `LazyVGrid`s, Group and
+    Sort pills (`MenuItem.option` ticks the choice), the A10 card menu, keys on a
+    view behind the grid (so ⋯ buttons are not all ringed).
+  - Review (Jonathan, 2026-12-08): no double-click in the grid (a click opens the
+    details at once); cards top-aligned; a gap under the pills; the option tick on the
+    right; grouped rows scroll sideways; menus open inside the window (to the left or
+    above where there is no room).
+  - Fixed on the way: right-click on a grid card could open another card's menu (every
+    card's AppKit anchor was the size of the grid); `ContextMenuRegistry` now hit-tests
+    each view's SwiftUI frame.
+  - Playing and queued badges on cards are gone (not in the design).
+  - Subtitle links open the tag page (the route already existed).
+  - 1,000 items (`UITEST_SCENARIO=large`): the grid scrolls top to bottom without a
+    stall; previews are made off the main thread and only on hover.
+  - UI tests: 33 (group, sort, card menu), 34 (hover preview), 26 ("+N" expands),
+    13b and the shared helpers updated for `card-thumb-` / `card-title-`.
 
 ### M7 Library: list
 

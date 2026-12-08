@@ -75,27 +75,52 @@ A playing video is never shown inside a page; it fills the window (see "Video").
 
 ### Grid mode
 
-Grid of fixed-width cards (200 pt). A narrower page (the side panel open) shows fewer
-columns; cards never resize.
+Design pages 8 and 9. The page header reads "Library" with the grid / list switch;
+under it two pills, **Group** and **Sort**.
 
+Grid of fixed-width cards (200 pt), top-aligned. A narrower page (the side panel open)
+shows fewer columns; cards never resize. The cards scroll under the pills with a small
+gap below them.
+
+- **Group** (remembered across launches): None, or one category. Grouped, the grid
+  shows a heading per tag of that category that has items, A–Z, then "No <category>"
+  for items without one. An item with two tags of the category appears under both; it
+  is still one item to select. Each group is one row of cards that scrolls sideways;
+  ← → move along the cards, ↑ ↓ to the same place in the group above or below. The
+  pill reads "Grouped by: Mood".
+- **Sort** (shared with the list, remembered): Title, Added At, Duration or Date
+  Created, ascending or descending; ties fall back to title A–Z. Grouped, the sort
+  applies inside each group. The pill reads "Sort" for the default (Title, A–Z) and
+  "Sorted by: …" otherwise. Both pills open a menu with a tick at the right of the
+  current choice.
 - **Thumbnail** (16:9, rounded): video poster frame or embedded audio artwork;
-  otherwise a generic placeholder (music note for audio, film for video). A video frame
-  is fitted on black, so a vertical video shows whole with bars at the sides; artwork
-  fills the frame. Duration
-  badge bottom-right. The playing item shows a speaker badge; queued items show a
-  small queue badge.
-- **Click the card (thumbnail or caption) → select**, which opens the tag panel.
-  ⌘/⇧-click anywhere on the card extends the selection. Esc clears it.
-- **Double-click → play now.**
+  otherwise the grey placeholder. A video frame is fitted on black, so a vertical video
+  shows whole with bars at the sides; artwork fills the frame. Duration badge
+  bottom-right. Cards show no playing or queued badge (the design has none).
+- **Hover preview** (D19, A24; video only): after the pointer rests on a card for about
+  0.3 s, the thumbnail steps through 30 still frames, taken evenly across the video,
+  at about 4 a second, looping, silently, with no progress line. Frames appear as they
+  are made the first time; later hovers read them from the cache. Leaving shows the
+  poster frame again, and the next hover starts from the first frame. A missing file
+  shows only the poster frame. The hover buttons stay on top.
+- **Click the card (thumbnail or title) → select**, which opens the details panel at
+  once. ⌘/⇧-click anywhere on the card extends the selection. Esc clears it.
+- **No double-click in the grid**: waiting for a second click would delay every
+  selection, and opening the panel moves the cards under it. A card plays from its
+  Play button or its menu.
 - Clicking the one selected card again, or clicking empty space, clears the selection
-  and closes the tag panel.
+  and closes the details panel.
 - **Hover buttons**: a **Play** button in the middle of the thumbnail (play now, see
-  "Queue") and an **Add to Queue** button in its top-right corner (a checkmark once
-  queued), so a batch can be queued before anything plays. Only Play plays.
-- **Caption**: title (one line), then tag pills coloured by category, up to the limit
-  in Settings ▸ General (three by default), and "+N" for the rest. Clicking "+N" selects the card (opening the panel).
+  "Queue") and an **Add to queue** button in its top-right corner, so a batch can be
+  queued before anything plays. Only Play plays.
+- **Title** (one line, truncated in the middle) with a **⋯** button, then the grey
+  subtitle (D8): the tags of the featured categories (by category order, then name);
+  with no category featured, all the item's tags A–Z (proposed). Up to the limit in
+  Settings ▸ General (three by default), then "+N", which expands the subtitle in place
+  (D17). Each tag name opens its tag page.
 - Can be dragged onto the player bar or the Queue panel to add it.
-- Context menu: Play Now, Add to Queue, Show in Finder, Remove from Catalogue.
+- **Card menu** (⋯ or right-click, A10): Play now, Add to queue, Show in Finder, then
+  Remove from library. On a card in a multi-selection it acts on the whole selection.
 
 ### List mode
 

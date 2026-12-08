@@ -73,6 +73,11 @@ Why this split:
   decodes media while scrolling. They are in external storage, though, so the first
   read of each one loads a file; `ThumbnailCache` (`Thumbnail.swift`) keeps the
   decoded images so that happens once per thumbnail.
+- **Hover previews are a cache, not catalogue data.** `PreviewFrames` makes a video's 30
+  preview frames the first time its card is hovered, off the main thread, at thumbnail
+  size, and keeps them as JPEGs in `~/Library/Caches/<bundle id>/Previews/<item id>/`
+  (never beside the media). Deleting the folder only costs regenerating them. Leaving
+  the card cancels the work; frames already made stay.
 - **The queue is data, not player state.** It is a persisted, ordered list in the
   store; the player only holds a cursor into it. That is what lets it survive
   relaunch, be edited while playing, and be saved as a playlist by copying.
@@ -100,6 +105,8 @@ C4Component
         Component(queuesvc, "QueueService", "Swift", "The one persistent queue: enqueue media or a tag's media (deduplicated), insert, remove, reorder, clear, save as playlist.")
         Component(bindings, "KeyBindings", "Pure Swift", "Actions, key chords, defaults, conflict rules, Codable for persistence.")
         Component(query, "CatalogueQuery", "Pure Swift", "Which items a page shows (one tag's, or all); SearchSuggestions: the tags and files search suggests.")
+        Component(layout, "LibraryLayout + SubtitleTags", "Pure Swift", "The Library's order and groups (by one category's tags, A–Z, then 'No <category>'); which tags make a card's subtitle (featured categories', else all).")
+        Component(previews, "PreviewFrames", "Swift + AVFoundation", "A video's hover-preview frames: made on first hover, cached on disk, streamed as they come, cancellable.")
         Component(nav, "NavigationHistory", "Pure Swift", "The current page (Route) and the pages Back returns to; the rail item to highlight.")
         Component(importer, "MediaImporter + AVMetadataReader", "Swift", "Expands folders, detects kind, de-duplicates, reads title/duration, makes a thumbnail, creates bookmarks.")
         Component(locator, "BookmarkMediaLocator", "Swift", "Resolves a record to a readable URL and manages security-scoped access.")
@@ -193,6 +200,7 @@ classDiagram
         String name
         TagColor color
         Int position
+        Bool isFeatured
     }
     class Tag {
         UUID id
