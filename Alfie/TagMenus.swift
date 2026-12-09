@@ -2,7 +2,7 @@ import MediaCatalogueKit
 import SwiftUI
 
 /// A change that asks first: deleting a tag that is on media, merging one tag into another, or deleting a
-/// category that has tags (D22).
+/// category that has tags.
 enum TagConfirmation: Identifiable {
     case delete(Tag)
     case merge(Tag, into: Tag)
@@ -53,9 +53,6 @@ enum TagConfirmation: Identifiable {
 }
 
 extension AppModel {
-    /// The tag menu (A14, with Merge into, open point 2), the same wherever a tag is shown: Show tagged, Add to
-    /// queue, Rename…, Move to category ▸, Merge into ▸, then Delete tag. Deleting a tag on media, and merging,
-    /// ask first.
     func tagMenu(for tag: Tag, categories: [TagCategory]) -> [MenuItem] {
         let others = categories.filter { $0.id != tag.category?.id }
         let siblings = (tag.category?.sortedTags ?? []).filter { $0.id != tag.id }
@@ -76,8 +73,6 @@ extension AppModel {
         ]
     }
 
-    /// The category menu (page 15), from a column's ⋯ or a right-click on its heading: Rename…, Feature (or
-    /// Unfeature) category, Move left, Move right, then Delete category. Deleting one with tags asks first (D22).
     func categoryMenu(for category: TagCategory) -> [MenuItem] {
         [
             .action("Rename…", icon: .pencil) {

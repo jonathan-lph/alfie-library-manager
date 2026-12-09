@@ -3,8 +3,7 @@ import SwiftUI
 /// The state of an interactive component. Every component resolves its colours from this through
 /// `StateColors`, so hover, pressed, selected, focus and disabled look the same everywhere.
 ///
-/// The design draws idle, hover and selected only. Pressed, focused and disabled are derived here, as
-/// proposed in proposal 0003 §4, pending sign-off in the gallery.
+/// The design draws idle, hover and selected only; pressed, focused and disabled are derived here.
 struct InteractionState: Equatable {
     var isHovered = false
     var isPressed = false
@@ -15,7 +14,6 @@ struct InteractionState: Equatable {
     static let idle = InteractionState()
 }
 
-/// The derived-state rules.
 enum StateStyle {
     /// A pressed component shows its hover (or selected) colour at this opacity.
     static let pressedOpacity = 0.7

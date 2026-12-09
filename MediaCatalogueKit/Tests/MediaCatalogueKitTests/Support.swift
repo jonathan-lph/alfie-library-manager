@@ -19,7 +19,7 @@ struct TestCatalogue {
         store.onError = { [errors] in errors.list.append($0) }
     }
 
-    /// A tag in a "Misc" category, for tests where the category does not matter (every tag needs one, D21).
+    /// A tag in a "Misc" category, for tests where the category does not matter (every tag needs one).
     @discardableResult
     func tag(_ name: String) throws -> Tag {
         let misc = try store.categories().first { $0.name == "Misc" } ?? store.createCategory(named: "Misc")

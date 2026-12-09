@@ -168,7 +168,7 @@ sample data. `IconButton`, `PillButton`, `IconToggleGroup`, `TagChip`, `SearchFi
 `InteractiveButtonStyle`, which hands them an `InteractionState`; the
 `forcedInteractionState` environment value overrides it for the gallery.
 
-Menus are custom (A4 in proposal 0003). `MenuItem` describes an entry (action, submenu or
+Menus are custom. `MenuItem` describes an entry (action, submenu or
 separator); `MenuPanel` draws a menu and handles ↑ ↓ Return Space → ← Esc; `MenuPresenter`
 shows each menu level in its own borderless, key `MenuWindow` and closes them all on a
 choice, Esc, a click outside, or when another window becomes key. Submenus line up with
@@ -230,14 +230,14 @@ classDiagram
 
 Model rules (all enforced in `CatalogueStore`, all unit-tested):
 
-- Every tag belongs to a category (D21): the store creates and moves tags only into one.
+- Every tag belongs to a category: the store creates and moves tags only into one.
   `Tag.category` stays optional in the schema because SwiftData relationships are.
 - Tag names are unique **within a category**, so "Clint Eastwood" can be both a
   Producer and an Actor.
 - Categories are shown featured first, each part by `position` (`TagCategory.shownOrder`);
   Move left / right swap positions with a neighbour of the same featuring. The stored
-  colour is no longer shown (D9).
-- Deleting a category deletes its tags (D22); `TagCategory.taggedItemCount` counts the
+  colour is no longer shown.
+- Deleting a category deletes its tags; `TagCategory.taggedItemCount` counts the
   media that loses them, for the confirmation. Deleting a tag or a playlist never
   deletes media. Deleting media removes the record only, never the file.
 - A playlist holds ordered *entries*. Exactly one playlist has `isQueue = true`: it is
@@ -305,10 +305,9 @@ kept `LibrarySort`, grouped by the kept category on the Library) and draw them i
 the Sort pill, not the header. Both share `LibrarySelection`: click, ⌘- and ⇧-click
 (through `ModifierClickRouter`, an event monitor that hit-tests each item's SwiftUI frame,
 since SwiftUI taps never see modified clicks), the arrow keys, Esc and Delete on a view
-behind the content (`libraryKeys`), and the A10 menu (`AppModel.libraryMenu`). A drag
+behind the content (`libraryKeys`), and the card and row menu (`AppModel.libraryMenu`). A drag
 reads the selection when it starts (`AppModel.dragIDs`). SwiftUI's `Table` was dropped
-here: it built a hosted view per cell and made the list lag at 1,000 items (proposal
-0001).
+here: it built a hosted view per cell and made the list lag at 1,000 items.
 
 **Tag in bulk.** Clicking a caption (or a row) selects media and opens `DetailPanel`.
 A category's add-tag field lists `TagSuggestions.suggestions` (the category's tags not
@@ -353,7 +352,7 @@ jump to the item if queued, else `QueueService.insert(item, after: current)` and
 loaded, the item is appended to the end of the queue. Either way it starts at its resume marker.
 The rest of the queue is untouched. Nothing replaces the queue; only *Clear* empties it.
 
-**Playlists** have no UI for now (proposal 0003, D14). `QueueService.saveAsPlaylist`
+**Playlists** have no UI for now ([proposal 0004](proposals/0004-features-awaiting-design.md)). `QueueService.saveAsPlaylist`
 and the stored playlists stay in the kit.
 
 **Keyboard.** A key press reaches `ShortcutRouter` (a local key-down monitor), which

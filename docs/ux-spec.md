@@ -1,9 +1,11 @@
 # Alfie — UX specification
 
-The app is being redesigned ([proposal 0003](proposals/0003-design-revamp.md)). It is
-dark only: there is no appearance setting. Screens not yet rebuilt still use SwiftUI
-system controls, SF Symbols and system colours; rebuilt ones use the design system
-(PP Mori, Lucide icons, the colour roles in `Alfie/DesignSystem/`).
+The app follows the design in [docs/design/Alfie.pdf](design/Alfie.pdf), built with the
+design system (PP Mori, Lucide icons, the colour roles in `Alfie/DesignSystem/`). It is
+dark only: the appearance setting is hidden. Only system dialogs (the name prompt,
+confirmations, alerts, the file picker) keep the system's look.
+Features still waiting for a design are in
+[proposal 0004](proposals/0004-features-awaiting-design.md).
 
 ## The model in one paragraph
 
@@ -11,7 +13,7 @@ Media is organised with **tags grouped into categories**. Listening and watching
 organised around **one queue**: the list of what is playing and what comes next. It
 always exists. Users build it ad hoc — add a tag to it to queue everything with that
 tag, add or remove single items. Saved playlists exist in the catalogue but have no UI
-for now (proposal 0003, D14).
+for now ([proposal 0004](proposals/0004-features-awaiting-design.md)).
 
 ## Window layout
 
@@ -60,7 +62,7 @@ A playing video is never shown inside a page; it fills the window (see "Video").
 
 ## Library
 
-- **Search** (top bar, every page; D11, design pages 2 and 11): typing shows a
+- **Search** (top bar, every page; design pages 2 and 11): typing shows a
   dropdown under the field. It does not narrow the page.
   - It lists up to 3 tags whose name matches, then up to 6 files whose title, file
     name or tags match, each with its tags as plain text (limited like the Library).
@@ -109,7 +111,7 @@ gap below them.
   otherwise the grey placeholder. A video frame is fitted on black, so a vertical video
   shows whole with bars at the sides; artwork fills the frame. Duration badge
   bottom-right. Cards show no playing or queued badge (the design has none).
-- **Hover preview** (D19, A24; video only): after the pointer rests on a card for about
+- **Hover preview** (video only): after the pointer rests on a card for about
   0.3 s, the thumbnail steps through 30 still frames, taken evenly across the video,
   at about 4 a second, looping, silently, with no progress line. Frames appear as they
   are made the first time; later hovers read them from the cache. Leaving shows the
@@ -127,13 +129,13 @@ gap below them.
   "Queue") and an **Add to queue** button in its top-right corner, so a batch can be
   queued before anything plays. Only Play plays.
 - **Title** (one line, truncated in the middle) with a **⋯** button, then the grey
-  subtitle (D8): the tags of the featured categories (by category order, then name);
-  with no category featured, all the item's tags A–Z (proposed). Up to the limit in
-  Settings ▸ General (three by default), then "+N", which expands the subtitle in place
-  (D17). Each tag name opens its tag page. The same rule holds on Queue panel rows and the
+  subtitle: the tags of the featured categories (by category order, then name);
+  with no category featured, all the item's tags A–Z. Up to the limit in
+  Settings ▸ General (three by default), then "+N", which expands the subtitle in place.
+  Each tag name opens its tag page. The same rule holds on Queue panel rows and the
   player bar.
 - Can be dragged onto the player bar or the Queue panel to add it.
-- **Card menu** (⋯ or right-click, A10): Play now, Add to queue, Show in Finder, then
+- **Card menu** (⋯ or right-click): Play now, Add to queue, Show in Finder, then
   Remove from library. On a card in a multi-selection it acts on the whole selection:
   Play now puts the selected items not yet queued right after the current item, in the
   page's order, and plays the card it came from.
@@ -148,7 +150,7 @@ clock over the duration, both right-aligned. They keep 100 and 64 pt while the t
 200 pt; a narrower list narrows them first, down to the width of "9999-99-99" and
 "99:99:99". Grouped, each group has its heading and its own
 header. Sorting is by the Sort pill only; the header is not clickable. Date Created is
-not a column (D16): it sorts, and shows in the details panel. It comes from the file's
+not a column: it sorts, and shows in the details panel. It comes from the file's
 metadata (for a video without a creation-date tag, the container's own creation time)
 and is empty when the file has none.
 
@@ -159,7 +161,7 @@ and is empty when the file has none.
   ⌘/⇧-click extends the selection; ↑ ↓ move it; Esc clears it; Delete removes the
   selection from the library (files untouched). Clicking the one selected row again,
   or empty space, clears the selection and closes the panel.
-- Same row menu as the card (A10), from ⋯ or right-click; same dragging.
+- Same row menu as the card, from ⋯ or right-click; same dragging.
 
 ## Tag page
 
@@ -182,18 +184,18 @@ Design pages 8, 12 and 13.
 
 - **Header**: the item's title (or "N items selected"), with the collapse button at the
   right. For one item, a still **preview** under it: the poster frame or artwork, or the
-  placeholder (D10; it does not play).
-- **Tags**: one block per category, featured categories first (D8), then the rest in
+  placeholder (it does not play).
+- **Tags**: one block per category, featured categories first, then the rest in
   their order. Each block is the category's name, then its **chips** (the tags the
   selection has, A–Z) and an add-tag field, "Search <category>…", in one wrapping row. The field is a fixed
   160 pt wide, as wide as its dropdown, so typing never moves it to another line.
   - A chip's **×** removes the tag from every selected item. Clicking the chip itself does
     nothing, so only the × reacts to the pointer. Right-clicking a chip opens
-    the **tag menu** (A14): Show tagged, Add to queue, Rename…, Move to category ▸,
+    the **tag menu**: Show tagged, Add to queue, Rename…, Move to category ▸,
     Merge into ▸ (another tag of the category), then Delete tag. Deleting a tag that is
     on media, and merging, ask first.
-  - With several items selected, a tag only some of them have is an **outlined** chip
-    (A12). Clicking it adds the tag to all of them, so the whole chip reacts to the
+  - With several items selected, a tag only some of them have is an **outlined** chip.
+    Clicking it adds the tag to all of them, so the whole chip reacts to the
     pointer; its × removes it from all.
   - **The add-tag field** opens a dropdown while it has focus: the category's tags the
     selection does not all have yet, those starting with what was typed first, then
@@ -209,7 +211,7 @@ Design pages 8, 12 and 13.
     instead, and with no room below it opens above the field.
   - Changes apply immediately; there is no Save button.
 - **Metadata**, below a line under the tags, as a **two-column grid** with no
-  background (A13; label left, value right):
+  background (label left, value right):
   Title, File name, Kind, Duration, Date created (when the file has one), Date added,
   Location (with Show in Finder). With
   several items selected: Items, Total duration.
@@ -250,18 +252,18 @@ next. It is saved with the catalogue and survives relaunch.
 
 **Queue panel** (design pages 6 and 14; the queue button in the player bar, or View ▸
 Show Queue, ⌘U; both toggle it). Nothing else opens or closes it: playing does not, and
-it stays open across pages, the playing screen included (D20).
+it stays open across pages, the playing screen included.
 
-- Header: "Queue" with **Clear** beside it (D15), an icon button (list-x) with no text
+- Header: "Queue" with **Clear** beside it, an icon button (list-x) with no text
   that shows only while the pointer is on the header (VoiceOver: the header's action),
   and the collapse button at the right.
   The count is on the queue button's accessibility label, not in the panel.
 - The current item at the top, its title semibold. Then **Playing next**: the items
   after it. Then **Played**: the items before it, which the queue keeps (not in the
   design). With nothing current, everything is under Playing next.
-- A row is a thumbnail, title and subtitle (tag links, A22). On hover: **Play** over the
+- A row is a thumbnail, title and subtitle (tag links). On hover: **Play** over the
   thumbnail, then **Play next** (moves it to just after the current item; not on the
-  current item) and **Remove from queue** at the right (A18). The Play is the Library
+  current item) and **Remove from queue** at the right. The Play is the Library
   card's: a large button on a dimmed round backdrop. Right-click offers Play,
   Play next, Show in Finder, then Remove from queue. VoiceOver reaches the same three as
   actions on the row.
@@ -274,7 +276,7 @@ it stays open across pages, the playing screen included (D20).
 
 ## Video and the playing screen
 
-The **playing screen** (D20, page 14) shows the current item in the content area, with
+The **playing screen** (page 14) shows the current item in the content area, with
 the top bar, rail and player bar around it: a video on black, or for audio its artwork
 (or the placeholder).
 
@@ -301,10 +303,10 @@ of its own; the Queue panel can still open here.
   Its menu offers Amount, Name, then Ascending and Descending, as the Library's Sort
   does. The default is Amount, descending (most used first). Equal amounts stay A–Z.
   It is remembered.
-- One **column per category**, side by side in a row that scrolls sideways (A16):
+- One **column per category**, side by side in a row that scrolls sideways:
   featured categories first, then the rest, each part in creation order. Every tag
-  belongs to a category (D21); there is no Uncategorised column. Colours are gone from
-  the UI (D9).
+  belongs to a category; there is no Uncategorised column. Colours are gone from
+  the UI.
 - A column's **heading**, all centred on one line: the name, then, while the pointer is
   on it, a **tag-plus** button and **⋯**; at the right a **star** button and the tag
   count. A featured category's star is filled and always shows; otherwise it is hollow
@@ -318,28 +320,28 @@ of its own; the Queue panel can still open here.
     category (Unfeature category once featured), Move left, Move right, then Delete
     category. Move left and right swap with the neighbouring column and never cross
     between featured and unfeatured ones. An unfeatured category goes back to its place
-    among the rest. **Delete category** deletes its tags too (D22); with tags it asks
+    among the rest. **Delete category** deletes its tags too; with tags it asks
     first, naming how many tags and how many items lose them. Media files are untouched.
 - A **tag row** (TagRow): item count, name; on hover Add to queue and ⋯. A click opens
-  its tag page (a tag with no media does nothing). ⋯ or a right-click opens the tag menu
-  (A14, A17), the same as on a chip. A row can be dragged onto another column to move it
+  its tag page (a tag with no media does nothing). ⋯ or a right-click opens the tag menu,
+  the same as on a chip. A row can be dragged onto another column to move it
   there, or onto the Queue panel or player bar to queue its items.
 - The last column is the **Create category** tile; it asks for a name. File ▸ New
   Category… does the same. (File ▸ New Tag… is gone: tags are named in a category.)
 
 ## Playlists
 
-Deferred (proposal 0003, D14): no Playlists page, no Add to Playlist, no Save as
+Deferred ([proposal 0004](proposals/0004-features-awaiting-design.md)): no Playlists page, no Add to Playlist, no Save as
 Playlist. Stored playlists are kept untouched.
 
 ## Player bar
 
 Design page 3. Along its top edge, the progress line: click or drag to seek; it
-thickens under the pointer (A20).
+thickens under the pointer.
 
 - **Left:** the current item's thumbnail, title and tags. The tags are links to their
-  tag pages, limited like the Library's with "+N" (A22). Clicking the thumbnail opens
-  the playing screen (D20).
+  tag pages, limited like the Library's with "+N". Clicking the thumbnail opens
+  the playing screen.
 - **Centre, centred in the window:** elapsed, previous, rewind, play / pause,
   fast-forward, next, total. Rewind and fast-forward jump by the Settings skip interval.
   Previous restarts the item when more than 3 s in.
@@ -354,7 +356,7 @@ items"). Dragging a tag or media onto the bar adds it to the queue.
 
 ## Messages and empty states
 
-Not in the design (D4, D13); proposed in M13 and confirmed.
+Not in the design; drawn with the design system.
 
 - **Toast**: the status bar is gone. Messages ("Added 14, 3 already in queue", "Merged
   into “Chill”", playback errors) show in a toast centred just above the player bar, over
@@ -405,9 +407,9 @@ Every action below has a shortcut that the user can change in **Settings ▸ Key
   too, like a click on the bar.
 - While a video is full screen the player always has the keys, wherever the user clicks
   or tabs (the video, the bar), except in a text field.
-- Focus is visible: a white focus ring on the video while it shows (playing screen or
-  full screen), otherwise on the player bar. The app's accent is white, never the system
-  blue.
+- Focus is visible on the player bar: a white focus ring. While a video shows (playing
+  screen or full screen) it has the keys and no ring is drawn. The app's accent is white,
+  never the system blue.
 - Seeking clamps to the start and end of the item; it never skips to another item.
 - Shortcuts with ⌘ (next, previous, volume, add to queue, …) work wherever focus is.
 
@@ -450,40 +452,29 @@ main window, like the Tags page.
 
 | Topic | Decision |
 |---|---|
-| Appearance | Dark only until a light theme is designed. The appearance setting is hidden, not deleted (proposal 0003, D1). |
-| Typeface and icons | PP Mori, bundled; Lucide icons, bundled as template SVGs. No SF Symbols in redesigned screens (D2, D3). |
+| Appearance | Dark only until a light theme is designed. The appearance setting is hidden, not deleted (a light theme waits on [proposal 0004](proposals/0004-features-awaiting-design.md)). |
+| Typeface and icons | PP Mori, bundled; Lucide icons, bundled as template SVGs. No SF Symbols in the app's own UI. |
 | Selecting | Card click (or row click) selects and opens the details panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
-| Navigation | A rail with Library and Tags; no sidebar, no tag sections. A tag is reached from the Tags page and opens a single-tag page (D5). |
-| Right panel | One slot shared by the details and Queue panels; resizable from its leading edge, one remembered width (A7, D18, A23). |
-| Queue | A right-hand panel opened from the player bar, not a page (D6). |
-| Tags page | One column per category in a sideways-scrolling row, featured first; tags are added and managed in the columns (A16, A17). |
-| Categories | Every tag has a category (D21). Deleting a category deletes its tags (D22). Several categories can be featured: they come first and make up the subtitles (D8). Colours are not shown (D9). |
-| Video | Plays on the playing screen in the content area; macOS full screen only from the bar's button (D7, D20). Never plays in the Library (the hover preview is still frames). |
+| Navigation | A rail with Library and Tags; no sidebar, no tag sections. A tag is reached from the Tags page and opens a single-tag page. |
+| Right panel | One slot shared by the details and Queue panels; resizable from its leading edge, one remembered width. |
+| Queue | A right-hand panel opened from the player bar, not a page. |
+| Tags page | One column per category in a sideways-scrolling row, featured first; tags are added and managed in the columns. |
+| Categories | Every tag has a category. Deleting a category deletes its tags. Several categories can be featured: they come first and make up the subtitles. Colours are not shown. |
+| Video | Plays on the playing screen in the content area; macOS full screen only from the bar's button. Never plays in the Library (the hover preview is still frames). |
 | Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
 | Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
-| Several tags | No narrowing by several tags; a tag page shows one tag (D5). |
-| Playlists | Deferred: no playlist UI; stored playlists are kept (D14). |
-| Library | "Home" is called the Library everywhere (A8). |
+| Several tags | No narrowing by several tags; a tag page shows one tag. |
+| Playlists | Deferred: no playlist UI; stored playlists are kept. |
+| Library | "Home" is called the Library everywhere. |
 | Duplicates | No list holds an item twice (queue and saved playlists). Repeats are deferred. |
 | Persistence | The queue survives relaunch. |
 | Mixed state | Dash chip; first click applies to all selected. |
 | Audio / Video filters | Removed. |
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |
+| Pausing after clicking away | Accepted price of the focus rule. The keyboard's media keys (⏯ ⏭ ⏮) control playback whatever has focus, and Play / Pause can be given a ⌘ shortcut in Settings. |
+| Showing player focus | A white ring on the player bar, the only place it is drawn; none on a showing video. |
 | Play now with nothing loaded | The item is appended to the end of the queue and played. |
 | Language | English only. No localisation is planned. |
 | Catalogue size | The Library stays responsive (scrolling, selecting, searching) with up to 1,000 items. Typical use is a few hundred videos. |
 | Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch. An item played to its end starts over next time. |
-
-## Open points
-
-1. **Pausing after clicking away.** With the VLC-style rule, once the user clicks a
-   caption to tag something, Space no longer pauses until they click the player
-   again. That is the price of arrows and Space behaving normally in the grid.
-   *Suggested mitigations, both cheap:* the keyboard's media keys (⏯ ⏭ ⏮) always
-   control playback regardless of focus, and a configurable ⌘-shortcut for Play/Pause
-   is offered (unassigned by default).
-
-2. **Audio has no picture to focus.** For audio the focus target is the player bar,
-   which is a thin strip. The focus ring must be obvious, or users will not know why
-   Space sometimes works.

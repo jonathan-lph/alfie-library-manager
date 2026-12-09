@@ -2,8 +2,6 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Settings window (A21): General and Keyboard panes, drawn with the app's tokens and components (no
-/// design exists, D4). Appearance stays hidden while the app is dark only (D1).
 struct SettingsView: View {
     var body: some View {
         TabView {
@@ -275,7 +273,6 @@ private struct SettingsRow<Control: View>: View {
     }
 }
 
-/// A value that opens a menu of choices: an outlined, rounded box with the value and a chevron.
 private struct ChoiceMenu: View {
     let value: String
     let label: String

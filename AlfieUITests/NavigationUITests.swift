@@ -3,9 +3,6 @@ import XCTest
 /// The window's shell: the rail, the tag page and Back, and the right-hand panel slot.
 @MainActor
 final class NavigationUITests: AlfieUITestCase {
-    /// 28. The rail switches between the Library and Tags. "Show tagged" in a tag's menu, or a click on its
-    /// row, opens its page with the Library highlighted; Back returns to the Tags page; the rail starts afresh
-    /// with no Back.
     func test28_railTagPageAndBack() {
         launch()
         waitFor(element("library-page"))
@@ -34,9 +31,6 @@ final class NavigationUITests: AlfieUITestCase {
         XCTAssertFalse(element("page-back").exists)
     }
 
-    /// 38. A tag page opens from a subtitle link, from another tag page's subtitle, from the chip menu's
-    /// "Show tagged" and from search; it has Sort but no Group, keeps Library lit on the rail, and Back walks
-    /// back through each page to the Library.
     func test38_tagPageOpensFromEverywhereAndBackReturns() {
         launch()
         waitFor(element("library-page"))
@@ -77,9 +71,6 @@ final class NavigationUITests: AlfieUITestCase {
         XCTAssertFalse(element("page-back").exists)
     }
 
-    /// 29. One right-hand slot: the Queue panel replaces the tag panel and clears the selection, the queue
-    /// button closes it again,
-    /// and Show / Hide Details (⌥⌘I) toggles the details on the Library.
     func test29_panelsShareTheRightSlot() {
         launch()
         select("Alpha")
@@ -98,8 +89,6 @@ final class NavigationUITests: AlfieUITestCase {
         waitUntil("the details close") { !element("right-panel").exists }
     }
 
-    /// 30. The panel opens at 35% of the window. Dragging its leading edge widens it (35% is near the 360 pt
-    /// minimum), and it reopens at that width; double-clicking the edge restores 35%.
     func test30_panelResizesFromItsEdge() {
         launch()
         openQueuePanel()
@@ -127,8 +116,6 @@ final class NavigationUITests: AlfieUITestCase {
         waitUntil("the width is restored") { abs(panel.frame.width - start) < 2 }
     }
 
-    /// 31. The top bar stands in for the title bar: dragging it moves the window, and double-clicking it
-    /// zooms (the system default) and back. The window is put back where it was.
     func test31_topBarMovesAndZoomsTheWindow() {
         launch()
         let window = app.windows.firstMatch

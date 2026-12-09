@@ -1,6 +1,6 @@
 import Foundation
 
-/// Everything the user can bind a shortcut to (ux-spec "Keyboard").
+/// Everything the user can bind a shortcut to.
 public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiable {
     case playPause
     case rewind

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The Lucide icons the app uses (D3, A3). Each case is a template SVG in `Assets.xcassets/Icons`, named
+/// The Lucide icons the app uses. Each case is a template SVG in `Assets.xcassets/Icons`, named
 /// `lucide-<raw value>`. Add an icon by adding its SVG from lucide-static and a case here; the launch check
 /// in debug builds fails if one is missing. The `…Filled` cases are copies with the fill set, for the shapes
 /// the design draws solid.
@@ -58,7 +58,6 @@ enum Icon: String, CaseIterable {
 
     var assetName: String { "lucide-\(rawValue)" }
 
-    /// The icon as a template image; colour it with `foregroundStyle`.
     var image: Image { Image(assetName) }
 
     /// Cases whose asset is missing from the bundle.
@@ -67,7 +66,6 @@ enum Icon: String, CaseIterable {
     }
 }
 
-/// An icon at one of the design's sizes, in the current foreground style.
 struct IconView: View {
     let icon: Icon
     var size: IconSize = .medium

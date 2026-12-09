@@ -8,7 +8,6 @@ struct ContentView: View {
     @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query(sort: \TagCategory.position) private var categories: [TagCategory]
-    /// Files are being dragged over the window: the drop overlay shows.
     @State private var isFileDropTargeted = false
 
     var body: some View {
@@ -40,7 +39,7 @@ struct ContentView: View {
             case .failure(let error): model.errorMessage = error.localizedDescription
             }
         }
-        // Files dragged onto the window import (D12). Only file URLs target it; the app's own drags carry
+        // Files dragged onto the window import. Only file URLs target it; the app's own drags carry
         // text, so they never show the overlay.
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
@@ -90,23 +89,19 @@ struct ContentView: View {
 
     // MARK: Derived state
 
-    /// The tag a tag page shows, while it exists.
     private var routeTag: Tag? {
         model.routeTagID.flatMap { id in tags.first { $0.id == id } }
     }
 
-    /// The category the Library is grouped by, while it exists.
     private var groupCategory: TagCategory? {
         guard case .category(let id) = model.libraryGrouping else { return nil }
         return categories.first { $0.id == id }
     }
 
-    /// The Library's items, or a tag page's.
     private var visibleItems: [MediaItem] {
         CatalogueQuery(tagID: model.routeTagID).apply(to: items)
     }
 
-    /// A panel shows only on the pages it belongs to; the Queue panel on every page.
     private var showsPanel: Bool {
         switch model.rightPanel {
         case nil: return false
@@ -151,7 +146,6 @@ struct ContentView: View {
         return { model.goBack() }
     }
 
-    /// The Library or a tag page: the header with the grid / list switch, then the media.
     private func mediaPage(title: String, onBack: (() -> Void)?, _ visible: [MediaItem]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // With nothing imported, the view and sort controls have nothing to act on.
@@ -184,7 +178,6 @@ struct ContentView: View {
         .accessibilityIdentifier(model.pageRoute == .library ? "library-page" : "tag-page")
     }
 
-    /// A tag page's Add to queue beside its title: every item on the page, in the page's order.
     private func queueAllAction(_ visible: [MediaItem]) -> PageTitleAction {
         PageTitleAction(icon: .listPlus, label: "Add all to queue", identifier: "page-queue-all") {
             let ids = LibraryLayout.sections(for: visible, sort: model.librarySort, groupedBy: nil).flatMap(\.itemIDs)
@@ -283,8 +276,8 @@ struct NamePromptSheet: View {
     }
 }
 
-/// The Group and Sort pills under the Library's title (pages 8, 9). Idle they read "Group" and "Sort";
-/// set, "Grouped by: Mood" and "Sorted by: Duration". The tag page has Sort only (A15).
+/// The Group and Sort pills under the Library's title. Idle they read "Group" and "Sort";
+/// set, "Grouped by: Mood" and "Sorted by: Duration". The tag page has Sort only.
 private struct LibraryPills: View {
     @Environment(AppModel.self) private var model
     let categories: [TagCategory]
@@ -307,7 +300,6 @@ private struct LibraryPills: View {
         }
     }
 
-    /// The grouping's category, while it still exists.
     private var groupCategory: TagCategory? {
         guard case .category(let id) = model.libraryGrouping else { return nil }
         return categories.first { $0.id == id }

@@ -1,7 +1,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 
-/// The frames a grid card steps through while the pointer rests on it (D19, A24). Frames are made the first
+/// The frames a grid card steps through while the pointer rests on it. Frames are made the first
 /// time an item is hovered, off the main thread, at thumbnail size, and kept on disk in `directory` (never in
 /// the media folder): one folder per item, one JPEG per frame. A later hover reads them back.
 public struct PreviewFrames: Sendable {

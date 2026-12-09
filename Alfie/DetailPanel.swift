@@ -2,10 +2,6 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The details panel (design pages 8, 12, 13): the selection's title and close button, a still preview for one
-/// item (D10), one block per category (featured first) with the applied tags as chips and a field that adds
-/// one (A11), then the metadata (A13). With several items selected, a tag only some of them have is an
-/// outlined chip (A12). Changes apply at once.
 struct DetailPanel: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
@@ -54,13 +50,11 @@ struct DetailPanel: View {
         }
     }
 
-    /// Featured categories first (D8), in the Tags page's order.
     private var orderedCategories: [TagCategory] {
         TagCategory.shownOrder(categories)
     }
 }
 
-/// One category's block: its name, its applied tags as chips, and the field that adds one.
 private struct CategoryTags: View {
     @Environment(AppModel.self) private var model
     let category: TagCategory
@@ -138,7 +132,6 @@ private struct CategoryTags: View {
         .accessibilityIdentifier("panel-category-\(category.name)")
     }
 
-    /// The tags every selected item has.
     private var sharedTagIDs: Set<UUID> {
         guard let first = items.first else { return [] }
         return items.dropFirst().reduce(first.tagIDs) { $0.intersection($1.tagIDs) }
@@ -188,7 +181,6 @@ private struct CategoryTags: View {
     }
 }
 
-/// What an open add-tag dropdown shows.
 struct TagDropdown {
     enum Row: Identifiable {
         case create(String)
@@ -226,7 +218,7 @@ final class FieldRegion {
     }
 }
 
-/// The dropdown under a category's add-tag field (page 8): "create" with a tag-plus icon, a line, then the
+/// The dropdown under a category's add-tag field: "create" with a tag-plus icon, a line, then the
 /// matching tags. Rows are buttons `panel-suggestion-<name>`; the create row is `panel-create-<name>`.
 private struct TagDropdownView: View {
     let dropdown: TagDropdown
@@ -287,7 +279,6 @@ private extension TagDropdown.Row {
     }
 }
 
-/// Label and value in two columns, with no background (A13).
 private struct MetadataGrid: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]

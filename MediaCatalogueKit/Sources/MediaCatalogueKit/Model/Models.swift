@@ -22,7 +22,7 @@ public enum MediaKind: String, Codable, CaseIterable, Sendable {
 public enum TagColor: String, Codable, CaseIterable, Sendable {
     case red, orange, yellow, green, mint, blue, purple, pink, gray
 
-    /// The colours a new category is given in turn. Stored but no longer shown (D9).
+    /// The colours a new category is given in turn. Stored but no longer shown.
     public static let palette = allCases.filter { $0 != .gray }
 }
 
@@ -98,7 +98,7 @@ public final class MediaItem {
     }
 }
 
-/// A group of tags such as "Producer", "Actor" or "Genre". Its colour is shared by its tags.
+/// A group of tags such as "Producer", "Actor" or "Genre".
 @Model
 public final class TagCategory {
     public var id: UUID
@@ -106,7 +106,7 @@ public final class TagCategory {
     public var colorRaw: String
     /// Creation order; categories are listed by it.
     public var position: Int
-    /// Featured categories' tags make up the subtitle under every title (D8 in proposal 0003). Defaulted, so
+    /// Featured categories' tags make up the subtitle under every title. Defaulted, so
     /// stores written before it open unchanged.
     public var isFeatured: Bool = false
 
@@ -129,19 +129,19 @@ public final class TagCategory {
         tags.sortedByName
     }
 
-    /// The media that loses a tag if the category is deleted (D22's confirmation), each item once.
+    /// The media that loses a tag if the category is deleted, each item once (for the confirmation).
     public var taggedItemCount: Int {
         Set(tags.flatMap { $0.items.map(\.id) }).count
     }
 
-    /// The order categories are shown in: featured first (D8), each part in creation order (`position`).
+    /// The order categories are shown in: featured first, each part in creation order (`position`).
     public static func shownOrder(_ categories: [TagCategory]) -> [TagCategory] {
         let ordered = categories.sorted { $0.position < $1.position }
         return ordered.filter(\.isFeatured) + ordered.filter { !$0.isFeatured }
     }
 }
 
-/// How the Tags page orders each category's tags (A16): by how many items have the tag, or by name, either
+/// How the Tags page orders each category's tags: by how many items have the tag, or by name, either
 /// way round. Kept by the app.
 public struct TagSort: Equatable, Sendable {
     public enum Key: String, CaseIterable, Sendable {
@@ -190,7 +190,7 @@ public struct TagSort: Equatable, Sendable {
 public final class Tag {
     public var id: UUID
     public var name: String
-    /// Always set (D21): the store creates and moves tags only into a category. Optional because SwiftData
+    /// Always set: the store creates and moves tags only into a category. Optional because SwiftData
     /// relationships are.
     public var category: TagCategory?
     public var items: [MediaItem] = []
@@ -201,7 +201,7 @@ public final class Tag {
         self.category = category
     }
 
-    /// The category's colour. Stored but no longer shown (D9).
+    /// The category's colour. Stored but no longer shown.
     public var color: TagColor { category?.color ?? .gray }
 }
 

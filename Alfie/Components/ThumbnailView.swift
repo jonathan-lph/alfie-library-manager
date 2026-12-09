@@ -2,7 +2,7 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// A 16:9 poster frame or artwork with an optional duration badge (pages 4 and 6). Video frames are fitted
+/// A 16:9 poster frame or artwork with an optional duration badge. Video frames are fitted
 /// on black so a vertical video shows whole; artwork fills the frame; without an image, the placeholder.
 struct ThumbnailView: View {
     let image: NSImage?
@@ -33,7 +33,7 @@ struct ThumbnailView: View {
 }
 
 /// "1:03:20" in a thumbnail's corner: black on the placeholder, as drawn; white on a backing over an image,
-/// where black would not read (not in the design; proposed).
+/// where black would not read.
 private struct DurationBadge: View {
     let duration: TimeInterval
     let overImage: Bool

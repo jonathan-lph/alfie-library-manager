@@ -1,8 +1,8 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// The toast above the player bar (D13), which replaces the old status bar: an import's progress with Stop
-/// while one runs, otherwise the latest message ("Added 14, 3 already in queue") until it times out.
+/// The toast above the player bar: an import's progress with Stop while one runs, otherwise the latest
+/// message until it times out.
 struct ToastHost: View {
     @Environment(AppModel.self) private var model
 
@@ -29,7 +29,6 @@ struct ToastHost: View {
     }
 }
 
-/// Covers the window while files are dragged over it (D12): dropping them imports them.
 struct FileDropOverlay: View {
     var body: some View {
         ZStack {

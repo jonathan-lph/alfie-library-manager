@@ -31,7 +31,6 @@ enum Radius {
     ]
 }
 
-/// Sizes of icon glyphs.
 enum IconSize: CGFloat, CaseIterable {
     /// Inside chips and the small search field.
     case xsmall = 12
@@ -42,7 +41,7 @@ enum IconSize: CGFloat, CaseIterable {
     case xlarge = 28
 }
 
-/// Sizes of the square icon buttons (design page 1), each with the glyph it carries.
+/// Sizes of the square icon buttons, each with the glyph it carries.
 enum IconButtonSize: CGFloat, CaseIterable {
     case small = 24
     case medium = 32
@@ -60,15 +59,14 @@ enum IconButtonSize: CGFloat, CaseIterable {
     var radius: CGFloat { self == .small ? Radius.row : Radius.button }
 }
 
-/// Fixed sizes of the window's regions and items.
 enum Metrics {
     static let railWidth: CGFloat = 56
-    /// The search field with `Spacing.sm` above and below (shorter than the design's 72, the user's call).
+    /// The search field with `Spacing.sm` above and below (shorter than the design draws it).
     static let topBarHeight: CGFloat = searchFieldLargeHeight + 2 * Spacing.sm
     static let playerBarHeight: CGFloat = 68
     /// The right panel opens at 35% of the window (`RightPanelWidth`) and resizes between this and half it.
     static let rightPanelMinWidth: CGFloat = 360
-    /// The Settings window (M12): its width, least height, a row's least height, a shortcut key cap's width.
+    /// The Settings window: its width, least height, a row's least height, a shortcut key cap's width.
     static let settingsWidth: CGFloat = 560
     static let settingsMinHeight: CGFloat = 460
     static let settingsRowHeight: CGFloat = 40
@@ -103,12 +101,12 @@ enum Metrics {
     static let listDurationWidth: CGFloat = 64
     /// The title column's room in a list row before the Added At and duration columns start to narrow.
     static let listTitleComfortWidth: CGFloat = 200
-    /// The player's focus ring (on the bar, or the video while it shows).
+    /// The player bar's focus ring.
     static let focusRingWidth: CGFloat = 2
     static let listActionsWidth: CGFloat = 64
     static let tagRowHeight: CGFloat = 26
     static let tagCountWidth: CGFloat = 16
-    /// A category's column on the Tags page, and the Create category tile (page 15).
+    /// A category's column on the Tags page, and the Create category tile.
     static let tagColumnWidth: CGFloat = 280
     static let createCategoryHeight: CGFloat = 40
     static let queueThumbnailWidth: CGFloat = 120
@@ -139,13 +137,11 @@ enum Elevation {
 }
 
 extension View {
-    /// The shadow under a menu or dropdown.
     func menuElevation() -> some View {
         shadow(color: Theme.black.opacity(Elevation.menuOpacity), radius: Elevation.menuBlur / 2)
     }
 }
 
-/// Animations.
 enum Motion {
     /// The right panel opening and closing.
     static let panel = Animation.easeInOut(duration: 0.2)
@@ -153,6 +149,5 @@ enum Motion {
     static let hover = Animation.easeOut(duration: 0.12)
     /// The toast sliding up above the player bar and away.
     static let toast = Animation.easeOut(duration: 0.2)
-    /// How long a message stays in the toast.
     static let toastDuration: Duration = .seconds(5)
 }

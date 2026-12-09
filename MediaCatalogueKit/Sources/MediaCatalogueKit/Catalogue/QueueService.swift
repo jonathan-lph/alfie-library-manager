@@ -119,7 +119,7 @@ public final class QueueService {
         return result
     }
 
-    /// Moves `item` to just after the current item (A18), or to the top when nothing is current. The current
+    /// Moves `item` to just after the current item, or to the top when nothing is current. The current
     /// item itself, and an item not queued, stay where they are.
     public func playNext(_ item: MediaItem) {
         let ordered = playlist.orderedEntries

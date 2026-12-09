@@ -2,15 +2,10 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Library in grid mode (pages 8, 9): cards in sections, one per group (or one untitled section). A click
-/// on a card selects it (opening the details); its hover buttons play it or add it to the queue; ⌘/⇧-click
-/// extends the selection; arrows move it; Esc clears it. With grouping an item can
-/// appear in several sections; it is still one item to select.
 struct MediaGridView: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
     let sections: [LibrarySection]
-    /// Whether any category is featured, for the subtitle rule (D8).
     let anyFeatured: Bool
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
@@ -20,7 +15,6 @@ struct MediaGridView: View {
     @State private var viewportHeight: CGFloat = 0
     @State private var router = ModifierClickRouter()
 
-    /// The thumbnail's width: `Metrics.cardWidth`, or `smallCardWidth` in the small grid.
     var thumbnailWidth = Metrics.cardWidth
 
     /// A card is the thumbnail's width plus the padding its selected background takes; a narrower page shows
@@ -145,7 +139,6 @@ struct MediaGridView: View {
         .onDisappear { router.frames[cardID] = nil }
     }
 
-    /// Each item once, in the order the sections show them.
     private var displayOrder: [UUID] {
         var seen = Set<UUID>()
         return sections.flatMap(\.itemIDs).filter { seen.insert($0).inserted }
@@ -153,7 +146,6 @@ struct MediaGridView: View {
 
     private static func cardID(_ itemID: UUID, in sectionID: String) -> String { "\(sectionID)/\(itemID)" }
 
-    /// The first card of an item, to scroll to.
     private func firstCardID(of itemID: UUID) -> String? {
         sections.first { $0.itemIDs.contains(itemID) }.map { Self.cardID(itemID, in: $0.id) }
     }

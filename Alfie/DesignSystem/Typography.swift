@@ -1,7 +1,7 @@
 import CoreText
 import SwiftUI
 
-/// Text styles in PP Mori (D2). Sizes are scaled from the 10 pt subtitle (proposal 0003 §4, A1).
+/// Text styles in PP Mori. Sizes are scaled from the 10 pt subtitle.
 enum TextStyle: CaseIterable {
     /// Page title ("Library", "Tags", "Queue").
     case display
@@ -36,7 +36,6 @@ enum TextStyle: CaseIterable {
 
     var font: Font { weight.font(size: size) }
 
-    /// The name shown in the gallery.
     var name: String { "\(self)" }
 }
 
@@ -52,7 +51,6 @@ enum FontFace: String, CaseIterable {
 }
 
 extension View {
-    /// Sets the font of a design text style.
     func textStyle(_ style: TextStyle) -> some View { font(style.font) }
 }
 

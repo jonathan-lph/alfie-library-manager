@@ -1,10 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Colour roles. Views use these, never literal colours (Definition of Done).
-///
-/// Values are the merged palette from proposal 0003 §4, sampled from the design PDF. The app is dark only for
-/// now (D1); each role is a dynamic colour so a light theme later only adds its values here.
+/// Colour roles; views use these, never literal colours. Each role is a dynamic colour, so a light theme
+/// only adds its values here.
 enum Theme {
     /// Window, top bar, rail, player bar, panels.
     static let base = role("base", dark: 0x1E1C1C)
@@ -25,7 +23,6 @@ enum Theme {
     /// Opacity of `black` behind a button drawn over a thumbnail.
     static let overlayOpacity = 0.35
 
-    /// Every role with its name, for the gallery.
     static let all: [(name: String, color: Color, hex: Int)] = [
         ("base", base, 0x1E1C1C),
         ("surface", surface, 0x2B2B2B),

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Makes the window's title bar as tall as the top bar, so the close, minimise and zoom buttons sit centred
-/// in it (page 2) and the whole bar drags and zooms the window as a title bar does. The window hides its
+/// in it and the whole bar drags and zooms the window as a title bar does. The window hides its
 /// title (`.hiddenTitleBar`); AppKit lays the title bar out again on every resize and full-screen change, so
 /// the height is applied again each time.
 struct WindowChrome: NSViewRepresentable {

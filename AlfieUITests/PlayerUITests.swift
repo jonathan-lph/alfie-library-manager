@@ -3,10 +3,6 @@ import XCTest
 /// The player: video, transport, keyboard focus and shortcuts.
 @MainActor
 final class PlayerUITests: AlfieUITestCase {
-    /// 13. Delta shows a thumbnail and no video in the Library. Playing it shows the playing screen in the
-    /// content area, with the rail and top bar, Library still lit and no Queue panel opened (D7, D20). The
-    /// bar's button makes it full screen; Esc returns to the playing screen still playing. Leaving it with
-    /// the rail pauses the video.
     func test13_videoPlaysOnThePlayingScreen() {
         launch(tagged: false)
         let thumb = element("card-thumb-Delta")
@@ -38,9 +34,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Play", of: playPause())
     }
 
-    /// 40. Audio plays where the user is; the bar's thumbnail opens the playing screen with its artwork. The
-    /// Queue panel opens and closes there without leaving it. Back (⌘[; the design draws no button) returns to
-    /// the page, and audio plays on.
     func test40_audioStaysAndTheThumbnailOpensThePlayingScreen() {
         launch()
         startPlaying("Alpha")
@@ -62,7 +55,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Pause", of: playPause())
     }
 
-    /// 14. Transport: Next advances, Pause toggles, the last item ends with the queue intact.
     func test14_transport() {
         launch()
         addTagToQueue("Chill")
@@ -83,9 +75,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(queueCount: 2)
     }
 
-    /// 32. The player bar (page 3): shuffle and repeat show their state, mute toggles, rewind and
-    /// fast-forward are there, the queue button opens and closes the Queue panel on any page, and the
-    /// thumbnail opens the playing screen again after leaving it.
     func test32_playerBarButtons() {
         launch(tagged: false)
         for id in ["player-rewind", "player-previous", "player-play-pause", "player-next", "player-fast-forward",
@@ -133,8 +122,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(element("video-surface"))
     }
 
-    /// 16. Click Alpha's thumbnail (player takes focus): Space pauses and resumes; → moves elapsed time
-    /// forward about 10 s; ← moves it back; ← near the start stops at 0:00 on the same item.
     func test16_spaceAndArrowsControlTheFocusedPlayer() {
         launch()
         startPlaying("Alpha")
@@ -155,8 +142,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Alpha")
     }
 
-    /// 17. With Alpha playing, click Bravo's caption (focus leaves the player): Space does not pause, and →
-    /// moves the grid selection instead of seeking. Click the player bar: Space pauses again.
     func test17_clickingElsewhereReturnsKeysToTheGrid() {
         launch()
         startPlaying("Alpha")
@@ -174,8 +159,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Play", of: playPause())
     }
 
-    /// 18. With Alpha playing, click the search field and type "a b": the field contains "a b" and playback
-    /// did not pause.
     func test18_typingInSearchDoesNotControlPlayback() {
         launch()
         startPlaying("Alpha")
@@ -187,8 +170,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Alpha")
     }
 
-    /// 19. Rebind Play / Pause to K: with the player focused, K toggles playback and Space no longer does.
-    /// Assigning K to a second action is refused with a conflict message. Restore Defaults brings Space back.
     func test19_rebindingAShortcut() {
         launch()
         openKeyboardSettings()
@@ -222,8 +203,6 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Play", of: playPause())
     }
 
-    /// 27. In full screen the keys stay with the player wherever the user clicks: on the bar's title, after
-    /// Tab, and on the video.
     func test27_fullScreenKeysWorkAfterClickingAnywhere() {
         launch(tagged: false)
         startPlaying("Delta")

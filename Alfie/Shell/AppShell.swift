@@ -2,8 +2,6 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The window's frame (pages 2, 7, 8): the top bar across the full width (A6), then the rail, the page and
-/// the right panel, with the player bar along the bottom. The page and the panels come from the caller.
 struct AppShell<Page: View, Panel: View>: View {
     @Environment(AppModel.self) private var model
     /// Whether the right panel is showing (a panel can be set yet not belong to this page).
@@ -53,8 +51,6 @@ struct AppShell<Page: View, Panel: View>: View {
     }
 }
 
-/// Holds whichever right panel is open, with a leading edge that resizes it (D18, A23): drag it between
-/// the minimum and half the window; double-click it to return to the initial 35% of the window.
 private struct RightPanelSlot<Content: View>: View {
     @Environment(AppModel.self) private var model
     let width: CGFloat
@@ -108,7 +104,7 @@ private struct RightPanelSlot<Content: View>: View {
     }
 }
 
-/// The bar across the top of the window (page 2): the window's own buttons on the left and the search
+/// The bar across the top of the window: the window's own buttons on the left and the search
 /// field in the middle. Dragging the bar moves the window and double-clicking it zooms, like a title bar.
 private struct TopBar: View {
     var body: some View {
@@ -130,7 +126,6 @@ private struct TopBar: View {
     }
 }
 
-/// The navigation rail (page 7): Library and Tags. Playlists is deferred (D14).
 private struct NavRail: View {
     @Environment(AppModel.self) private var model
 

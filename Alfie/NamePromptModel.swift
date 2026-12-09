@@ -2,7 +2,6 @@ import Foundation
 import MediaCatalogueKit
 import Observation
 
-/// A request for a name, shown as a sheet.
 enum NamePrompt: Equatable {
     case newCategory
     case renameCategory(UUID)
@@ -24,7 +23,7 @@ enum NamePrompt: Equatable {
     }
 }
 
-/// The name sheet: a new or renamed category, or a renamed tag. New tags are named inline (A11, A17).
+/// The name sheet: a new or renamed category, or a renamed tag. New tags are named inline.
 @MainActor
 @Observable
 final class NamePromptModel {
@@ -35,7 +34,6 @@ final class NamePromptModel {
     @ObservationIgnored private let store: CatalogueStore
     /// For the error alert, which the app model holds.
     @ObservationIgnored var onError: ((String) -> Void)?
-    /// Called as a sheet opens.
     @ObservationIgnored var onPrompt: (() -> Void)?
 
     init(store: CatalogueStore) {

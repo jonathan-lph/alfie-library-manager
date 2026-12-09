@@ -2,19 +2,11 @@ import MediaCatalogueKit
 import SwiftData
 import SwiftUI
 
-/// The Queue panel (D6, pages 6 and 14): the title with the Clear icon button beside it (D15, shown while the
-/// header is hovered) and the close button; the
-/// current item; "Playing next" with the items after it; then "Played" with those before it (not in the
-/// design: the queue keeps them, so the panel shows them). Each row plays, moves to play next or leaves the
-/// queue (A18). Dragging a row onto another puts it before that one; dropping below the rows puts it last.
-/// Media and tags dropped on the panel join the queue the same way.
 struct QueuePanel: View {
     @Environment(AppModel.self) private var model
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
-    /// Featured categories, if any: subtitles then show only their tags, as cards do.
     @Query(filter: #Predicate<TagCategory> { $0.isFeatured }) private var featured: [TagCategory]
     @State private var isTargeted = false
-    /// The pointer is on the header: Clear shows.
     @State private var isHeaderHovered = false
 
     var body: some View {
@@ -65,7 +57,6 @@ struct QueuePanel: View {
         .accessibilityIdentifier("queue-header")
     }
 
-    /// Centred in the panel, as the pages' empty states are.
     private var empty: some View {
         EmptyState(icon: .listVideo, title: "Empty queue",
                    detail: "Add media from library to start.",

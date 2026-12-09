@@ -1,17 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// A tag named in a subtitle.
 struct SubtitleTag: Identifiable, Hashable {
     let id: UUID
     let name: String
 }
 
-/// The grey line of tag names under a title ("Actor X, Actor Y, Actor Z, +3"), D8, D17, A22.
-///
-/// Each name is a link (when `onTag` is set) that opens the tag's page; clicking one never selects or plays
-/// the item. "+N" expands the line in place to show every tag, wrapping; it collapses again when the user
-/// clicks anywhere else.
+/// The grey line of tag names under a title ("Actor X, Actor Y, Actor Z, +3").
 struct TagSubtitle: View {
     let tags: [SubtitleTag]
     /// How many names show before "+N". 0 shows all.
@@ -88,7 +83,6 @@ struct TagSubtitle: View {
     }
 }
 
-/// A subtitle link: muted, white and underlined under the pointer.
 private struct SubtitleLinkStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Styled(configuration: configuration)
@@ -108,7 +102,7 @@ private struct SubtitleLinkStyle: ButtonStyle {
     }
 }
 
-/// Text form of a subtitle, for places where names are not links (search suggestions, A22).
+/// Text form of a subtitle, for places where names are not links (search suggestions).
 enum SubtitleText {
     static func summary(_ names: [String], limit: Int) -> String {
         let shown = limit > 0 ? Array(names.prefix(limit)) : names

@@ -2,10 +2,6 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// One item in the Library grid (page 4): thumbnail with duration; on hover, Play in the middle and Add to
-/// queue in the corner; title with ⋯; the tag subtitle.
-///
-/// Selected is not in the design; proposed: the card sits on `surfaceStrong`, like a selected row.
 struct MediaCard: View {
     let title: String
     let kind: MediaKind
@@ -25,7 +21,7 @@ struct MediaCard: View {
     var onAddToQueue: () -> Void = {}
     var menuItems: () -> [MenuItem] = { [] }
     var onTag: ((SubtitleTag) -> Void)?
-    /// The hover preview's frames (A24); `nil` for audio, which has none.
+    /// The hover preview's frames; `nil` for audio, which has none.
     var previewFrames: (() -> AsyncStream<Data>)?
 
     @State private var isHovered = false

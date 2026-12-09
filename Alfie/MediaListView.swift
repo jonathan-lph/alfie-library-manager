@@ -2,15 +2,10 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Library in list mode (pages 5, 12): rows under a column header (Title, Added At, duration), in the same
-/// sections as the grid. A click selects (opening the details) and a double-click plays; the row's hover
-/// buttons play it, add it to the queue or open its menu; ⌘/⇧-click extends the selection; ↑ ↓ move it; Esc
-/// clears it. The order comes from the Sort pill, not the column header.
 struct MediaListView: View {
     @Environment(AppModel.self) private var model
     let items: [MediaItem]
     let sections: [LibrarySection]
-    /// Whether any category is featured, for the subtitle rule (D8).
     let anyFeatured: Bool
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
@@ -116,7 +111,6 @@ struct MediaListView: View {
         .onDisappear { router.frames[rowID] = nil }
     }
 
-    /// Each item once, in the order the sections show them.
     private var displayOrder: [UUID] {
         var seen = Set<UUID>()
         return sections.flatMap(\.itemIDs).filter { seen.insert($0).inserted }

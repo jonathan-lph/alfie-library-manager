@@ -236,7 +236,6 @@ public final class CatalogueStore {
         save()
     }
 
-    /// Features a category, or stops featuring it (D8): featured categories come first and make up subtitles.
     public func setFeatured(_ featured: Bool, for category: TagCategory) {
         guard category.isFeatured != featured else { return }
         category.isFeatured = featured
@@ -249,7 +248,6 @@ public final class CatalogueStore {
         neighbour(of: category, by: step) != nil
     }
 
-    /// Moves `category` one place left (`step` -1) or right (+1) in the shown order (Move left, Move right).
     public func move(_ category: TagCategory, by step: Int) {
         guard let other = neighbour(of: category, by: step) else { return }
         let ordered = categories()
@@ -268,7 +266,7 @@ public final class CatalogueStore {
         return other.isFeatured == category.isFeatured ? other : nil
     }
 
-    /// Deletes the category and its tags (D22). Media loses those tags and keeps its files and other tags.
+    /// Deletes the category and its tags. Media loses those tags and keeps its files and other tags.
     public func delete(_ category: TagCategory) {
         for tag in category.tags {
             context.delete(tag)
@@ -279,7 +277,7 @@ public final class CatalogueStore {
 
     // MARK: Tags
 
-    /// Every tag belongs to a category (D21); names are unique within it.
+    /// Every tag belongs to a category; names are unique within it.
     @discardableResult
     public func createTag(named name: String, in category: TagCategory) throws -> Tag {
         let name = try Self.cleaned(name)
@@ -556,9 +554,7 @@ public final class CatalogueStore {
     }
 }
 
-/// What `createTag(named:in:tagging:)` did.
 public enum NewTagOutcome {
-    /// The tag was created and the items tagged with it.
     case created(Tag)
     /// The name was taken in the category: nothing changed, and this is the tag that has it.
     case existing(Tag)
@@ -576,7 +572,7 @@ public struct AddResult: Equatable, Sendable {
 
     public var addedCount: Int { added.count }
 
-    /// "Added 14, 3 already in queue", for the status bar.
+    /// "Added 14, 3 already in queue", for the toast.
     public func summary(listName: String = "queue") -> String {
         switch (added.count, skipped) {
         case (0, 0): return "Nothing to add"

@@ -2,10 +2,6 @@ import MediaCatalogueKit
 import SwiftData
 import SwiftUI
 
-/// The search field in the top bar, on every page (D11, design pages 2 and 11). Typing suggests tags and
-/// files in a dropdown under the field; it does not narrow the page. A tag opens its tag page; a file shows
-/// the Library with that item selected and its details open. ↑ and ↓ move the highlight, Return chooses it
-/// (with nothing highlighted it does nothing), Esc closes the dropdown and then leaves the field.
 struct TopBarSearch: View {
     @Environment(AppModel.self) private var model
     @Query(sort: \MediaItem.title) private var items: [MediaItem]

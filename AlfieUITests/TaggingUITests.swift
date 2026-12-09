@@ -3,9 +3,6 @@ import XCTest
 /// Tagging: categories, the details panel's tag fields and the Tags page.
 @MainActor
 final class TaggingUITests: AlfieUITestCase {
-    /// 3. Create the first category with the empty Tags page's Create Category button and add two tags with its
-    /// tag-plus field (the field stays for the next name; a taken name is refused); the details panel offers
-    /// them.
     func test03_createCategoryAndTag() {
         launch(tagged: false)
         showTags()
@@ -31,8 +28,6 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(chip("Jazz").exists)
     }
 
-    /// 4. Click a caption: the details panel opens; add two existing tags from Mood's field; both show as
-    /// chips and in the card's subtitle.
     func test04_detailPanelAddsExistingTags() {
         launch()
         select("Delta")
@@ -43,7 +38,6 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(card("Delta"), labelContains: "Focus")
     }
 
-    /// 5. ⌘-select Alpha and Charlie: a tag on only one is an outlined chip (A12); clicking it tags both.
     func test05_mixedChipTagsTheWholeSelection() {
         launch()
         select("Alpha")
@@ -55,7 +49,6 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(card("Charlie"), labelContains: "Chill")
     }
 
-    /// WP4 check: a chip changed with three items selected changes all three; its cross removes it from all.
     func test05b_chipChangesEveryItemOfAThreeItemSelection() {
         launch()
         select("Alpha")
@@ -76,10 +69,6 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(card("Bravo").label.contains("Focus"))
     }
 
-    /// 20. Tags page: Mood's column lists its tags by amount (Chill and Focus, two items each, before the
-    /// new, unused Calm), or by name either way round; the choice shows on the pill. A row's ⋯ opens the
-    /// tag menu, and the row keeps its buttons while the pointer is on the menu; Delete tag removes an unused
-    /// tag at once; dragging a tag onto another column moves it there.
     func test20_tagsPageAddsAndDeletesTags() {
         launch()
         showTags()
@@ -116,10 +105,6 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertEqual(tagNames(in: "Mood"), ["Chill"])
     }
 
-    /// 39. The category menu: Feature category puts the column first and fills its star (the star toggles it
-    /// too; hollow, it shows only on hover, filled always), and the subtitles then show only featured tags; Move left and Move right reorder, never across
-    /// featured ones; Rename…; Delete category asks first, naming its tags and items, then removes the tags
-    /// from the media.
     func test39_categoryMenuFeaturesMovesRenamesAndDeletes() {
         launch()
         showTags()
@@ -171,8 +156,6 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(card("Alpha"), labelContains: "Chill")
     }
 
-    /// 22. Typing a name that exists in the category offers that tag, not "create": picking it tags the
-    /// selection and adds no second tag.
     func test22_existingNameOffersTheExistingTag() {
         launch()
         select("Alpha")
@@ -191,8 +174,6 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(tagRow("focus").exists)
     }
 
-    /// 23. Right-clicking a chip opens the tag menu (A14): Rename… renames the tag everywhere; Delete tag, on a
-    /// tag in use, asks first, then deletes it.
     func test23_chipMenuRenamesAndDeletes() {
         launch()
         select("Alpha")
@@ -216,9 +197,6 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertFalse(card("Bravo").label.contains("Calm"))
     }
 
-    /// 36. "Create" in a category's dropdown makes a new tag there and tags the selection; clicking a
-    /// suggestion with the pointer adds it and the field keeps the focus; a click on a chip or on blank space
-    /// leaves the field; the chip's cross removes it.
     func test36_createTagFromTheDetailPanel() {
         launch()
         select("Delta")
@@ -260,8 +238,6 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(tagRow("Dreamy"))
     }
 
-    /// 37. The add-tag dropdown floats above everything in the window and stays inside it: with enough tags
-    /// it reaches down over the player bar, and its last row can still be clicked there.
     func test37_tagDropdownFloatsAboveThePlayerBar() {
         launch()
         select("Delta")

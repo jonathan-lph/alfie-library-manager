@@ -129,7 +129,6 @@ extension KeyChord {
 }
 
 extension View {
-    /// Applies the bound shortcut to a menu item, if it can be a key equivalent.
     @ViewBuilder
     func keyboardShortcut(for chord: KeyChord?) -> some View {
         if let shortcut = chord?.menuShortcut {
@@ -240,7 +239,6 @@ extension View {
         modifier(PlayerFrameReporter(key: key))
     }
 
-    /// The player's focus ring: obvious, since for audio it sits on a thin bar.
     func playerFocusRing(_ visible: Bool, cornerRadius: CGFloat = 6) -> some View {
         overlay {
             if visible {

@@ -21,6 +21,6 @@ and its figures in the commit body. Then the file is deleted; git keeps it.
 
 ## Current
 
-- [0001 Home list performance](0001-home-list-performance.md): custom list shipped; waiting on a hand check at 1,000 items.
 - [0002 Continuous integration](0002-continuous-integration.md): in progress.
-- [0003 Design revamp](0003-design-revamp.md): in progress; M0 to M10 done, M11 (Queue panel and playing screen) next.
+- [0004 Features awaiting design](0004-features-awaiting-design.md): pinned; Playlists,
+  a light theme and Settings as a page, each waiting for a design.

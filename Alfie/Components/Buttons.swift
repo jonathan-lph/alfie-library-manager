@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A square button showing one icon (design page 1). Every icon button in the app is one of these.
+/// A square button showing one icon. Every icon button in the app is one of these.
 struct IconButton: View {
     enum Style {
         /// Muted icon; `surface` behind it on hover, `surfaceStrong` when toggled on.
@@ -60,7 +60,7 @@ struct IconButton: View {
 }
 
 /// A rounded pill: idle is outlined ("Group", "Sort"); active is filled and shows its value
-/// ("Grouped by: **Publisher**"). Design pages 8 and 15.
+/// ("Grouped by: **Publisher**").
 struct PillButton: View {
     let icon: Icon
     let label: String
@@ -101,8 +101,7 @@ struct PillButton: View {
     }
 }
 
-/// An outlined button with rounded corners, for actions such as Import Media… or Stop. Capsule pills are kept
-/// for the Group and Sort controls only.
+/// An outlined button with rounded corners, for actions such as Import Media… or Stop.
 struct OutlineButton: View {
     let icon: Icon
     let label: String
@@ -137,7 +136,6 @@ struct OutlineButton: View {
     }
 }
 
-/// A row of icon buttons of which exactly one is on (grid / list switch, pages 8 and 12).
 struct IconToggleGroup<Value: Hashable>: View {
     struct Option {
         let value: Value

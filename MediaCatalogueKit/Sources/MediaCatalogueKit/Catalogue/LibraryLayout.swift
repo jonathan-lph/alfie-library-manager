@@ -1,6 +1,6 @@
 import Foundation
 
-/// How the Library groups its items (A9 in proposal 0003): not at all, or by the tags of one category.
+/// How the Library groups its items: not at all, or by the tags of one category.
 public enum LibraryGrouping: Equatable, Hashable, Sendable {
     case none
     case category(UUID)
@@ -43,7 +43,7 @@ public enum LibraryLayout {
     }
 
     /// The sections the Library shows. Grouped by a category: one per tag of it that any item carries,
-    /// A–Z (D23); an item with several of its tags appears in each; items with none come last, under
+    /// A–Z; an item with several of its tags appears in each; items with none come last, under
     /// "No <category>". `sort` orders the items inside each section.
     @MainActor
     public static func sections(
@@ -83,9 +83,9 @@ public enum LibraryLayout {
     }
 }
 
-/// The grey line of tag names under a title (D8): the tags of the featured categories, category by category
+/// The grey line of tag names under a title: the tags of the featured categories, category by category
 /// in their order, A–Z within each. While no category is featured, every tag, A–Z, so subtitles are not
-/// empty before the user features one (proposed; not in the design).
+/// empty before the user features one.
 public enum SubtitleTags {
     /// `anyFeatured`: whether any category in the catalogue is featured.
     @MainActor

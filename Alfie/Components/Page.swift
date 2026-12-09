@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A button beside a page's title, shown while the title is hovered (like a group heading's Add to queue).
 struct PageTitleAction {
     let icon: Icon
     let label: String
@@ -8,8 +7,6 @@ struct PageTitleAction {
     let action: () -> Void
 }
 
-/// A page's header (pages 8, 13, 15): optional back arrow, the title (with an optional hover button beside
-/// it), trailing controls (grid / list), and a row of controls below (pills).
 struct PageHeader<Trailing: View, Controls: View>: View {
     let title: String
     var onBack: (() -> Void)?
@@ -73,17 +70,16 @@ extension PageHeader where Controls == EmptyView {
     }
 }
 
-/// A group or category heading ("Production House A", "Publisher" with its count), pages 8 and 15.
+/// A group or category heading ("Production House A", "Publisher" with its count).
 struct SectionHeading<Trailing: View>: View {
     let title: String
     var count: Int?
-    /// A category's featured star before the count (D8): hollow, filled once featured; a click toggles it.
+    /// A category's featured star before the count: hollow, filled once featured; a click toggles it.
     /// `nil` draws no star.
     var isStarred: Bool?
     /// Whether a hollow star shows: the caller passes the heading's hover. A filled star always shows.
     var showsHollowStar = true
     var onStar: () -> Void = {}
-    /// Identifier of the star button.
     var starIdentifier = "section-star"
     @ViewBuilder var trailing: Trailing
 
@@ -121,7 +117,7 @@ extension SectionHeading where Trailing == EmptyView {
     }
 }
 
-/// The seekable line on the player bar's top edge (page 3, A20): click or drag to seek; it thickens under
+/// The seekable line on the player bar's top edge: click or drag to seek; it thickens under
 /// the pointer.
 struct ProgressLine: View {
     /// 0...1
@@ -168,7 +164,6 @@ struct ProgressLine: View {
     }
 }
 
-/// The volume bar in the player bar (page 3): a thin track filled to the level; click or drag to set it.
 struct VolumeSlider: View {
     /// 0...1
     @Binding var value: Double
@@ -196,8 +191,7 @@ struct VolumeSlider: View {
     }
 }
 
-/// A short message above the player bar (D13), optionally with progress and a button (import: Stop).
-/// Not in the design; proposed.
+/// A short message above the player bar, optionally with progress and a button (import: Stop).
 struct Toast: View {
     let message: String
     /// 0...1, or `nil` for no progress line.
@@ -238,8 +232,8 @@ struct Toast: View {
     }
 }
 
-/// What an empty page or panel shows (D4): an icon on a tile, a title, a muted line saying what to do, and
-/// optionally a button. Centred in the space it is given. Not in the design; proposed.
+/// What an empty page or panel shows: an icon on a tile, a title, a muted line saying what to do, and
+/// optionally a button. Centred in the space it is given.
 struct EmptyState: View {
     let icon: Icon
     let title: String

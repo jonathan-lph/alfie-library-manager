@@ -2,7 +2,7 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// One item in the Library list (page 5): kind icon, swapped for Play on hover or selection; title and tag
+/// One item in the Library list: kind icon, swapped for Play on hover or selection; title and tag
 /// subtitle; Added At; duration; Add to queue and ⋯ on hover or selection.
 struct MediaListRow: View {
     let title: String
@@ -93,7 +93,7 @@ struct MediaListRow: View {
     }
 }
 
-/// The header above a `MediaListRow` list (page 12): Title, Added At, and a clock for duration.
+/// The header above a `MediaListRow` list: Title, Added At, and a clock for duration.
 struct ColumnHeader: View {
     @Environment(\.listColumns) private var columns
 
@@ -119,9 +119,9 @@ struct ColumnHeader: View {
     }
 }
 
-/// One item in the Queue panel (page 6): thumbnail with Play on hover; title and subtitle; Play next and
+/// One item in the Queue panel: thumbnail with Play on hover; title and subtitle; Play next and
 /// Remove from queue on hover (Play next is left out on the current item). The current item's title is
-/// semibold (not in the design; proposed). A right-click opens `menuItems`.
+/// semibold. A right-click opens `menuItems`.
 struct QueueRow: View {
     let title: String
     let kind: MediaKind
@@ -192,7 +192,7 @@ struct QueueRow: View {
     }
 }
 
-/// One tag on the Tags page (page 10): its item count, name, and on hover Add to queue and ⋯.
+/// One tag on the Tags page: its item count, name, and on hover Add to queue and ⋯.
 struct TagRow: View {
     let name: String
     let count: Int
@@ -243,7 +243,7 @@ struct TagRow: View {
     }
 }
 
-/// A search suggestion (page 11): a tag, or a file with its tag summary as plain text (A22).
+/// A search suggestion: a tag, or a file with its tag summary as plain text.
 struct SuggestionRow: View {
     enum Kind {
         case tag
@@ -342,6 +342,5 @@ struct ListColumns: Equatable {
 }
 
 extension EnvironmentValues {
-    /// The list's column widths, set by the list for its header and rows.
     @Entry var listColumns = ListColumns()
 }

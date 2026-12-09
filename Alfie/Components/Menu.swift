@@ -1,11 +1,10 @@
 import AppKit
 import SwiftUI
 
-// Custom menus (A4): the same panel for ⋯ buttons and right-click, drawn with the design tokens instead of
+// Custom menus: the same panel for ⋯ buttons and right-click, drawn with the design tokens instead of
 // NSMenu. Keyboard: ↑ ↓ move, Return or Space choose, → opens a submenu, ← closes it, Esc closes all.
 // Each row is a button with an identifier `menu-item-<title>`, so VoiceOver and the UI tests find it.
 
-/// One entry of a custom menu.
 struct MenuItem: Identifiable {
     enum Kind {
         case action(@MainActor () -> Void)
@@ -30,7 +29,6 @@ struct MenuItem: Identifiable {
         MenuItem(title: title, icon: icon, isDestructive: destructive, isEnabled: enabled, kind: .action(perform))
     }
 
-    /// One option of a choice; `checked` marks the current one.
     static func option(_ title: String, checked: Bool, perform: @escaping @MainActor () -> Void) -> MenuItem {
         MenuItem(title: title, isChecked: checked, kind: .action(perform))
     }
@@ -54,11 +52,10 @@ struct MenuItem: Identifiable {
     var identifier: String { "menu-item-\(title)" }
 }
 
-/// The look of one menu row: optional icon, title, chevron for a submenu.
 struct MenuRow: View {
     let item: MenuItem
     let isHighlighted: Bool
-    /// Reserve the icon column even without an icon, so titles line up (page 15).
+    /// Reserve the icon column even without an icon, so titles line up.
     var reservesIcon = true
 
     var body: some View {
@@ -89,7 +86,6 @@ struct MenuRow: View {
     }
 }
 
-/// The raised surface menus and the search dropdown sit on.
 struct DropdownSurface<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -100,7 +96,6 @@ struct DropdownSurface<Content: View>: View {
     }
 }
 
-/// A whole menu. Used inside a `MenuWindow`, and in the gallery on its own.
 struct MenuPanel: View {
     let items: [MenuItem]
     /// Depth in the stack of open menus (0 = top level). Set by the presenter.
@@ -225,7 +220,6 @@ struct MenuPanel: View {
 }
 
 extension MenuPanel {
-    /// Height of a separator: the line and its padding.
     static let separatorHeight = Metrics.divider + 2 * Spacing.xs
 
     /// Distance from the panel's top to the top of row `index`. Rows and separators have fixed heights, so
@@ -477,7 +471,6 @@ final class MenuPresenter {
 
 // MARK: - Sources
 
-/// Finds the screen rect of the view it is attached to.
 @MainActor
 final class MenuAnchor {
     fileprivate weak var view: NSView?
@@ -505,7 +498,6 @@ final class MenuAnchor {
     }
 }
 
-/// Points a `MenuAnchor` at the view it sits behind.
 struct MenuAnchorTarget: NSViewRepresentable {
     let anchor: MenuAnchor
 
@@ -520,7 +512,6 @@ struct MenuAnchorTarget: NSViewRepresentable {
     }
 }
 
-/// Gives its content a `MenuAnchor` for the content's own frame, to open a menu below it.
 struct WithMenuAnchor<Content: View>: View {
     @State private var anchor = MenuAnchor()
     @ViewBuilder let content: (MenuAnchor) -> Content
@@ -530,7 +521,7 @@ struct WithMenuAnchor<Content: View>: View {
     }
 }
 
-/// The ⋯ button that opens a menu (pages 8, 12, 15). While the menu shows, the button looks pressed and the
+/// The ⋯ button that opens a menu. While the menu shows, the button looks pressed and the
 /// view around it that set `tracksMenuOpen` keeps its hover look.
 struct MenuButton: View {
     var icon: Icon = .ellipsis

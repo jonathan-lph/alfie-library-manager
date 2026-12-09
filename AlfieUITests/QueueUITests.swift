@@ -1,9 +1,8 @@
 import XCTest
 
-/// The queue: adding, dragging, reordering, removing. (Playlists are deferred, D14 in proposal 0003.)
+/// The queue: adding, dragging, reordering, removing.
 @MainActor
 final class QueueUITests: AlfieUITestCase {
-    /// 7 (first half). Add to Queue on Chill: the queue holds 2. On Focus: 3, one already in queue.
     func test07_addTagsToQueue() {
         launch()
         waitFor(queueCount: 0)
@@ -15,7 +14,6 @@ final class QueueUITests: AlfieUITestCase {
         waitUntil("the toast hides itself", timeout: 10) { !element("toast").exists }
     }
 
-    /// 7 (second half). Clear, then drag Chill from the Tags page onto the player bar: the queue holds 2.
     func test07b_dragATagOntoTheQueue() {
         launch()
         addTagToQueue("Chill")
@@ -30,7 +28,6 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(queueCount: 2)
     }
 
-    /// 8. Add Delta through its context menu; the Queue panel lists four items in order.
     func test08_queuePageListsItemsInOrder() {
         launch()
         buildFourItemQueue()
@@ -39,7 +36,6 @@ final class QueueUITests: AlfieUITestCase {
         XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
     }
 
-    /// WP5 check: the queue can be reordered by dragging in the Queue panel.
     func test08b_queueCanBeReordered() {
         launch()
         buildFourItemQueue()
@@ -61,13 +57,12 @@ final class QueueUITests: AlfieUITestCase {
         XCTAssertEqual(order.filter { $0 != "Delta" }, ["Alpha", "Bravo", "Charlie"])
     }
 
-    /// 9. Play Charlie while Alpha plays: Charlie plays, the queue still has four.
     func test09_playNowJumpsWithinTheQueue() {
         launch()
         buildFourItemQueue()
         play("Alpha")
         waitFor(nowPlaying: "Alpha")
-        // Audio plays where the user is, and Play leaves the Queue panel as it was (D20).
+        // Audio plays where the user is, and Play leaves the Queue panel as it was.
         XCTAssertTrue(element("library-page").exists)
         XCTAssertFalse(element("right-panel").exists)
         play("Charlie")
@@ -75,7 +70,6 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(queueCount: 4)
     }
 
-    /// 10. Remove the playing item in the Queue panel: the next one plays.
     func test10_removingThePlayingItemPlaysTheNext() {
         launch()
         buildFourItemQueue()
@@ -92,9 +86,6 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(queueCount: 3)
     }
 
-    /// 41. The Queue panel (pages 6, 14): the current item on top, then "Playing next". A row's Play next
-    /// moves it to just after the current item; Remove takes it out; Play over its thumbnail plays it; Clear
-    /// empties the queue.
     func test41_queueRowActionsAndClear() {
         launch()
         buildFourItemQueue()

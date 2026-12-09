@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// A text field with a search icon (pages 2, 8 and 15). `large` sits in the top bar; `small` adds a tag inside
+/// A text field with a search icon. `large` sits in the top bar; `small` adds a tag inside
 /// the detail panel; `medium`, as tall as a tag row, names a new tag on the Tags page. Arrow keys, Return
 /// and Esc are passed to the owner so it can drive a dropdown.
 struct SearchField: View {
     enum Size {
-        /// The top bar's.
         case large
-        /// A row's height and text: the Tags page's new-tag field (page 15).
+        /// A row's height and text: the Tags page's new-tag field.
         case medium
         /// A chip's height: the details panel's add-tag field.
         case small
@@ -39,7 +38,7 @@ struct SearchField: View {
     /// does not jump).
     var onKey: (Key) -> Bool = { _ in false }
     var identifier = "search-field"
-    /// The leading icon: a magnifier, or the tag-plus of a new-tag field (page 15).
+    /// The leading icon: a magnifier, or the tag-plus of a new-tag field.
     var icon: Icon = .search
     /// Fill the width offered (a column) instead of the size's own width.
     var fillsWidth = false

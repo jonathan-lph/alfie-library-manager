@@ -54,7 +54,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 5. ⌘-select Alpha and Charlie: Chill, on only Alpha, is an outlined chip ("on some
    selected items"); clicking it tags both. 5b. The same with three items, then the
    chip's × removes the tag from all three.
-6. Retired with multi-tag narrowing (proposal 0003, D5).
+6. Retired with multi-tag narrowing.
 7. "Add to Queue" on Chill (Tags page): the queue holds 2. On Focus: 3, and the toast
    reports one already in queue, then hides itself. 7b. Clear, then drag Chill onto the player bar: 2.
 8. Add Delta through its context menu; the Queue panel lists four items in order.
@@ -63,7 +63,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
    audio leaves the Library showing and opens no panel.
 10. Remove the playing item with its row's right-click menu in the Queue panel: the next
     one, Delta, plays, and moving on to a video does not open the playing screen.
-11. Retired with the playlist UI (D14).
+11. Retired with the playlist UI.
 12. Not an E2E test: queue persistence across relaunch is covered by the kit's unit
     tests.
 13. Delta shows a thumbnail and no video in the Library. Playing it opens the playing
@@ -89,11 +89,11 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     Calm, Chill, Focus. Calm's ⋯ menu keeps the row's buttons while the pointer is on the
     menu; Delete tag removes it without asking; dragging Focus onto a new Genre column
     moves it there.
-21. Retired with the playlist UI (D14).
+21. Retired with the playlist UI.
 22. Typing "focus" in Mood's field offers the
     existing Focus and no "create" row; Return tags Alpha with it, and the Tags page
     still has one Focus.
-23. Right-clicking a chip opens the tag menu (A14): Rename… renames the tag everywhere;
+23. Right-clicking a chip opens the tag menu: Rename… renames the tag everywhere;
     Delete tag asks first (it is on media), then deletes it.
 24. The list's sort, chosen with the Sort pill (Added At, Descending), survives leaving
     the Library.
@@ -116,11 +116,11 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 33. Group by Mood: headings Chill, Focus, No Mood in that order, Bravo under two of
     them (a screenshot `grouped-by-mood` is kept). Sort descending reorders within a
     group; a heading's hover button (only on hover) queues its group, Chill then Focus
-    (Bravo once); Group ▸ None removes the headings. A card's ⋯ menu offers A10's four
+    (Bravo once); Group ▸ None removes the headings. A card's ⋯ menu offers its four
     actions, and clicking ⋯ does not select the card.
 34. Resting the pointer on Delta's thumbnail plays its preview frames (the thumbnail's
     value turns "preview"); leaving restores the poster frame. Audio cards have none.
-35. The list: Delta's ⋯ menu offers A10's four actions and Bravo's Add to queue queues
+35. The list: Delta's ⋯ menu offers its four actions and Bravo's Add to queue queues
     it, and neither opens the details (a button's click never reaches its row); a click
     on Charlie's row opens them; hover Alpha's row, Play; grouped by Mood, each of the
     three groups has its own column header.

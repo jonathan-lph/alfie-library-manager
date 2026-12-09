@@ -3,7 +3,6 @@ import XCTest
 /// The Library: browsing, search, grid and list, sort, tag limit and dates.
 @MainActor
 final class LibraryUITests: AlfieUITestCase {
-    /// 1. The Library lists the four seeded items; the header's switch goes Grid ↔ List and keeps the count.
     func test01_gridAndListShowTheSameItems() {
         launch(tagged: false)
         waitFor(element("card-Alpha"))
@@ -15,9 +14,6 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(itemCount: 4)
     }
 
-    /// 2. Search suggests tags and files without narrowing the Library (D11). A tag opens its tag page; a
-    /// file shows the Library with it selected and its details open; Return with nothing highlighted does
-    /// nothing; ⌘F puts the caret in the field.
     func test02_searchSuggestsTagsAndFiles() {
         launch()
         search("fo")
@@ -54,8 +50,6 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(element("suggestion-file-Delta"))
     }
 
-    /// 13b. Clicking a thumbnail selects the card and opens the details panel without playing it; a
-    /// double-click does not play either.
     func test13b_thumbnailSelectsAndHoverButtonsAct() {
         launch()
         // Off-centre: the middle of the thumbnail is the hover Play button.
@@ -86,8 +80,6 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Charlie")
     }
 
-    /// 24. The list's sort comes from the Sort pill and survives leaving the Library: Added At, newest first,
-    /// is still applied on return.
     func test24_listSortIsKeptAcrossPages() {
         launch(tagged: false)
         setViewMode("List")
@@ -103,8 +95,6 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertEqual(listTitlesInOrder(), ["Delta", "Charlie", "Bravo", "Alpha"])
     }
 
-    /// 25. Delta's embedded creation date shows in the tag panel; the audio items, which have none, leave it
-    /// empty. Sorting by Date Created, newest first, puts Delta first and the undated items after it, A–Z.
     func test25_dateCreatedFromMetadata() {
         launch(tagged: false)
         select("Delta")
@@ -123,8 +113,6 @@ final class LibraryUITests: AlfieUITestCase {
         waitUntil("Delta first") { listTitlesInOrder() == ["Delta", "Alpha", "Bravo", "Charlie"] }
     }
 
-    /// 26. A card's subtitle shows three tags then "+N", which expands it; Settings ▸ General changes the
-    /// limit, All removes "+N".
     func test26_tagLimitSetting() {
         launch()
         select("Bravo")
@@ -133,7 +121,7 @@ final class LibraryUITests: AlfieUITestCase {
         }
         // Bravo: Calm, Chill, Deep, Focus.
         waitFor(card("Bravo"), labelContains: "+1")
-        // "+1" expands the subtitle in place (D17).
+        // "+1" expands the subtitle in place.
         XCTAssertFalse(element("card-subtitle-Bravo-Focus").exists)
         element("card-subtitle-Bravo-more").click()
         waitFor(element("card-subtitle-Bravo-Focus"))
@@ -151,9 +139,6 @@ final class LibraryUITests: AlfieUITestCase {
         }
     }
 
-    /// 33. Group by Mood: a heading per tag, A–Z, with Bravo under both of its tags and Delta under "No Mood".
-    /// Sort descending reorders inside each group. A heading's hover button queues its group. The card's ⋯
-    /// menu offers A10's actions.
     func test33_groupSortAndCardMenu() {
         launch()
         element("library-group").click()
@@ -204,8 +189,6 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertFalse(element("tag-panel").exists)
     }
 
-    /// 34. Resting the pointer on a video card plays its preview frames (A24); leaving shows the poster frame
-    /// again. Audio cards have none.
     func test34_hoverPreview() {
         launch()
         let delta = element("card-thumb-Delta")
@@ -219,9 +202,6 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertNotEqual(element("card-thumb-Alpha").value as? String, "preview")
     }
 
-    /// 35. The list (page 12): ⋯ offers A10's actions and Add to queue queues the row, neither selecting it;
-    /// a click selects a row and opens the details; the row's hover Play plays it. Grouped, each group has its
-    /// own header.
     func test35_listRows() {
         launch()
         setViewMode("List")
@@ -261,8 +241,6 @@ final class LibraryUITests: AlfieUITestCase {
         waitUntil("a header per group") { headers.count == 3 }
     }
 
-    /// 42. With nothing imported: the Library says so and offers Import; the Queue panel says it is empty; the
-    /// Tags page offers Create Category, and a new category's column says it has no tags.
     func test42_emptyStates() {
         launchEmpty()
         let library = element("empty-state")
@@ -282,9 +260,6 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertFalse(element("empty-state").exists, "the page shows the column once a category exists")
     }
 
-    /// 43. The small grid shows the same cards two thirds as wide. On a tag page the title's hover button queues
-    /// every item on it. Play now from the menu of one of several selected cards queues them all and plays
-    /// that card.
     func test43_smallGridTagPageQueueAllAndPlayNowOnASelection() {
         launch()
         let thumb = element("card-thumb-Alpha")

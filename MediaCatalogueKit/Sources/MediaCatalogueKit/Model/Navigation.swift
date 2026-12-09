@@ -1,15 +1,13 @@
 import Foundation
 
-/// A page in the window's content area.
 public enum Route: Hashable, Sendable {
     case library
     case tags
-    /// One tag's items.
     case tag(UUID)
-    /// The current item playing in the content area (D20 in proposal 0003).
+    /// The current item playing in the content area.
     case playing
 
-    /// The rail item highlighted on this page. A tag page keeps Library highlighted (A15 in proposal 0003);
+    /// The rail item highlighted on this page. A tag page keeps Library highlighted;
     /// the playing screen belongs to no rail item.
     public var railItem: RailItem? {
         switch self {
@@ -20,7 +18,6 @@ public enum Route: Hashable, Sendable {
     }
 }
 
-/// The items in the navigation rail.
 public enum RailItem: Hashable, Sendable, CaseIterable {
     case library, tags
 
@@ -42,7 +39,7 @@ public struct NavigationHistory: Equatable, Sendable {
         stack.last { $0 != .playing } ?? .library
     }
 
-    /// The rail item to highlight: the page's (the design draws the playing screen with Library lit).
+    /// The rail item to highlight: the page's, also under the playing screen.
     public var railItem: RailItem {
         page.railItem ?? .library
     }

@@ -2,13 +2,9 @@ import AppKit
 import MediaCatalogueKit
 import Observation
 
-/// Full screen for a video (D7): only the player bar's button enters it. The window shows the video and the
-/// player bar alone, and, outside UI tests, goes into macOS full screen. Esc, the button again, or leaving
-/// macOS full screen returns to the playing screen; so does playback moving on to audio or stopping.
 @MainActor
 @Observable
 final class FullScreenController {
-    /// The video fills the window, with only the player bar beneath it.
     private(set) var isFullScreen = false
     /// Whether this put the window into macOS full screen, so it only takes it out again in that case.
     @ObservationIgnored private var enteredWindowFullScreen = false
@@ -29,12 +25,10 @@ final class FullScreenController {
         }
     }
 
-    /// Called when the current item changes.
     func playbackDidChange() {
         if playback.currentItem?.kind != .video { exit() }
     }
 
-    /// The player bar's full-screen button.
     func toggle() {
         if isFullScreen { exit() } else { enter() }
     }
@@ -48,7 +42,6 @@ final class FullScreenController {
         window.toggleFullScreen(nil)
     }
 
-    /// Back to the window as it was. Playback carries on.
     func exit() {
         guard isFullScreen else { return }
         isFullScreen = false

@@ -3,7 +3,7 @@ import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
-/// The components page of the design gallery: every M2 component in every state, with sample data. The
+/// The components page of the design gallery: every component in every state, with sample data. The
 /// "live" samples react to the pointer and keyboard; the others are forced into one state each.
 struct ComponentGallery: View {
     @State private var viewMode = "grid"

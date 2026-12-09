@@ -1,7 +1,6 @@
 import Foundation
 
-/// Decides which items a page shows: those carrying one tag (a tag page), or all of them. Search no longer
-/// narrows a page (D11 in proposal 0003); it suggests tags and files instead (`SearchSuggestions`).
+/// Decides which items a page shows: those carrying one tag (a tag page), or all of them.
 public struct CatalogueQuery: Equatable, Sendable {
     /// Only items with this tag; `nil` for every item.
     public var tagID: UUID?
@@ -95,7 +94,7 @@ public enum SearchSuggestions {
     }
 }
 
-/// What a category's add-tag field in the detail panel offers (A11): the category's tags that the selection
+/// What a category's add-tag field in the detail panel offers: the category's tags that the selection
 /// does not all have yet, matching what was typed, and whether to offer creating a tag of that name.
 public enum TagSuggestions {
     /// The tags of `category` not in `applied` (the tags every selected item has) whose name matches `text`;

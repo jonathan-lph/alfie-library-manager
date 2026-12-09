@@ -61,8 +61,7 @@ struct AlfieApp: App {
     }
 }
 
-/// The user's appearance override. `system` follows macOS light/dark. The app is dark only for now (D1 in
-/// proposal 0003): the setting is hidden and `dark` is applied at launch; a light theme brings it back.
+/// The user's appearance override. Hidden while the app is dark only: `dark` is applied at launch.
 enum AppearanceMode: String, CaseIterable, Identifiable {
     case system, light, dark
 

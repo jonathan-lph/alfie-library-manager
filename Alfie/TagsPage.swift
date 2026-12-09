@@ -1,9 +1,6 @@
 import MediaCatalogueKit
 import SwiftUI
 
-/// The Tags page (pages 10, 15): the Sort pill, then one column per category in a row that scrolls sideways
-/// (A16), featured first, ending with the Create category tile. Each column lists its tags with their item
-/// counts; dragging a tag onto another column moves it there.
 struct TagsPage: View {
     @Environment(AppModel.self) private var model
     let categories: [TagCategory]
@@ -40,8 +37,6 @@ struct TagsPage: View {
         .scrollIndicators(.automatic)
     }
 
-    /// "Sorted by: Amount" or "Name" (A16), always showing its key; the menu also offers the direction, as the
-    /// Library's Sort does.
     private var sortPill: some View {
         WithMenuAnchor { anchor in
             PillButton(icon: .arrowDownUp, label: "Sorted by", value: Self.title(model.tagSort.key)) {
@@ -70,8 +65,6 @@ struct TagsPage: View {
     }
 }
 
-/// One category: its heading (name; on hover the add-tag and ⋯ buttons; the star, filled when featured and
-/// otherwise hollow on hover only; the tag count), an inline field while adding a tag (A17), then its tags.
 private struct CategoryColumn: View {
     @Environment(AppModel.self) private var model
     let category: TagCategory
@@ -173,8 +166,6 @@ private struct CategoryColumn: View {
     }
 }
 
-/// The field the tag-plus button opens (A17): Return adds the tag and keeps the field for the next one; Esc,
-/// Return on an empty field, or a click elsewhere closes it.
 private struct NewTagField: View {
     @Environment(AppModel.self) private var model
     let category: TagCategory
@@ -244,7 +235,6 @@ private struct NewTagField: View {
     }
 }
 
-/// The last column (page 15): an outlined tile that names a new category.
 private struct CreateCategoryTile: View {
     let action: () -> Void
 

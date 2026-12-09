@@ -1,8 +1,8 @@
 #if DEBUG
 import SwiftUI
 
-/// Debug-only window showing every design token and, from M2, every component in every state. It is the
-/// visual acceptance for the design system (proposal 0003, M1 and M2). Open it with Debug ▸ Design Gallery.
+/// Debug-only window showing every design token and every component in every state. Open it with
+/// Debug ▸ Design Gallery.
 struct DesignGallery: View {
     static let windowID = "design-gallery"
 

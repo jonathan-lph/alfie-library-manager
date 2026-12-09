@@ -20,7 +20,6 @@ class AlfieUITestCase: XCTestCase {
         waitFor(itemCount: 4)
     }
 
-    /// Launches with nothing in the catalogue: the empty states.
     func launchEmpty() {
         launch(scenario: "empty")
         waitFor(itemCount: 0)
@@ -50,7 +49,7 @@ class AlfieUITestCase: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) not found", file: file, line: line)
     }
 
-    /// The page's item count, which only VoiceOver reads (the page title's value; the design draws none).
+    /// The page's item count, which only VoiceOver reads (the page title's value).
     func waitFor(itemCount: Int, file: StaticString = #filePath, line: UInt = #line) {
         waitFor(label: "\(itemCount) \(itemCount == 1 ? "item" : "items")", of: element("page-title"), file: file, line: line)
     }
@@ -69,10 +68,8 @@ class AlfieUITestCase: XCTestCase {
         waitFor(label: "Queue, \(count) items", of: queueButton, file: file, line: line)
     }
 
-    /// A tag's row on the Tags page.
     func tagRow(_ name: String) -> XCUIElement { element("tag-row-\(name)") }
 
-    /// A category's column on the Tags page.
     func column(_ category: String) -> XCUIElement { element("category-\(category)") }
 
     /// Hovers a category's heading on the Tags page, so its hover buttons draw, and returns one:
@@ -105,7 +102,6 @@ class AlfieUITestCase: XCTestCase {
         return button
     }
 
-    /// Clears the queue with the Queue panel's Clear, shown while its header is hovered.
     func clearQueue() {
         clickHoverButton(hoverButton("queue-clear", over: "queue-header", from: "player-bar"))
     }
@@ -210,7 +206,6 @@ class AlfieUITestCase: XCTestCase {
 
     var searchField: XCUIElement { element("search-field") }
 
-    /// Replaces the top bar's search text; suggestions appear under it.
     func search(_ text: String) {
         let field = searchField
         waitFor(field)
@@ -220,7 +215,6 @@ class AlfieUITestCase: XCTestCase {
         if !text.isEmpty { field.typeText(text) }
     }
 
-    /// The page header's grid / list switch.
     func setViewMode(_ label: String) {
         let button = element(["Grid": "view-grid", "Small Grid": "view-small-grid"][label] ?? "view-list")
         waitFor(button)
@@ -253,7 +247,6 @@ class AlfieUITestCase: XCTestCase {
         waitFor(element("tags-page"))
     }
 
-    /// Opens the Queue panel from the player bar, unless it is open already.
     func openQueuePanel() {
         if !element("queue-list").exists { queueButton.click() }
         waitFor(element("queue-list"))
@@ -301,7 +294,6 @@ class AlfieUITestCase: XCTestCase {
         XCTAssertTrue(condition(), description, file: file, line: line)
     }
 
-    /// Hovers a card and clicks its Play button.
     func play(_ title: String) {
         hoverButton("play", title).click()
     }
@@ -327,7 +319,6 @@ class AlfieUITestCase: XCTestCase {
         return button
     }
 
-    /// Moves the pointer off the panel and back onto a row.
     func hoverRow(_ identifier: String) {
         element("panel-title").hover()
         let row = element(identifier)
@@ -367,7 +358,6 @@ class AlfieUITestCase: XCTestCase {
         waitFor(element("page-title"))
     }
 
-    /// Adds a tag's items to the queue from its row's menu on the Tags page.
     func addTagToQueue(_ name: String) {
         showTags()
         let row = tagRow(name)
@@ -397,7 +387,6 @@ class AlfieUITestCase: XCTestCase {
         closeSettings()
     }
 
-    /// Chooses an entry in the Sort pill's menu ("Added At", "Descending", …).
     func chooseSort(_ title: String) {
         element("library-sort").click()
         let item = app.buttons["menu-item-\(title)"].firstMatch
@@ -405,7 +394,6 @@ class AlfieUITestCase: XCTestCase {
         item.click()
     }
 
-    /// The list's rows, top to bottom, by title.
     func listTitlesInOrder() -> [String] {
         let parts = ["row-play-", "row-queue-", "row-more-", "row-subtitle-"]
         return app.windows.firstMatch.descendants(matching: .any)

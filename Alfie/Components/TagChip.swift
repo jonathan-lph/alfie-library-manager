@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// An applied tag in the detail panel: its name and a cross that removes it (page 8). The outlined variant
-/// marks a tag that only some of the selected items have (A12): clicking the chip adds it to all of them.
+/// An applied tag in the detail panel: its name and a cross that removes it. The outlined variant
+/// marks a tag that only some of the selected items have: clicking the chip adds it to all of them.
 struct TagChip: View {
     enum Variant {
-        /// Every selected item has the tag.
         case applied
-        /// Only some of them do.
         case partial
     }
 

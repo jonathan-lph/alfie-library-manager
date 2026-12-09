@@ -3,9 +3,7 @@ import MediaCatalogueKit
 import Observation
 import SwiftData
 
-/// How the Library shows media. Remembered across launches.
 enum LibraryViewMode: String, CaseIterable, Identifiable {
-    /// The grid; `smallGrid` is the same with thumbnails two thirds as wide.
     case grid, smallGrid, list
 
     /// Named before Home became the Library; kept so the stored choice carries over.
@@ -13,16 +11,13 @@ enum LibraryViewMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
-/// What the right-hand panel shows. One panel at a time shares the slot (A7 in proposal 0003).
 enum RightPanel: Equatable {
-    /// The selection's tags and metadata (Library and tag pages).
     case details
-    /// The queue, on any page.
     case queue
 }
 
 /// The right panel's width: one value, shared by every panel, kept between `minimum` and half the window
-/// (A23). It opens at `initialShare` of the window until the user resizes it; a resized width is remembered
+/// It opens at `initialShare` of the window until the user resizes it; a resized width is remembered
 /// across launches.
 enum RightPanelWidth {
     static let storageKey = "rightPanelWidth"
@@ -34,13 +29,11 @@ enum RightPanelWidth {
         windowWidth * initialShare
     }
 
-    /// `width` limited to what a window `windowWidth` wide allows.
     static func clamped(_ width: CGFloat, windowWidth: CGFloat) -> CGFloat {
         min(max(width, minimum), max(minimum, windowWidth / 2))
     }
 }
 
-/// Composition root and window-level UI state.
 @MainActor
 @Observable
 final class AppModel {
@@ -53,7 +46,6 @@ final class AppModel {
     let isUITesting: Bool
     let keyboard: KeyboardSettings
     let fullScreen: FullScreenController
-    /// Hover-preview frames on disk (A24): the caches folder, or a throwaway folder under UI tests.
     @ObservationIgnored private(set) lazy var previews: PreviewFrames = isUITesting
         ? PreviewFrames(directory: FileManager.default.temporaryDirectory.appending(path: "AlfieUITestPreviews"))
         : .inCaches()
@@ -67,16 +59,12 @@ final class AppModel {
     /// Where the player's parts are in the window, for focus tracking.
     @ObservationIgnored var playerFrames: [String: CGRect] = [:]
 
-    /// The page showing, and the pages Back returns to.
     private(set) var history = NavigationHistory()
     var route: Route { history.current }
     /// Bumped by Find (⌘F); the top bar's search field takes focus when it changes.
     private(set) var searchFocusRequest = 0
-    /// An item a search result asked the Library to scroll to.
     private(set) var reveal: RevealRequest?
-    /// Selected media IDs on the Library or a tag page.
     var selection: Set<UUID> = []
-    /// The open right-hand panel, if any.
     var rightPanel: RightPanel?
     /// The right panel's width as the user resized it; `nil` until then, when it is `RightPanelWidth.initial`.
     /// `RightPanelWidth.clamped` fits it to the window.
@@ -101,13 +89,11 @@ final class AppModel {
             if !isUITesting { UserDefaults.standard.set(librarySort.stored, forKey: LibrarySort.storageKey) }
         }
     }
-    /// The Library's grouping (A9): none, or a category's tags. The tag page has none (A15).
     var libraryGrouping: LibraryGrouping {
         didSet {
             if !isUITesting { UserDefaults.standard.set(libraryGrouping.stored, forKey: LibraryGrouping.storageKey) }
         }
     }
-    /// How the Tags page orders each category's tags (A16).
     var tagSort: TagSort {
         didSet {
             if !isUITesting { UserDefaults.standard.set(tagSort.stored, forKey: TagSort.storageKey) }
@@ -115,14 +101,10 @@ final class AppModel {
     }
 
     var isImporting = false
-    /// The message the toast above the player bar shows (D13): it hides itself after a few seconds, and a new
-    /// message replaces it.
     var toastMessage: ToastMessage?
-    /// Set while an import runs; the toast shows its progress and Stop instead of a message.
     var importProgress: ImportProgress?
     @ObservationIgnored private var importTask: Task<Void, Never>?
     var errorMessage: String?
-    /// A tag deletion or merge waiting for the user's yes (the tag menu, A14).
     var tagConfirmation: TagConfirmation?
 
     init() {
@@ -182,7 +164,6 @@ final class AppModel {
 
     // MARK: Navigation
 
-    /// A rail item: its page, afresh.
     func select(_ item: RailItem) {
         guard history.stack != [item.route] else { return }
         let left = (route, pageRoute)
@@ -190,7 +171,6 @@ final class AppModel {
         pageDidChange(from: left.0, page: left.1)
     }
 
-    /// Opens a page from the current one; Back returns here.
     func open(_ route: Route) {
         guard route != self.route else { return }
         let left = (self.route, pageRoute)
@@ -205,9 +185,6 @@ final class AppModel {
         pageDidChange(from: left.0, page: left.1)
     }
 
-    /// A new page starts with nothing selected. The Queue panel stays; the other panels belong to their page.
-    /// The playing screen is laid over the page it was opened from, which keeps its selection and panel.
-    /// Leaving the playing screen pauses a video; audio plays on (D20).
     private func pageDidChange(from left: Route, page leftPage: Route) {
         if left == .playing, route != .playing {
             fullScreen.exit()
@@ -221,7 +198,6 @@ final class AppModel {
     /// The page under the playing screen, or the current page: the Library, Tags or a tag page.
     var pageRoute: Route { history.page }
 
-    /// The tag a tag page shows, if the page is one (under the playing screen too).
     var routeTagID: UUID? {
         if case .tag(let id) = pageRoute { return id }
         return nil
@@ -229,7 +205,6 @@ final class AppModel {
 
     // MARK: Right panel
 
-    /// The details panel, on the pages that have one.
     var showsDetails: Bool {
         get { rightPanel == .details }
         set {
@@ -249,7 +224,6 @@ final class AppModel {
         }
     }
 
-    /// Details only belong to the pages that list media.
     var pageHasDetails: Bool {
         switch route {
         case .library, .tag: return true
@@ -257,7 +231,6 @@ final class AppModel {
         }
     }
 
-    /// The frames a video card steps through while hovered, made on first hover (A24).
     func previewFrames(for item: MediaItem) -> AsyncStream<Data> {
         let source = item.bookmark.flatMap { FileBookmarkResolver().resolve($0)?.url } ?? URL(fileURLWithPath: item.path)
         return previews.frames(for: item.id, source: source, duration: item.duration)
@@ -273,7 +246,6 @@ final class AppModel {
         report(queue.enqueue(tag: tag))
     }
 
-    /// Adds whatever was dragged onto the queue (Queue panel, player bar).
     @discardableResult
     func addToQueue(_ payloads: [CatalogueDrag]) -> Bool {
         var items: [MediaItem] = []
@@ -303,17 +275,12 @@ final class AppModel {
         MediaRow.dragIDs(for: item.id, selection: selection, order: order)
     }
 
-    /// A Play button on an item: plays it, and shows a video on the playing screen (D20). Audio leaves the
-    /// user where they are.
     func playNow(_ item: MediaItem) {
         playback.playNow(item)
         playerHasFocus = playback.hasItem
         if item.kind == .video { showPlayingScreen() }
     }
 
-    /// Play now on a selection of several (the card menu): those not yet queued go in after the current item,
-    /// in the order given, as a single Play now puts its item there; then `item`, the one the menu came from,
-    /// plays.
     func playNow(_ item: MediaItem, along selection: [MediaItem]) {
         let fresh = selection.filter { !queue.contains($0) }
         if !fresh.isEmpty {
@@ -325,23 +292,18 @@ final class AppModel {
         playNow(item)
     }
 
-    /// Plays a queued item (the Queue panel's Play), the same way.
     func jump(to item: MediaItem) {
         playback.jump(to: item)
         playerHasFocus = playback.hasItem
         if item.kind == .video { showPlayingScreen() }
     }
 
-    /// The playing screen (D20), from the player bar's thumbnail or a Play on a video. It holds the player's
-    /// focus.
     func showPlayingScreen() {
         guard playback.hasItem else { return }
         playerHasFocus = true
         open(.playing)
     }
 
-    /// Something dropped on the Queue panel: media and tags go before `anchor`, or last. Items already
-    /// queued move there, so dragging a row reorders the queue.
     @discardableResult
     func dropOnQueue(_ payloads: [CatalogueDrag], before anchor: MediaItem?) -> Bool {
         var dropped: [MediaItem] = []
@@ -363,8 +325,6 @@ final class AppModel {
         return true
     }
 
-    /// A queue row's right-click menu: Play, Play next (not on the current item), Show in Finder, then
-    /// Remove from queue.
     func queueMenu(for item: MediaItem, isCurrent: Bool) -> [MenuItem] {
         var menu: [MenuItem] = [.action("Play", icon: .play) { self.jump(to: item) }]
         if !isCurrent {
@@ -377,7 +337,6 @@ final class AppModel {
         ]
     }
 
-    /// The play button: starts or toggles playback and gives the player focus.
     func playButton() {
         playback.togglePlayPause()
         playerHasFocus = playback.hasItem
@@ -405,13 +364,11 @@ final class AppModel {
         }
     }
 
-    /// Puts the caret in the top bar's search field.
     func focusSearch() {
         playerHasFocus = false
         searchFocusRequest += 1
     }
 
-    /// A file chosen in search (D11): the Library with the item selected, its details open and scrolled to.
     func revealInLibrary(_ itemID: UUID) {
         select(.library)
         selection = [itemID]
@@ -429,7 +386,6 @@ final class AppModel {
         showMessage(result.summary())
     }
 
-    /// Shows a message in the toast.
     func showMessage(_ text: String) {
         toastMessage = ToastMessage(text: text)
     }
@@ -442,7 +398,6 @@ final class AppModel {
         await importer.backfillDateCreated(locator: BookmarkMediaLocator(store: store))
     }
 
-    /// One import at a time; the toast shows its progress and can stop it.
     func importMedia(from urls: [URL]) {
         guard !urls.isEmpty else { return }
         guard importTask == nil else {
@@ -459,7 +414,6 @@ final class AppModel {
         }
     }
 
-    /// Stops the running import between files; what was imported stays.
     func cancelImport() {
         importTask?.cancel()
     }
@@ -480,7 +434,7 @@ final class AppModel {
         store.delete(tag)
     }
 
-    /// Deletes the category and its tags (D22); a page showing one of them is left first.
+    /// Deletes the category and its tags; a page showing one of them is left first.
     func delete(_ category: TagCategory) {
         let ids = Set(category.tags.map(\.id))
         let left = (route, pageRoute)

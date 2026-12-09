@@ -48,7 +48,6 @@ struct LibrarySelection {
         return order[min(max(index + step, 0), order.count - 1)]
     }
 
-    /// Selects `id` from the keyboard (⇧ adds it to the selection) and opens the panel.
     func move(to id: UUID, extending: Bool, anchor: inout UUID?) {
         if extending { model.selection.insert(id) } else { model.selection = [id] }
         anchor = id
@@ -62,7 +61,6 @@ struct LibrarySelection {
 }
 
 extension AppModel {
-    /// The card and row menu (A10). It acts on the selection when the item is part of a selection of several.
     func libraryMenu(for item: MediaItem) -> [MenuItem] {
         let isMany = selection.contains(item.id) && selection.count > 1
         // The selection in the page's order, so the queue gets them as they are shown.

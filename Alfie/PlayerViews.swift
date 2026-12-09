@@ -3,14 +3,12 @@ import MediaCatalogueKit
 import SwiftData
 import SwiftUI
 
-/// The bar along the bottom of the window (design page 3): the seekable progress line on its top edge; the
-/// current item's thumbnail, title and tags; the transport in the middle; shuffle, repeat, volume, the
-/// queue and full screen on the right. Dropping files or tags on it adds them to the queue.
 struct PlayerBar: View {
     @Environment(AppModel.self) private var model
     @State private var isTargeted = false
 
-    /// The ring sits on the video surface while it shows; otherwise on the bar.
+    /// The ring sits on the bar while the player has focus, except while a video shows: the video then has
+    /// the keys, and no ring.
     private var showsFocus: Bool {
         let showsVideo = model.playback.currentItem?.kind == .video
             && (model.route == .playing || model.fullScreen.isFullScreen)
@@ -50,11 +48,9 @@ struct PlayerBar: View {
     }
 }
 
-/// The current item: its thumbnail (click to see it playing, D20), title and tags (A22).
 private struct PlayerNowPlaying: View {
     @Environment(AppModel.self) private var model
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
-    /// Featured categories, if any: the subtitle then shows only their tags, as cards do.
     @Query(filter: #Predicate<TagCategory> { $0.isFeatured }) private var featured: [TagCategory]
 
     var body: some View {
@@ -91,7 +87,6 @@ private struct PlayerNowPlaying: View {
     }
 }
 
-/// Elapsed, rewind, previous, play / pause, next, fast-forward, total.
 private struct PlayerTransport: View {
     @Environment(AppModel.self) private var model
 
@@ -132,7 +127,7 @@ private struct PlayerTransport: View {
     }
 }
 
-/// Shuffle, repeat, volume, the queue and full screen. Small buttons, smaller than design page 3 draws them,
+/// Shuffle, repeat, volume, the queue and full screen. Small buttons, smaller than the design draws them,
 /// so the transport stands out.
 private struct PlayerOptions: View {
     @Environment(AppModel.self) private var model
@@ -175,8 +170,6 @@ private struct PlayerOptions: View {
     }
 }
 
-/// The playing screen (D20, page 14) in the content area: the current video on black, or for audio its
-/// artwork (or the placeholder). A click on the video gives the player focus.
 struct PlayingScreen: View {
     @Environment(AppModel.self) private var model
 
@@ -207,7 +200,6 @@ struct PlayingScreen: View {
     }
 }
 
-/// A full-screen video fills the window, with the player bar beneath it. Esc or the bar's button leaves it.
 struct VideoScreen: View {
     var body: some View {
         VStack(spacing: 0) {
@@ -220,7 +212,6 @@ struct VideoScreen: View {
     }
 }
 
-/// The engine's video, with the player's focus ring and frame reporting.
 private struct VideoPlayerSurface: View {
     @Environment(AppModel.self) private var model
 
@@ -233,7 +224,6 @@ private struct VideoPlayerSurface: View {
             .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
             .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("video-surface")
-            .playerFocusRing(model.playerHasFocus, cornerRadius: 0)
             .reportsPlayerFrame("video")
     }
 }
