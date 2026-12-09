@@ -48,7 +48,8 @@ struct MediaListRow: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "row-subtitle-\(key)")
+                TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "row-subtitle-\(key)",
+                            isInteractive: active)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -60,14 +61,14 @@ struct MediaListRow: View {
                 .frame(width: columns.duration, alignment: .trailing)
 
             HStack(spacing: Spacing.xs) {
-                IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
-                    .accessibilityIdentifier("row-queue-\(key)")
-                MenuButton(items: menuItems)
-                    .accessibilityIdentifier("row-more-\(key)")
+                if active {
+                    IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
+                        .accessibilityIdentifier("row-queue-\(key)")
+                    MenuButton(items: menuItems)
+                        .accessibilityIdentifier("row-more-\(key)")
+                }
             }
             .frame(width: Metrics.listActionsWidth, alignment: .trailing)
-            .opacity(active ? 1 : 0)
-            .allowsHitTesting(active)
         }
         .unforcedInteractionState()
         .font(FontFace.regular.monospacedDigitFont(size: TextStyle.caption.size))
@@ -161,7 +162,8 @@ struct QueueRow: View {
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "queue-subtitle-\(key)")
+                TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "queue-subtitle-\(key)",
+                            isInteractive: state.isHovered)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: Spacing.xs) {
@@ -220,13 +222,14 @@ struct TagRow: View {
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: Spacing.xxs) {
-                IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
-                    .accessibilityIdentifier("tag-row-queue-\(key)")
-                MenuButton(items: menuItems)
-                    .accessibilityIdentifier("tag-row-more-\(key)")
+                if state.isHovered {
+                    IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
+                        .accessibilityIdentifier("tag-row-queue-\(key)")
+                    MenuButton(items: menuItems)
+                        .accessibilityIdentifier("tag-row-more-\(key)")
+                }
             }
-            .opacity(state.isHovered ? 1 : 0)
-            .allowsHitTesting(state.isHovered)
+            .frame(width: 2 * IconButtonSize.small.rawValue + Spacing.xxs, alignment: .trailing)
         }
         .unforcedInteractionState()
         .padding(.horizontal, Spacing.sm)

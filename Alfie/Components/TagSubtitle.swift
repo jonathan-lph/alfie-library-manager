@@ -15,6 +15,9 @@ struct TagSubtitle: View {
     var onTag: ((SubtitleTag) -> Void)?
     /// Identifier of the line; "+N" is `<identifier>-more`, each name `<identifier>-<name>`.
     var identifier: String?
+    /// False draws tag names as plain text, not buttons. Rows and cards pass their hover state: every
+    /// button in a lazy stack makes each new row slower to add (SwiftUI's accessibility walks them all).
+    var isInteractive = true
 
     @State private var isExpanded = false
     @State private var anchor = MenuAnchor()
@@ -56,14 +59,21 @@ struct TagSubtitle: View {
 
     private var shown: [SubtitleTag] { limit > 0 ? Array(tags.prefix(limit)) : tags }
     private var hiddenCount: Int { tags.count - shown.count }
+    private var interactive: Bool { isInteractive || isExpanded }
 
     @ViewBuilder
     private func link(_ tag: SubtitleTag, isLast: Bool) -> some View {
         let separator = isLast ? "" : ", "
-        if let onTag {
+        if let onTag, interactive {
             HStack(spacing: 0) {
                 Button(tag.name) { onTag(tag) }
                     .buttonStyle(SubtitleLinkStyle())
+                    .accessibilityIdentifier(identifier.map { "\($0)-\(tag.name)" } ?? tag.name)
+                Text(separator)
+            }
+        } else if onTag != nil {
+            HStack(spacing: 0) {
+                Text(tag.name)
                     .accessibilityIdentifier(identifier.map { "\($0)-\(tag.name)" } ?? tag.name)
                 Text(separator)
             }

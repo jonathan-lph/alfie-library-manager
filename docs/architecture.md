@@ -309,6 +309,16 @@ behind the content (`libraryKeys`), and the card and row menu (`AppModel.library
 reads the selection when it starts (`AppModel.dragIDs`). SwiftUI's `Table` was dropped
 here: it built a hosted view per cell and made the list lag at 1,000 items.
 
+Lazy stacks keep every card or row they have built, and once anything reads the app's
+accessibility (VoiceOver, window managers, many utilities), SwiftUI walks every button
+built so far each time it adds one. So cards, list rows and Tags-page rows draw their
+tag names as plain text and leave out their hover buttons until the pointer is over them
+(`TagSubtitle.isInteractive`); only the always-shown ⋯ on a card and the "+N" stay
+buttons. The ungrouped grid is rows of cards in the `LazyVStack`, `columnCount` to a
+row, not a `LazyVGrid`, which measured every row above the visible ones on each step.
+Measure with the large seed (see testing.md) and Instruments' Time Profiler on a
+Release build.
+
 **Tag in bulk.** Clicking a caption (or a row) selects media and opens `DetailPanel`.
 A category's add-tag field lists `TagSuggestions.suggestions` (the category's tags not
 on every selected item) and, when `TagSuggestions.offersCreate` says the name is new, a

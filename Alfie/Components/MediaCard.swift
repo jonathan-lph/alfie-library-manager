@@ -79,7 +79,8 @@ struct MediaCard: View {
                     MenuButton(items: menuItems)
                         .accessibilityIdentifier("card-more-\(key)")
                 }
-                TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "card-subtitle-\(key)")
+                TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "card-subtitle-\(key)",
+                            isInteractive: showsActions)
             }
         }
         .unforcedInteractionState()

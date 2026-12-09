@@ -11,7 +11,7 @@ struct MediaGridView: View {
 
     @FocusState private var isFocused: Bool
     @State private var anchorID: UUID?
-    @State private var columnCount = 1
+    @State private var contentWidth: CGFloat = 0
     @State private var viewportHeight: CGFloat = 0
     @State private var router = ModifierClickRouter()
 
@@ -27,7 +27,7 @@ struct MediaGridView: View {
         let selectedInOrder = model.selection.count > 1 ? order.filter(model.selection.contains) : []
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Spacing.xl) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(sections) { section in
                         if let title = section.title {
                             // Grouped: a heading, then the group's cards in one row that scrolls sideways.
@@ -44,24 +44,32 @@ struct MediaGridView: View {
                                 }
                                 .scrollIndicators(.automatic)
                             }
+                            .padding(.top, section.id == sections.first?.id ? 0 : Spacing.xl)
                         } else {
-                            LazyVGrid(
-                                columns: [GridItem(.adaptive(minimum: cardWidth, maximum: cardWidth),
-                                                   spacing: 0, alignment: .top)],
-                                alignment: .leading,
-                                spacing: 0
-                            ) {
-                                cards(of: section, byID: byID, selectedInOrder: selectedInOrder)
+                            // Rows of cards straight in the lazy stack rather than a LazyVGrid, which measures
+                            // every row above the visible ones again on each scroll step.
+                            ForEach(rows(of: section), id: \.self) { row in
+                                HStack(alignment: .top, spacing: 0) {
+                                    ForEach(row, id: \.self) { id in
+                                        if let item = byID[id] {
+                                            card(item, in: section, selectedInOrder: selectedInOrder,
+                                                 frameKey: "\(row.hashValue)/\(id)")
+                                                .frame(width: cardWidth)
+                                        }
+                                    }
+                                }
+                                .padding(.horizontal, Self.inset)
+                                // The page's width, which sets the column count.
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .padding(.horizontal, Self.inset)
                         }
                     }
                 }
                 .padding(.top, Spacing.sm)
                 .padding(.bottom, Spacing.xl)
                 .background(GeometryReader { geometry in
-                    Color.clear.onAppear { updateColumns(geometry.size.width) }
-                        .onChange(of: geometry.size.width) { _, width in updateColumns(width) }
+                    Color.clear.onAppear { contentWidth = geometry.size.width }
+                        .onChange(of: geometry.size.width) { _, width in contentWidth = width }
                 })
                 // At least as tall as the visible area, so a click on empty space below the cards lands here:
                 // it clears the selection and closes the details. The cards' own taps win over this one.
@@ -99,6 +107,13 @@ struct MediaGridView: View {
         }
     }
 
+    /// An ungrouped section's cards, `columnCount` to a row.
+    private func rows(of section: LibrarySection) -> [[UUID]] {
+        stride(from: 0, to: section.itemIDs.count, by: columnCount).map {
+            Array(section.itemIDs[$0..<min($0 + columnCount, section.itemIDs.count)])
+        }
+    }
+
     /// The page's side margin, less the padding round each card's selected background.
     private static let inset = Spacing.xl - Spacing.sm
 
@@ -110,8 +125,12 @@ struct MediaGridView: View {
         }
     }
 
-    private func card(_ item: MediaItem, in section: LibrarySection, selectedInOrder: [UUID]) -> some View {
+    /// `frameKey` names the card's frame for ⌘-clicks; it defaults to the card's id. A card moved to another
+    /// row has its new copy appear before the old one disappears, so cards in rows add the row to it.
+    private func card(_ item: MediaItem, in section: LibrarySection, selectedInOrder: [UUID],
+                      frameKey: String? = nil) -> some View {
         let cardID = Self.cardID(item.id, in: section.id)
+        let frameKey = frameKey.map { "\(section.id)/\($0)" } ?? cardID
         return MediaCard(
             title: item.title,
             kind: item.kind,
@@ -134,9 +153,9 @@ struct MediaGridView: View {
         .id(cardID)
         // Straight into the router (not observed), so scrolling redraws nothing.
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            router.frames[cardID] = (item.id, frame)
+            router.frames[frameKey] = (item.id, frame)
         }
-        .onDisappear { router.frames[cardID] = nil }
+        .onDisappear { router.frames[frameKey] = nil }
     }
 
     private var displayOrder: [UUID] {
@@ -197,8 +216,8 @@ struct MediaGridView: View {
         withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(Self.cardID(id, in: section.id)) }
     }
 
-    private func updateColumns(_ width: CGFloat) {
-        let usable = width - 2 * (Spacing.xl - Spacing.sm)
-        columnCount = max(1, Int(usable / cardWidth))
+    /// From the width and the card size, so switching between Grid and Small Grid regroups the rows.
+    private var columnCount: Int {
+        max(1, Int((contentWidth - 2 * Self.inset) / cardWidth))
     }
 }
