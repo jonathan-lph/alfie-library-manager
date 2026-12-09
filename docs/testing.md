@@ -20,7 +20,9 @@ pipeline:
 For checking performance by hand, `UITEST_SCENARIO=large` replaces the media above with
 `SampleCatalogue`: 150 videos with thumbnails but no files, each with 3–5 tags from
 Genre, Actor and Mood. Set `UITEST_ITEM_COUNT` for another size (the UX spec's target
-is 1,000). No automated test uses it.
+is 1,000). Set `UITEST_TAG_COUNTS` to a comma-separated list of sizes, such as `400,100`,
+for generated categories of those sizes (Actor, Keyword, Place, Studio) in place of the
+three above. No automated test uses it.
 
 `UITEST_QUEUE=all` starts with every item queued in title order, for looking at the Queue
 panel by hand (the background computer-use tools cannot hover, so cannot add to the

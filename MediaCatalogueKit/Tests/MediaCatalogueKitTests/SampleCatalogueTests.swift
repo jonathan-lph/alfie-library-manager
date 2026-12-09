@@ -23,6 +23,16 @@ import Testing
         #expect(catalogue.store.items().count == 150)
     }
 
+    @Test func tagCountsReplaceTheCategories() throws {
+        let catalogue = try TestCatalogue()
+        try SampleCatalogue.seed(into: catalogue.store, count: 20, tagCounts: [40, 10])
+
+        let categories = catalogue.store.categories()
+        #expect(categories.map(\.name) == ["Actor", "Keyword"])
+        #expect(categories.map { $0.tags.count } == [40, 10])
+        #expect(catalogue.store.items().allSatisfy { (3...5).contains($0.tags.count) })
+    }
+
     @Test func theSameCountGivesTheSameCatalogue() throws {
         let (first, second) = (try TestCatalogue(), try TestCatalogue())
         try SampleCatalogue.seed(into: first.store, count: 10)

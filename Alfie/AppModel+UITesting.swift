@@ -8,7 +8,8 @@ extension AppModel {
     /// Delta carries a creation date of 17 May 2020. `UITEST_SCENARIO=tagged` also adds category Mood:
     /// Chill on Alpha and Bravo, Focus on Bravo and Charlie. `UITEST_SCENARIO=large` instead seeds
     /// `SampleCatalogue` (no media files) for checking performance by hand: 150 items, or
-    /// `UITEST_ITEM_COUNT`. `UITEST_QUEUE=all` starts with every item queued, in title order (for looking at
+    /// `UITEST_ITEM_COUNT`, with `UITEST_TAG_COUNTS` (such as `400,100`) for generated categories of those
+    /// sizes. `UITEST_QUEUE=all` starts with every item queued, in title order (for looking at
     /// the Queue panel by hand). `UITEST_SCENARIO=empty` seeds nothing: the empty states.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
@@ -16,8 +17,9 @@ extension AppModel {
         if environment["UITEST_SCENARIO"] == "empty" { return }
         if environment["UITEST_SCENARIO"] == "large" {
             let count = environment["UITEST_ITEM_COUNT"].flatMap(Int.init) ?? SampleCatalogue.defaultCount
+            let tagCounts = environment["UITEST_TAG_COUNTS"]?.split(separator: ",").compactMap { Int($0) }
             do {
-                try SampleCatalogue.seed(into: store, count: count)
+                try SampleCatalogue.seed(into: store, count: count, tagCounts: tagCounts)
             } catch {
                 errorMessage = "Could not create the sample catalogue: \(error.localizedDescription)"
             }
