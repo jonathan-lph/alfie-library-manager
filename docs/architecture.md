@@ -319,7 +319,11 @@ row, not a `LazyVGrid`, which measured every row above the visible ones on each 
 `MediaListRow` and `MediaCard` are `Equatable` on what they show (not their closures) and
 used with `.equatable()`, so a change to one item redraws its row and not every row
 built so far. `LibraryLayout.sorted` reads each sort value once, and the top bar's search
-reads its query of every item only while there is text to search for.
+reads its query of every item only while there is text to search for. Sorting tags by name
+reads each name once too. The details panel's tag dropdown can list every tag of a category
+and updates on each keystroke and each row the pointer crosses, so its rows are lazy, its
+height is worked out from the row count rather than measured, and its window moves only
+when its frame changes.
 Measure with the large seed (see testing.md) and Instruments' Time Profiler on a
 Release build.
 

@@ -60,12 +60,14 @@ struct FloatingDropdown<Content: View>: NSViewRepresentable {
                 y: field.minY - Spacing.xs - size.height, orY: field.maxY + Spacing.xs, in: parent.frame
             )
             let frame = NSRect(origin: origin, size: size)
-            window.setFrame(frame.insetBy(dx: -margin, dy: -margin), display: true)
+            // It updates on every keystroke and hover: move the window only when it has to.
+            let windowFrame = frame.insetBy(dx: -margin, dy: -margin)
+            if window.frame != windowFrame { window.setFrame(windowFrame, display: true) }
             if window.parent !== parent {
                 window.parent?.removeChildWindow(window)
                 parent.addChildWindow(window, ordered: .above)
             }
-            window.orderFront(nil)
+            if !window.isVisible { window.orderFront(nil) }
             onFrame(frame)
         }
 

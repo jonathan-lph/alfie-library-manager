@@ -29,7 +29,9 @@ public enum TagColor: String, Codable, CaseIterable, Sendable {
 public extension Array where Element == Tag {
     /// By name, as people sort (case-insensitive, "Track 2" before "Track 10").
     var sortedByName: [Tag] {
-        sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        // Each name read once: a model's property goes through SwiftData, and a sort reads each about log₂(n) times.
+        let names = map(\.name)
+        return indices.sorted { names[$0].localizedStandardCompare(names[$1]) == .orderedAscending }.map { self[$0] }
     }
 }
 

@@ -102,13 +102,14 @@ public enum TagSuggestions {
     @MainActor
     public static func suggestions(for text: String, in category: TagCategory, excluding applied: Set<UUID>) -> [Tag] {
         let needle = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let open = category.tags.filter { !applied.contains($0.id) }
+        // Names read once, as in `sortedByName`.
+        let open = category.tags.filter { !applied.contains($0.id) }.map { (tag: $0, name: $0.name) }
         guard !needle.isEmpty else {
-            return open.sorted { SearchSuggestions.ascending($0.name, $1.name) }
+            return open.sorted { SearchSuggestions.ascending($0.name, $1.name) }.map(\.tag)
         }
         return open
-            .compactMap { tag in SearchSuggestions.rank(tag.name, needle).map { (rank: $0, tag: tag) } }
-            .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : SearchSuggestions.ascending($0.tag.name, $1.tag.name) }
+            .compactMap { open in SearchSuggestions.rank(open.name, needle).map { (rank: $0, tag: open.tag, name: open.name) } }
+            .sorted { $0.rank != $1.rank ? $0.rank < $1.rank : SearchSuggestions.ascending($0.name, $1.name) }
             .map(\.tag)
     }
 

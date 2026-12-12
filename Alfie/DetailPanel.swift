@@ -72,7 +72,8 @@ private struct CategoryTags: View {
 
     var body: some View {
         let shared = sharedTagIDs
-        let chips = category.sortedTags.filter { tag in items.contains { $0.tagIDs.contains(tag.id) } }
+        let onAny = items.reduce(into: Set<UUID>()) { $0.formUnion($1.tagIDs) }
+        let chips = category.tags.filter { onAny.contains($0.id) }.sortedByName
         let rows = dropdownRows(excluding: shared)
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(category.name)
@@ -226,7 +227,9 @@ private struct TagDropdownView: View {
     var body: some View {
         DropdownSurface {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                // Lazy, with its height worked out rather than measured: a category can have hundreds of tags,
+                // and the dropdown updates on every keystroke and every row the pointer crosses.
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(dropdown.rows.enumerated()), id: \.element.id) { index, row in
                         button(row, index: index)
                         if case .create = row, dropdown.rows.count > 1 {
@@ -240,12 +243,18 @@ private struct TagDropdownView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: Metrics.dropdownMaxHeight - 2 * Spacing.xs)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: min(contentHeight, Metrics.dropdownMaxHeight - 2 * Spacing.xs))
         }
         .menuElevation()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("panel-suggestions")
+    }
+
+    private var contentHeight: CGFloat {
+        let rows = dropdown.rows
+        let hasDivider = rows.count > 1 && rows.contains { if case .create = $0 { true } else { false } }
+        return CGFloat(rows.count) * Metrics.menuRowHeight
+            + (hasDivider ? Metrics.divider + 2 * Spacing.xs : 0)
     }
 
     private func button(_ row: TagDropdown.Row, index: Int) -> some View {
