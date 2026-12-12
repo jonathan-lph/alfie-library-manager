@@ -104,6 +104,7 @@ C4Component
         Component(store, "CatalogueStore", "Swift", "All catalogue mutations: media, categories, tags (incl. merge), tag assignment, saved playlists.")
         Component(queuesvc, "QueueService", "Swift", "The one persistent queue: enqueue media or a tag's media (deduplicated), insert, place at an offset, play next, remove, reorder, clear, save as playlist.")
         Component(bindings, "KeyBindings", "Pure Swift", "Actions, key chords, defaults, conflict rules, Codable for persistence.")
+        Component(library, "LibraryItems", "Swift", "Every item, for the pages and search; fetched again only when a save adds or removes items.")
         Component(query, "CatalogueQuery", "Pure Swift", "Which items a page shows (one tag's, or all); SearchSuggestions: the tags and files search suggests.")
         Component(layout, "LibraryLayout + SubtitleTags", "Pure Swift", "The Library's order and groups (by one category's tags, A–Z, then 'No <category>'); which tags make a card's subtitle (featured categories', else all).")
         Component(previews, "PreviewFrames", "Swift + AVFoundation", "A video's hover-preview frames: made on first hover, cached on disk, streamed as they come, cancellable.")
@@ -128,6 +129,7 @@ C4Component
     Rel(chrome, appmodel, "Binds to")
     Rel(keys, bindings, "Looks up action for a key chord")
     Rel(keys, appmodel, "Performs action")
+    Rel(home, library, "Reads every item")
     Rel(home, query, "Filters visible items")
     Rel(appmodel, store, "Mutates catalogue")
     Rel(appmodel, queuesvc, "Enqueues, edits, saves queue")
@@ -275,7 +277,14 @@ creation date, takes embedded artwork or a video poster frame as the thumbnail, 
 once, in the background at launch (`MediaImporter.backfillDateCreated`).
 
 **Browse and search.** The Library shows all media as a grid or a list; a tag page shows
-one tag's (`CatalogueQuery.tagID`). Search does not filter a page: `TopBarSearch` asks
+one tag's (`CatalogueQuery.tagID`). Both, and search, read `AppModel.library`
+(`LibraryItems`), not a `@Query`: a `@Query` fetches every item again after any save,
+even one that only tagged an item. `LibraryItems` holds the context's own objects, so a
+changed item reaches the views that read it without a fetch, and it fetches again only
+when SwiftData's `ModelContext.didSave` lists an inserted or deleted `MediaItem` (or says
+everything is stale). Sections, sorting and the tag-page filter are worked out in `body`
+from that list, so Observation redraws the page when a property they read changes; they
+must not be kept in `@State`, where those reads would not be tracked. Search does not filter a page: `TopBarSearch` asks
 `SearchSuggestions` for matching tags and files and shows them in a dropdown. A tag
 opens its page (`AppModel.open`); a file calls `AppModel.revealInLibrary`, which selects
 it, opens its details and posts a `RevealRequest` the grid or list scrolls to. ⌘F bumps
@@ -318,8 +327,7 @@ buttons. The ungrouped grid is rows of cards in the `LazyVStack`, `columnCount` 
 row, not a `LazyVGrid`, which measured every row above the visible ones on each step.
 `MediaListRow` and `MediaCard` are `Equatable` on what they show (not their closures) and
 used with `.equatable()`, so a change to one item redraws its row and not every row
-built so far. `LibraryLayout.sorted` reads each sort value once, and the top bar's search
-reads its query of every item only while there is text to search for. Sorting tags by name
+built so far. `LibraryLayout.sorted` reads each sort value once. Sorting tags by name
 reads each name once too. The details panel's tag dropdown can list every tag of a category
 and updates on each keystroke and each row the pointer crosses, so its rows are lazy, its
 height is worked out from the row count rather than measured, and its window moves only

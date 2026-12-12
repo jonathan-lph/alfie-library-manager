@@ -4,7 +4,6 @@ import SwiftUI
 
 struct TopBarSearch: View {
     @Environment(AppModel.self) private var model
-    @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @AppStorage(LibraryTagLimit.storageKey, store: AppearanceMode.store) private var tagLimit = LibraryTagLimit.defaultValue
 
@@ -15,9 +14,8 @@ struct TopBarSearch: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        // Reading `items` fetches the whole library again after every change to it: only while searching.
         let suggestions = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? [] : SearchSuggestions.suggestions(for: text, tags: tags, items: items)
+            ? [] : SearchSuggestions.suggestions(for: text, tags: tags, items: model.library.all)
         let showsDropdown = isFocused && !isDismissed && !text.trimmingCharacters(in: .whitespaces).isEmpty
         SearchField(placeholder: "Search files and tags", text: $text, isFocused: $isFocused) { key in
             handle(key, suggestions: suggestions, showsDropdown: showsDropdown)

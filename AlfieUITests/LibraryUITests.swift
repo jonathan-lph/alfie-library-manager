@@ -189,6 +189,19 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertFalse(element("tag-panel").exists)
     }
 
+    /// The page's list is fetched again only when items come or go (`LibraryItems`): removing one must still
+    /// take it off the page.
+    func test44_removeFromLibraryTakesTheItemOffThePage() {
+        launch()
+        waitFor(card("Delta"))
+        let count = Int((element("page-title").value as? String)?.split(separator: " ").first ?? "") ?? 0
+        XCTAssertGreaterThan(count, 1)
+        element("card-more-Delta").click()
+        app.buttons["menu-item-Remove from library"].firstMatch.click()
+        waitUntil("Delta leaves the page") { !card("Delta").exists }
+        waitFor(itemCount: count - 1)
+    }
+
     func test34_hoverPreview() {
         launch()
         let delta = element("card-thumb-Delta")

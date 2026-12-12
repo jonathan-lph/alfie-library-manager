@@ -39,6 +39,8 @@ enum RightPanelWidth {
 final class AppModel {
     let container: ModelContainer
     let store: CatalogueStore
+    /// Every item, for the pages and search; see `LibraryItems` for when it is fetched.
+    let library: LibraryItems
     let queue: QueueService
     let importer: MediaImporter
     let engine: AVPlayerEngine
@@ -118,6 +120,7 @@ final class AppModel {
             startupError = "The catalogue could not be opened, so changes will not be saved. \(error.localizedDescription)"
         }
         store = CatalogueStore(context: container.mainContext)
+        library = LibraryItems(context: container.mainContext)
         queue = QueueService(store: store)
         importer = MediaImporter(store: store)
         engine = AVPlayerEngine()
@@ -152,6 +155,7 @@ final class AppModel {
                 self.errorMessage = error.localizedDescription
             }
         }
+        library.onError = store.onError
         names.onError = { [weak self] in self?.errorMessage = $0 }
         // A name sheet takes the keys, so the player gives up its focus.
         names.onPrompt = { [weak self] in self?.playerHasFocus = false }

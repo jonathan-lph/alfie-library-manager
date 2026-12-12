@@ -5,7 +5,6 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @Query(sort: \MediaItem.title) private var items: [MediaItem]
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query(sort: \TagCategory.position) private var categories: [TagCategory]
     @State private var isFileDropTargeted = false
@@ -97,6 +96,8 @@ struct ContentView: View {
         guard case .category(let id) = model.libraryGrouping else { return nil }
         return categories.first { $0.id == id }
     }
+
+    private var items: [MediaItem] { model.library.all }
 
     private var visibleItems: [MediaItem] {
         CatalogueQuery(tagID: model.routeTagID).apply(to: items)
