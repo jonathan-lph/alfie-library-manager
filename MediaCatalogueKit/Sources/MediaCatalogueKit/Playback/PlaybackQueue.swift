@@ -69,7 +69,7 @@ public struct PlaybackQueue: Equatable, Sendable {
         return current
     }
 
-    /// Shuffling keeps the current item playing and puts it first; unshuffling restores the queued order.
+    /// Shuffling keeps the current item and puts it first; unshuffling restores the queued order.
     public mutating func setShuffled(_ shuffled: Bool, using generator: inout some RandomNumberGenerator) {
         guard shuffled != isShuffled else { return }
         isShuffled = shuffled
@@ -81,11 +81,12 @@ public struct PlaybackQueue: Equatable, Sendable {
             }
             rest.shuffle(using: &generator)
             order = (playing.map { [$0] } ?? []) + rest
-            index = order.isEmpty ? nil : 0
         } else {
             order = original
-            index = playing.flatMap { order.firstIndex(of: $0) } ?? (order.isEmpty ? nil : 0)
         }
+        // With nothing current, nothing becomes current: making the first item current would put it first
+        // again on every later shuffle.
+        index = playing.flatMap { order.firstIndex(of: $0) }
     }
 
     public mutating func setShuffled(_ shuffled: Bool) {

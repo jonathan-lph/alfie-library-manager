@@ -61,6 +61,22 @@ import Testing
         #expect(queue.current == playing)
     }
 
+    @Test func shufflingWithNothingCurrentLeavesNothingCurrent() {
+        let many = (0..<20).map { _ in UUID() }
+        var queue = PlaybackQueue(ids: many)
+        queue.deselect()
+        var generator = SeededGenerator(seed: 11)
+        var firsts = Set<UUID>()
+        for _ in 0..<5 {
+            queue.setShuffled(true, using: &generator)
+            #expect(queue.current == nil)
+            firsts.insert(queue.order[0])
+            queue.setShuffled(false, using: &generator)
+            #expect(queue.current == nil)
+        }
+        #expect(firsts.count > 1, "each shuffle starts somewhere new")
+    }
+
     @Test func removingAnEarlierItemKeepsTheCurrentOne() {
         var queue = PlaybackQueue(ids: ids, startAt: ids[2])
         queue.remove(ids[0])
