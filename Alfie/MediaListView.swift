@@ -100,6 +100,7 @@ struct MediaListView: View {
             menuItems: { model.libraryMenu(for: item) },
             onTag: { model.open(.tag($0.id)) }
         )
+        .equatable()
         .draggable(CatalogueDrag.media(model.dragIDs(for: item, selectedInOrder: selectedInOrder))) {
             Text(item.title).textStyle(.body).foregroundStyle(Theme.text).padding(Spacing.xs)
         }

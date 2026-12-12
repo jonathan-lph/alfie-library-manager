@@ -316,6 +316,10 @@ tag names as plain text and leave out their hover buttons until the pointer is o
 (`TagSubtitle.isInteractive`); only the always-shown ⋯ on a card and the "+N" stay
 buttons. The ungrouped grid is rows of cards in the `LazyVStack`, `columnCount` to a
 row, not a `LazyVGrid`, which measured every row above the visible ones on each step.
+`MediaListRow` and `MediaCard` are `Equatable` on what they show (not their closures) and
+used with `.equatable()`, so a change to one item redraws its row and not every row
+built so far. `LibraryLayout.sorted` reads each sort value once, and the top bar's search
+reads its query of every item only while there is text to search for.
 Measure with the large seed (see testing.md) and Instruments' Time Profiler on a
 Release build.
 

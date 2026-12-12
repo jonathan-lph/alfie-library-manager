@@ -15,7 +15,9 @@ struct TopBarSearch: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let suggestions = SearchSuggestions.suggestions(for: text, tags: tags, items: items)
+        // Reading `items` fetches the whole library again after every change to it: only while searching.
+        let suggestions = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? [] : SearchSuggestions.suggestions(for: text, tags: tags, items: items)
         let showsDropdown = isFocused && !isDismissed && !text.trimmingCharacters(in: .whitespaces).isEmpty
         SearchField(placeholder: "Search files and tags", text: $text, isFocused: $isFocused) { key in
             handle(key, suggestions: suggestions, showsDropdown: showsDropdown)

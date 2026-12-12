@@ -94,6 +94,17 @@ struct MediaListRow: View {
     }
 }
 
+/// Compares what the row shows, not its closures, so `.equatable()` lets an unchanged row skip redrawing when
+/// the page around it redraws (a tag change otherwise redraws every row built so far). The closures capture
+/// only the item, the model and stable state, so an older copy still does the right thing.
+extension MediaListRow: @MainActor Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.title == rhs.title && lhs.kind == rhs.kind && lhs.tags == rhs.tags && lhs.tagLimit == rhs.tagLimit
+            && lhs.dateAdded == rhs.dateAdded && lhs.duration == rhs.duration && lhs.isSelected == rhs.isSelected
+            && lhs.key == rhs.key && (lhs.onTag == nil) == (rhs.onTag == nil)
+    }
+}
+
 /// The header above a `MediaListRow` list: Title, Added At, and a clock for duration.
 struct ColumnHeader: View {
     @Environment(\.listColumns) private var columns

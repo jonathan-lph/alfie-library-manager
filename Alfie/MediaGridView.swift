@@ -147,6 +147,7 @@ struct MediaGridView: View {
             onTag: { model.open(.tag($0.id)) },
             previewFrames: item.kind == .video ? { model.previewFrames(for: item) } : nil
         )
+        .equatable()
         .draggable(CatalogueDrag.media(model.dragIDs(for: item, selectedInOrder: selectedInOrder))) {
             ThumbnailView(image: ThumbnailCache.shared.image(for: item), kind: item.kind).frame(width: 120)
         }

@@ -123,6 +123,17 @@ struct MediaCard: View {
     }
 }
 
+/// Compares what the card shows, not its closures, so `.equatable()` lets an unchanged card skip redrawing; see
+/// `MediaListRow`'s conformance.
+extension MediaCard: @MainActor Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.title == rhs.title && lhs.kind == rhs.kind && lhs.image === rhs.image && lhs.duration == rhs.duration
+            && lhs.tags == rhs.tags && lhs.tagLimit == rhs.tagLimit && lhs.isSelected == rhs.isSelected
+            && lhs.key == rhs.key && (lhs.onOpen == nil) == (rhs.onOpen == nil)
+            && (lhs.onTag == nil) == (rhs.onTag == nil) && (lhs.previewFrames == nil) == (rhs.previewFrames == nil)
+    }
+}
+
 private extension View {
     /// A click selects. With `onOpen`, a double-click also opens it (the first click still selects at once).
     @ViewBuilder

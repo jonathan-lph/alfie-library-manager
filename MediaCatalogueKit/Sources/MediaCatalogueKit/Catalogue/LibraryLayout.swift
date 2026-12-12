@@ -33,13 +33,17 @@ public enum LibraryLayout {
     /// `items` in `sort`'s order; ties keep title order, A–Z.
     @MainActor
     public static func sorted(_ items: [MediaItem], by sort: LibrarySort) -> [MediaItem] {
-        items.sorted { lhs, rhs in
-            let order = compare(lhs, rhs, by: sort.key)
+        // Each value read once: reading a model's property goes through SwiftData, and a sort reads each item
+        // about log₂(n) times.
+        let keys = items.map(SortKeys.init)
+        let order = keys.indices.sorted { lhs, rhs in
+            let order = compare(keys[lhs], keys[rhs], by: sort.key)
             if order == .orderedSame {
-                return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+                return keys[lhs].title.localizedStandardCompare(keys[rhs].title) == .orderedAscending
             }
             return sort.ascending ? order == .orderedAscending : order == .orderedDescending
         }
+        return order.map { items[$0] }
     }
 
     /// The sections the Library shows. Grouped by a category: one per tag of it that any item carries,
@@ -54,14 +58,15 @@ public enum LibraryLayout {
             return [LibrarySection(id: "all", title: nil, itemIDs: ordered.map(\.id))]
         }
         let tagIDs = Set(category.tags.map(\.id))
+        let itemTagIDs = Dictionary(ordered.map { ($0.id, $0.tagIDs) }, uniquingKeysWith: { first, _ in first })
         var sections: [LibrarySection] = []
         for tag in category.sortedTags {
-            let members = ordered.filter { $0.tagIDs.contains(tag.id) }
+            let members = ordered.filter { itemTagIDs[$0.id]?.contains(tag.id) == true }
             if !members.isEmpty {
                 sections.append(LibrarySection(id: tag.id.uuidString, title: tag.name, itemIDs: members.map(\.id)))
             }
         }
-        let rest = ordered.filter { $0.tagIDs.isDisjoint(with: tagIDs) }
+        let rest = ordered.filter { itemTagIDs[$0.id]?.isDisjoint(with: tagIDs) ?? true }
         if !rest.isEmpty {
             sections.append(LibrarySection(id: "none", title: "No \(category.name)", itemIDs: rest.map(\.id)))
         }
@@ -69,12 +74,27 @@ public enum LibraryLayout {
     }
 
     @MainActor
-    private static func compare(_ lhs: MediaItem, _ rhs: MediaItem, by key: LibrarySort.Key) -> ComparisonResult {
+    private struct SortKeys {
+        let title: String
+        let duration: TimeInterval
+        let dateAdded: Date
+        let dateCreated: Date
+
+        @MainActor
+        init(_ item: MediaItem) {
+            title = item.title
+            duration = item.duration
+            dateAdded = item.dateAdded
+            dateCreated = item.sortableDateCreated
+        }
+    }
+
+    private static func compare(_ lhs: SortKeys, _ rhs: SortKeys, by key: LibrarySort.Key) -> ComparisonResult {
         switch key {
         case .title: return lhs.title.localizedStandardCompare(rhs.title)
         case .duration: return compare(lhs.duration, rhs.duration)
         case .dateAdded: return compare(lhs.dateAdded, rhs.dateAdded)
-        case .dateCreated: return compare(lhs.sortableDateCreated, rhs.sortableDateCreated)
+        case .dateCreated: return compare(lhs.dateCreated, rhs.dateCreated)
         }
     }
 
