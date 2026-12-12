@@ -7,6 +7,10 @@ public enum RepeatMode: String, CaseIterable, Sendable {
 }
 
 /// The order in which items play. Pure value type: no I/O, no player.
+///
+/// Unshuffled, the play order is the queue's order. Shuffled, it is a second order of the same items, kept
+/// apart from the queue's: items added go to its end, removed ones leave both, and it can be reordered on
+/// its own. Unshuffling goes back to the queue's order, with the adds and removals, and drops the second one.
 public struct PlaybackQueue: Equatable, Sendable {
     /// Items in play order (shuffled when `isShuffled`).
     public private(set) var order: [UUID]
@@ -102,9 +106,46 @@ public struct PlaybackQueue: Equatable, Sendable {
         index = nil
     }
 
+    /// Starts over on a new queue (`ids` in queued order) at `start`, keeping shuffle and repeat. Shuffled,
+    /// `start` comes first and the rest follow in random order.
+    public mutating func replace(ids: [UUID], startAt start: UUID, using generator: inout some RandomNumberGenerator) {
+        original = ids
+        if isShuffled, ids.contains(start) {
+            order = [start] + ids.filter { $0 != start }.shuffled(using: &generator)
+        } else {
+            order = ids
+        }
+        index = order.firstIndex(of: start) ?? (order.isEmpty ? nil : 0)
+    }
+
+    public mutating func replace(ids: [UUID], startAt start: UUID) {
+        var generator = SystemRandomNumberGenerator()
+        replace(ids: ids, startAt: start, using: &generator)
+    }
+
+    /// Moves `ids` together, in their given order, to just before `anchor` in the play order (to the end
+    /// when `anchor` is nil or is one of them). For reordering while shuffled; the queue's order is untouched.
+    public mutating func move(_ ids: [UUID], before anchor: UUID?) {
+        let moving = Set(ids)
+        let playing = current
+        var seen = Set<UUID>()
+        let picked = ids.filter { order.contains($0) && seen.insert($0).inserted }
+        var rest = order.filter { !moving.contains($0) }
+        let at = anchor.flatMap { moving.contains($0) ? nil : rest.firstIndex(of: $0) } ?? rest.count
+        rest.insert(contentsOf: picked, at: at)
+        order = rest
+        if let playing { index = order.firstIndex(of: playing) }
+    }
+
+    /// The item after the current one in play order, or the first when nothing is current.
+    public var upNext: UUID? {
+        guard let index else { return order.first }
+        return index + 1 < order.count ? order[index + 1] : nil
+    }
+
     /// Follows an edited queue (`ids` in queued order), keeping shuffle and repeat. The current item stays
     /// current; if it was removed, the item that followed it becomes current, or none if nothing did.
-    /// While shuffled, kept items keep their play order and new items are shuffled in after them.
+    /// While shuffled, kept items keep their play order and new items go after them, in queued order.
     public mutating func sync(ids: [UUID], using generator: inout some RandomNumberGenerator) {
         let oldOrder = order
         let oldIndex = index
@@ -113,7 +154,7 @@ public struct PlaybackQueue: Equatable, Sendable {
         original = ids
         if isShuffled {
             let known = Set(oldOrder)
-            order = oldOrder.filter(kept.contains) + ids.filter { !known.contains($0) }.shuffled(using: &generator)
+            order = oldOrder.filter(kept.contains) + ids.filter { !known.contains($0) }
         } else {
             order = ids
         }

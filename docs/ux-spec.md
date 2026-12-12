@@ -47,8 +47,8 @@ for now ([proposal 0004](proposals/0004-features-awaiting-design.md)).
   returns to where the user came from. The rail starts afresh, with nothing to go back
   to.
 - **Right panel**: one slot, holding one panel at a time. The details panel (the
-  selection's tags and metadata) belongs to the Library and tag pages; the Queue panel
-  shows on every page. Opening one replaces the other; the collapse button at its top
+  selection's tags and metadata) belongs to the Library and tag pages, and to the playing
+  screen when the player bar's thumbnail opens it; the Queue panel shows on every page. Opening one replaces the other; the collapse button at its top
   right closes it. Changing page closes the details and keeps the Queue panel. Opening
   the Queue panel clears the selection, since the details it replaces showed it.
 - A panel has the pages' insets, and its title and collapse button are centred on one
@@ -132,13 +132,15 @@ gap below them.
   subtitle: the tags of the featured categories (by category order, then name);
   with no category featured, all the item's tags A–Z. Up to the limit in
   Settings ▸ General (three by default), then "+N", which expands the subtitle in place.
+  The next click anywhere folds it again, after doing its own work: a tag in the
+  expanded line still opens its page.
   Each tag name opens its tag page. The same rule holds on Queue panel rows and the
   player bar.
 - Can be dragged onto the player bar or the Queue panel to add it.
 - **Card menu** (⋯ or right-click): Play now, Add to queue, Show in Finder, then
   Remove from library. On a card in a multi-selection it acts on the whole selection:
-  Play now puts the selected items not yet queued right after the current item, in the
-  page's order, and plays the card it came from.
+  Play now replaces the queue with the selection, in the page's order, and plays the
+  card it came from. The Play button of a card in a multi-selection does the same.
   While any ⋯ or right-click menu shows, the card, row or heading it came from keeps its
   hover look and buttons, and the ⋯ looks pressed, even with the pointer on the menu.
 
@@ -243,11 +245,13 @@ next. It is saved with the catalogue and survives relaunch.
 
 **Playing**
 
-- **Play now** (a Play button, or Play on a Queue panel row): if the item is in the queue, jump to
-  it; otherwise insert it right after the current item and jump to it. The rest of the
-  queue is kept.
-- Nothing ever replaces the queue. The only way to discard it is the **Clear**
-  button in the Queue panel (to play just one tag: Clear, then add the tag).
+- **Play now** (a Play button in the Library or on a tag page, a list row's double-click,
+  or Play now in a card's menu) **replaces the queue**: it empties it and plays the item,
+  which is then the whole queue. With the item in a multi-selection, the queue becomes
+  the selection, in the page's order, and the item plays. Items that stay queued keep
+  their resume markers.
+- **Play on a Queue panel row** jumps to that item; the queue is kept.
+- Clear in the Queue panel empties the queue without playing anything.
 - When the last item ends, playback stops; the queue stays as it is.
 
 **Queue panel** (design pages 6 and 14; the queue button in the player bar, or View ▸
@@ -258,9 +262,12 @@ it stays open across pages, the playing screen included.
   that shows only while the pointer is on the header (VoiceOver: the header's action),
   and the collapse button at the right.
   The count is on the queue button's accessibility label, not in the panel.
-- The current item at the top, its title semibold. Then **Playing next**: the items
-  after it. Then **Played**: the items before it, which the queue keeps (not in the
-  design). With nothing current, everything is under Playing next.
+- At the top, the items before the current one, which the queue keeps (not in the
+  design), folded under "3 items played" with a small caret-down button at its right;
+  the line or the caret shows them (the caret then points up) and hides them again. Then
+  **Now playing** and the current item, its title semibold. Then **Playing next**: the items after it. With
+  nothing current, everything is under Playing next. The panel lists the play order:
+  while shuffled, the shuffled one.
 - A row is a thumbnail, title and subtitle (tag links). On hover: **Play** over the
   thumbnail, then **Play next** (moves it to just after the current item; not on the
   current item) and **Remove from queue** at the right. The Play is the Library
@@ -272,7 +279,18 @@ it stays open across pages, the playing screen included.
   Reordering says nothing; adding reports in the toast.
 - Empty: "Empty queue", "Add media from library to start.", centred in the panel.
 
-**Shuffle and repeat** change the play order only; the queue list keeps its order.
+**Shuffle** gives the queue a second, shuffled order, which the Queue panel shows and
+playback follows. Turning it on keeps the playing item playing and puts it first, with
+everything else after it in random order (so nothing is folded away as played). While shuffled:
+removing an item takes it out of both orders and leaves the rest where they are; an
+added item goes to the end of the shuffled order (it is shuffled in only by turning
+shuffle off and on again); Play next and dragging rows reorder the shuffled order only;
+a drop from elsewhere goes where it is dropped. Playing from the Library starts the new
+queue at the chosen item, the rest shuffled after it. Turning shuffle off goes back to
+the queue's own order, with the items added and removed meanwhile; the reordering done
+while shuffled is dropped. Shuffle is not remembered across launches.
+
+**Repeat** changes what happens at the end only.
 
 ## Video and the playing screen
 
@@ -284,14 +302,14 @@ the top bar, rail and player bar around it: a video on black, or for audio its a
   player bar's thumbnail opens it for either. The queue moving on by itself never opens
   or leaves it; it follows the current item.
 - It is laid over the page it was opened from, which keeps its scroll position,
-  selection and details panel underneath. It has no header and no back arrow (the design
-  draws none); the rail and View ▸ Back (⌘[) leave it.
+  selection and details panel underneath. It has no header; a back arrow at its top left
+  (on a dimmed round backdrop, over the video), the rail and View ▸ Back (⌘[) leave it.
 - **Leaving it pauses a video**; audio plays on.
 - The Queue panel is independent of it (see Queue panel).
 - **Full screen** comes only from the player bar's full-screen button, for a video: the
   window goes into macOS full screen showing only the video with the player bar
   beneath it. Esc, the button again, or leaving macOS full screen returns to the playing
-  screen, still playing. When playback moves to audio or stops, full screen ends by
+  screen, still playing. The queue button there does the same and opens the Queue panel. When playback moves to audio or stops, full screen ends by
   itself.
 
 ## Tags page
@@ -341,7 +359,7 @@ thickens under the pointer.
 
 - **Left:** the current item's thumbnail, title and tags. The tags are links to their
   tag pages, limited like the Library's with "+N". Clicking the thumbnail opens
-  the playing screen.
+  the playing screen with the playing item's details panel beside it.
 - **Centre, centred in the window:** elapsed, previous, rewind, play / pause,
   fast-forward, next, total. Rewind and fast-forward jump by the Settings skip interval.
   Previous restarts the item when more than 3 s in.
@@ -462,7 +480,7 @@ main window, like the Tags page.
 | Tags page | One column per category in a sideways-scrolling row, featured first; tags are added and managed in the columns. |
 | Categories | Every tag has a category. Deleting a category deletes its tags. Several categories can be featured: they come first and make up the subtitles. Colours are not shown. |
 | Video | Plays on the playing screen in the content area; macOS full screen only from the bar's button. Never plays in the Library (the hover preview is still frames). |
-| Playback and the queue | Play-now inserts and jumps. There is no "replace queue"; only Clear discards it. |
+| Playback and the queue | Play now replaces the queue (with the item, or the multi-selection it is part of). Play on a Queue panel row jumps within it. |
 | Building a queue | Add tags or media, by "Add to Queue" or by dragging onto Queue. An added tag is a snapshot. |
 | Several tags | No narrowing by several tags; a tag page shows one tag. |
 | Playlists | Deferred: no playlist UI; stored playlists are kept. |
@@ -474,7 +492,6 @@ main window, like the Tags page.
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |
 | Pausing after clicking away | Accepted price of the focus rule. The keyboard's media keys (⏯ ⏭ ⏮) control playback whatever has focus, and Play / Pause can be given a ⌘ shortcut in Settings. |
 | Showing player focus | A white ring on the player bar, the only place it is drawn; none on a showing video. |
-| Play now with nothing loaded | The item is appended to the end of the queue and played. |
 | Language | English only. No localisation is planned. |
 | Catalogue size | The Library stays responsive (scrolling, selecting, searching) with up to 1,000 items. Typical use is a few hundred videos. |
 | Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch. An item played to its end starts over next time. |

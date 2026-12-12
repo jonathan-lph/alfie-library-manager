@@ -62,14 +62,10 @@ struct LibrarySelection {
 
 extension AppModel {
     func libraryMenu(for item: MediaItem) -> [MenuItem] {
-        let isMany = selection.contains(item.id) && selection.count > 1
         // The selection in the page's order, so the queue gets them as they are shown.
-        let chosen = isMany ? items(withIDs: LibraryLayout.sections(
-            for: items(withIDs: Array(selection)), sort: librarySort, groupedBy: nil).flatMap(\.itemIDs)) : [item]
+        let chosen = selectionInPageOrder(around: item)
         return [
-            .action("Play now", icon: .play) {
-                if isMany { self.playNow(item, along: chosen) } else { self.playNow(item) }
-            },
+            .action("Play now", icon: .play) { self.play(fromPage: item) },
             .action("Add to queue", icon: .listPlus) { self.addToQueue(chosen) },
             .action("Show in Finder", icon: .folderOpen) { self.showInFinder(chosen) },
             .separator,

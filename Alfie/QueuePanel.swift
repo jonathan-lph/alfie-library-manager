@@ -8,9 +8,10 @@ struct QueuePanel: View {
     @Query(filter: #Predicate<TagCategory> { $0.isFeatured }) private var featured: [TagCategory]
     @State private var isTargeted = false
     @State private var isHeaderHovered = false
+    @State private var showsPlayed = false
 
     var body: some View {
-        let items = model.queue.items
+        let items = playOrder
         VStack(alignment: .leading, spacing: Spacing.md) {
             header(isEmpty: items.isEmpty)
                 .padding(.horizontal, Spacing.xl)
@@ -63,22 +64,33 @@ struct QueuePanel: View {
                    identifier: "queue-empty")
     }
 
+    /// The queue as it plays: its own order, or the shuffled one while shuffle is on.
+    private var playOrder: [MediaItem] {
+        let queued = model.queue.items
+        guard model.playback.isShuffled else { return queued }
+        let byID = Dictionary(queued.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return model.playback.playOrder.compactMap { byID[$0] }
+    }
+
     private func list(_ items: [MediaItem]) -> some View {
         let currentIndex = model.queue.currentItemID.flatMap { id in items.firstIndex { $0.id == id } }
         let next = currentIndex.map { Array(items[($0 + 1)...]) } ?? items
         let played = currentIndex.map { Array(items[..<$0]) } ?? []
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.xs) {
+                if !played.isEmpty {
+                    playedToggle(count: played.count)
+                    if showsPlayed {
+                        ForEach(played) { row($0) }
+                    }
+                }
                 if let currentIndex {
+                    heading("Now playing", identifier: "queue-heading-now")
                     row(items[currentIndex], isCurrent: true)
                 }
                 if !next.isEmpty {
                     heading("Playing next", identifier: "queue-heading-next")
                     ForEach(next) { row($0) }
-                }
-                if !played.isEmpty {
-                    heading("Played", identifier: "queue-heading-played")
-                    ForEach(played) { row($0) }
                 }
             }
             // The rows' hover background reaches past the header's edge; their thumbnails line up with it.
@@ -86,6 +98,27 @@ struct QueuePanel: View {
             .padding(.bottom, Spacing.xl)
         }
         .scrollIndicators(.automatic)
+    }
+
+    /// "3 items played", folded by default; the caret at the right shows or hides them.
+    private func playedToggle(count: Int) -> some View {
+        HStack(spacing: Spacing.sm) {
+            Text("\(count) \(count == 1 ? "item" : "items") played")
+                .textStyle(.subheading)
+                .foregroundStyle(Theme.textMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            IconButton(showsPlayed ? .chevronUp : .chevronDown,
+                       label: showsPlayed ? "Hide Played" : "Show Played", size: .small) { showsPlayed.toggle() }
+                .accessibilityIdentifier("queue-played-toggle")
+        }
+        .padding(.leading, Spacing.xs)
+        .padding(.bottom, Spacing.xxs)
+        .contentShape(Rectangle())
+        .onTapGesture { showsPlayed.toggle() }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(count) \(count == 1 ? "item" : "items") played")
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("queue-heading-played")
     }
 
     private func heading(_ title: String, identifier: String) -> some View {
@@ -108,7 +141,7 @@ struct QueuePanel: View {
                     .map { SubtitleTag(id: $0.id, name: $0.name) },
                 tagLimit: tagLimit, isCurrent: isCurrent, key: item.title,
                 onPlay: { model.jump(to: item) },
-                onPlayNext: { model.queue.playNext(item) },
+                onPlayNext: { model.playback.playNext(item) },
                 onRemove: { model.queue.remove(items: [item]) },
                 onTag: { model.open(.tag($0.id)) },
                 showsPlayNext: !isCurrent,

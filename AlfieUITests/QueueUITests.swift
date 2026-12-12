@@ -57,25 +57,63 @@ final class QueueUITests: AlfieUITestCase {
         XCTAssertEqual(order.filter { $0 != "Delta" }, ["Alpha", "Bravo", "Charlie"])
     }
 
-    func test09_playNowJumpsWithinTheQueue() {
+    func test09_playNowReplacesTheQueue() {
         launch()
         buildFourItemQueue()
         play("Alpha")
         waitFor(nowPlaying: "Alpha")
+        waitFor(queueCount: 1)
         // Audio plays where the user is, and Play leaves the Queue panel as it was.
         XCTAssertTrue(element("library-page").exists)
         XCTAssertFalse(element("right-panel").exists)
         play("Charlie")
         waitFor(nowPlaying: "Charlie")
-        waitFor(queueCount: 4)
+        waitFor(queueCount: 1)
+    }
+
+    func test45_playOnAMultiSelectionQueuesTheSelection() {
+        launch()
+        buildFourItemQueue()
+        select("Bravo")
+        XCUIElement.perform(withKeyModifiers: .command) { caption("Delta").click() }
+        play("Delta")
+        waitFor(nowPlaying: "Delta")
+        waitFor(queueCount: 2)
+        openQueuePanel()
+        waitFor(element("queue-heading-played"))
+        XCTAssertEqual(queueRowTitlesInOrder(), ["Delta"], "Bravo is folded away under 1 item played")
+        element("queue-played-toggle").click()
+        waitUntil("the played item shows above") { queueRowTitlesInOrder() == ["Bravo", "Delta"] }
+    }
+
+    func test46_shuffleShowsThePlayOrderAndUnshuffleRestoresTheQueue() {
+        launch()
+        buildFourItemQueue()
+        openQueuePanel()
+        queueRowButton("play", of: "Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+        playPause().click()
+        waitFor(label: "Play", of: playPause())
+        element("player-shuffle").click()
+        waitUntil("shuffle is on") { element("player-shuffle").isSelected }
+        let shuffled = queueRowTitlesInOrder()
+        XCTAssertEqual(shuffled.first, "Alpha", "the playing item stays current")
+        XCTAssertEqual(shuffled.sorted(), ["Alpha", "Bravo", "Charlie", "Delta"])
+        // What the panel shows next is what plays next.
+        element("player-next").click()
+        waitFor(nowPlaying: shuffled[1])
+        element("player-shuffle").click()
+        waitUntil("shuffle is off") { !element("player-shuffle").isSelected }
+        element("queue-played-toggle").click()
+        waitUntil("the queue's own order is back") { queueRowTitlesInOrder() == ["Alpha", "Bravo", "Charlie", "Delta"] }
     }
 
     func test10_removingThePlayingItemPlaysTheNext() {
         launch()
         buildFourItemQueue()
-        play("Charlie")
-        waitFor(nowPlaying: "Charlie")
         openQueuePanel()
+        queueRowButton("play", of: "Charlie").click()
+        waitFor(nowPlaying: "Charlie")
         let row = element("queue-row-Charlie")
         waitFor(row)
         row.rightClick()
@@ -89,12 +127,12 @@ final class QueueUITests: AlfieUITestCase {
     func test41_queueRowActionsAndClear() {
         launch()
         buildFourItemQueue()
-        play("Alpha")
+        openQueuePanel()
+        queueRowButton("play", of: "Alpha").click()
         waitFor(nowPlaying: "Alpha")
         // Paused, so Alpha (30 s) does not end and move the queue on mid-test.
         playPause().click()
         waitFor(label: "Play", of: playPause())
-        openQueuePanel()
         waitFor(element("queue-heading-next"))
         XCTAssertEqual(queueRowTitlesInOrder(), ["Alpha", "Bravo", "Charlie", "Delta"])
 
@@ -108,7 +146,10 @@ final class QueueUITests: AlfieUITestCase {
 
         queueRowButton("play", of: "Charlie").click()
         waitFor(nowPlaying: "Charlie")
-        waitFor(element("queue-heading-played"))
+        // Played items fold away at the top.
+        waitFor(label: "1 item played", of: element("queue-heading-played"))
+        waitFor(element("queue-heading-now"))
+        XCTAssertEqual(queueRowTitlesInOrder(), ["Charlie", "Delta"])
 
         clearQueue()
         waitFor(queueCount: 0)

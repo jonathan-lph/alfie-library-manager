@@ -141,7 +141,7 @@ struct MediaGridView: View {
             isSelected: model.selection.contains(item.id),
             key: item.title,
             onSelect: { select(item.id, .replace) },
-            onPlay: { model.playNow(item) },
+            onPlay: { model.play(fromPage: item) },
             onAddToQueue: { model.addToQueue([item]) },
             menuItems: { model.libraryMenu(for: item) },
             onTag: { model.open(.tag($0.id)) },

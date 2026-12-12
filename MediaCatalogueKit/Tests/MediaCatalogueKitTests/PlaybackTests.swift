@@ -176,34 +176,47 @@ import Testing
         #expect(controller.currentItem?.title == "Charlie")
     }
 
-    @Test func playNowJumpsToAQueuedItemWithoutChangingTheQueue() {
-        playQueue()
-        controller.playNow(items[2])
-
-        #expect(controller.currentItem?.title == "Charlie")
-        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
-    }
-
-    @Test func playNowInsertsAnUnqueuedItemAfterTheCurrentOne() {
+    @Test func playNowReplacesTheQueueWithTheItem() {
         let delta = catalogue.addItem("Delta", duration: 100)
         playQueue()
 
         controller.playNow(delta)
 
         #expect(controller.currentItem?.title == "Delta")
-        #expect(queuedTitles == ["Alpha", "Delta", "Bravo", "Charlie"])
+        #expect(queuedTitles == ["Delta"])
+        #expect(engine.loaded.map(\.lastPathComponent) == ["Alpha.mp3", "Delta.mp3"])
+    }
+
+    @Test func playNowOfAQueuedItemKeepsItsResumeMarker() {
+        playQueue()
+        controller.jump(to: items[1])
+        engine.progress(to: 40, of: 100)
+        controller.playNow(items[1])
+
+        #expect(queuedTitles == ["Bravo"])
+        #expect(controller.currentTime == 40)
+    }
+
+    @Test func playingASelectionReplacesTheQueueAndStartsTheChosenItem() {
+        let delta = catalogue.addItem("Delta", duration: 100)
+        playQueue()
+
+        controller.play([items[1], delta, items[2]], startingAt: delta)
+
+        #expect(controller.currentItem?.title == "Delta")
+        #expect(queuedTitles == ["Bravo", "Delta", "Charlie"])
         controller.next()
-        #expect(controller.currentItem?.title == "Bravo")
+        #expect(controller.currentItem?.title == "Charlie")
     }
 
-    @Test func playNowWithNothingLoadedAppendsTheItem() {
-        let delta = catalogue.addItem("Delta", duration: 100)
-        queue.enqueue(items: items)
+    @Test func playingASelectionWhileShuffledStartsTheChosenItemThenTheRest() {
+        controller.toggleShuffle()
+        controller.play(items, startingAt: items[1])
 
-        controller.playNow(delta)
-
-        #expect(controller.currentItem?.title == "Delta")
-        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie", "Delta"])
+        #expect(controller.currentItem?.title == "Bravo")
+        #expect(controller.playOrder.first == items[1].id)
+        #expect(Set(controller.playOrder) == Set(items.map(\.id)))
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
     }
 
     // MARK: Moving through the queue
@@ -434,6 +447,80 @@ import Testing
         }
         #expect(played.sorted() == ["Alpha", "Bravo", "Charlie"])
         #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
+    }
+
+    @Test func whileShuffledAddedItemsGoToTheEndOfThePlayOrder() {
+        controller.toggleShuffle()
+        playQueue()
+        let shuffled = controller.playOrder
+        let delta = catalogue.addItem("Delta", duration: 100)
+
+        queue.enqueue(items: [delta])
+
+        #expect(controller.playOrder == shuffled + [delta.id])
+        #expect(controller.currentItem?.title == "Alpha")
+    }
+
+    @Test func whileShuffledRemovingKeepsTheRestOfThePlayOrder() {
+        controller.toggleShuffle()
+        playQueue()
+        let shuffled = controller.playOrder
+        let removed = shuffled[1]
+
+        queue.remove(items: items.filter { $0.id == removed })
+
+        #expect(controller.playOrder == shuffled.filter { $0 != removed })
+    }
+
+    @Test func whileShuffledReorderingChangesOnlyThePlayOrder() {
+        controller.toggleShuffle()
+        playQueue()
+        let last = controller.playOrder[2]
+        let item = items.first { $0.id == last }!
+
+        controller.playNext(item)
+
+        #expect(controller.playOrder[1] == last)
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie"])
+        controller.next()
+        #expect(controller.currentItem?.id == last)
+    }
+
+    @Test func whileShuffledADropIsPlacedInThePlayOrderAndAddedToTheQueuesEnd() {
+        controller.toggleShuffle()
+        playQueue()
+        let delta = catalogue.addItem("Delta", duration: 100)
+        let anchor = items.first { $0.id == controller.playOrder[1] }!
+
+        controller.place([delta], before: anchor)
+
+        #expect(controller.playOrder[1] == delta.id)
+        #expect(queuedTitles == ["Alpha", "Bravo", "Charlie", "Delta"])
+    }
+
+    @Test func unshufflingGoesBackToTheQueuesOrderWithItsEdits() {
+        controller.toggleShuffle()
+        playQueue()
+        let delta = catalogue.addItem("Delta", duration: 100)
+        queue.enqueue(items: [delta])
+        controller.playNext(items.first { $0.id == controller.playOrder[2] }!)
+        queue.remove(items: [items[1]])
+
+        controller.toggleShuffle()
+
+        #expect(controller.playOrder == [items[0].id, items[2].id, delta.id])
+        #expect(controller.currentItem?.title == "Alpha")
+    }
+
+    @Test func unshuffledPlayNextAndPlaceEditTheQueue() {
+        playQueue()
+        controller.playNext(items[2])
+        #expect(queuedTitles == ["Alpha", "Charlie", "Bravo"])
+
+        let delta = catalogue.addItem("Delta", duration: 100)
+        controller.place([delta], before: items[2])
+        #expect(queuedTitles == ["Alpha", "Delta", "Charlie", "Bravo"])
+        #expect(controller.playOrder == queue.itemIDs)
     }
 
     @Test func engineFailureSkipsToTheNextItem() {

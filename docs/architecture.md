@@ -373,10 +373,21 @@ sequenceDiagram
     Q-->>S: added 14, skipped 3
 ```
 
-**Play now.** Thumbnail click or double-click → `PlaybackController.playNow(item)`:
-jump to the item if queued, else `QueueService.insert(item, after: current)` and jump. With nothing
-loaded, the item is appended to the end of the queue. Either way it starts at its resume marker.
-The rest of the queue is untouched. Nothing replaces the queue; only *Clear* empties it.
+**Play now.** A Library Play button, a list row's double-click or Play now →
+`AppModel.play(fromPage:)` → `PlaybackController.play(_:startingAt:)` with the item, or with the
+multi-selection in the page's order. That calls `QueueService.replace(with:)`, which keeps the
+entries of items staying queued (so their resume markers) and removes the rest. The controller
+ignores the queue's change notification while it does this and sets its cursor with
+`PlaybackQueue.replace(ids:startAt:)` itself; following the edit would briefly load the old
+queue's next item. Play on a Queue panel row is `jump(to:)`, which keeps the queue.
+
+**Shuffle** lives in `PlaybackQueue`: `original` is the queue's order and `order` the play
+order. Unshuffled they are equal. Shuffled, `order` is a second list that `sync(ids:)` edits
+only by dropping removed items and appending added ones; `move(_:before:)` reorders it alone.
+`PlaybackController.playNext` and `place(_:before:)` edit the queue's order while unshuffled
+and the play order while shuffled, so the Queue panel, which lists `playOrder` while shuffled,
+reorders whichever one it shows. Unshuffling sets `order = original`. The shuffled order is not
+saved.
 
 **Playlists** have no UI for now ([proposal 0004](proposals/0004-features-awaiting-design.md)). `QueueService.saveAsPlaylist`
 and the stored playlists stay in the kit.

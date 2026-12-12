@@ -218,9 +218,15 @@ final class AppModel {
 
     var showsQueue: Bool { rightPanel == .queue }
 
-    /// The Queue panel replaces the details, so the selection they showed goes with them.
+    /// The Queue panel replaces the details, so the selection they showed goes with them. In full screen it
+    /// leaves full screen for the playing screen, with the panel open.
     func toggleQueue() {
-        if showsQueue {
+        if fullScreen.isFullScreen {
+            fullScreen.exit()
+            showPlayingScreen()
+            selection = []
+            rightPanel = .queue
+        } else if showsQueue {
             rightPanel = nil
         } else {
             selection = []
@@ -230,9 +236,17 @@ final class AppModel {
 
     var pageHasDetails: Bool {
         switch route {
-        case .library, .tag: return true
-        case .tags, .playing: return false
+        case .library, .tag, .playing: return true
+        case .tags: return false
         }
+    }
+
+    /// The player bar's thumbnail: the playing screen, with the playing item's details beside it.
+    func showPlayingItemDetails() {
+        guard let item = playback.currentItem else { return }
+        showPlayingScreen()
+        selection = [item.id]
+        rightPanel = .details
     }
 
     func previewFrames(for item: MediaItem) -> AsyncStream<Data> {
@@ -279,27 +293,36 @@ final class AppModel {
         MediaRow.dragIDs(for: item.id, selection: selection, order: order)
     }
 
+    /// Plays `item` on its own: the queue becomes just this item.
     func playNow(_ item: MediaItem) {
         playback.playNow(item)
-        playerHasFocus = playback.hasItem
-        if item.kind == .video { showPlayingScreen() }
+        didStartPlaying(item)
     }
 
-    func playNow(_ item: MediaItem, along selection: [MediaItem]) {
-        let fresh = selection.filter { !queue.contains($0) }
-        if !fresh.isEmpty {
-            let queued = queue.items
-            let current = playback.currentItem?.id
-            let offset = current.flatMap { id in queued.firstIndex { $0.id == id } }.map { $0 + 1 } ?? queued.count
-            queue.place(fresh, at: offset)
-        }
-        playNow(item)
+    /// A Library Play button or Play now: with `item` in a multi-selection, the queue becomes the selection
+    /// in the page's order and `item` plays; otherwise `item` alone.
+    func play(fromPage item: MediaItem) {
+        let chosen = selectionInPageOrder(around: item)
+        guard chosen.count > 1 else { return playNow(item) }
+        playback.play(chosen, startingAt: item)
+        didStartPlaying(item)
+    }
+
+    /// The selection in the page's order when `item` is part of a multi-selection, else just `item`.
+    func selectionInPageOrder(around item: MediaItem) -> [MediaItem] {
+        guard selection.contains(item.id), selection.count > 1 else { return [item] }
+        let selected = items(withIDs: Array(selection))
+        return items(withIDs: LibraryLayout.sections(for: selected, sort: librarySort, groupedBy: nil).flatMap(\.itemIDs))
+    }
+
+    private func didStartPlaying(_ item: MediaItem) {
+        playerHasFocus = playback.hasItem
+        if item.kind == .video { showPlayingScreen() }
     }
 
     func jump(to item: MediaItem) {
         playback.jump(to: item)
-        playerHasFocus = playback.hasItem
-        if item.kind == .video { showPlayingScreen() }
+        didStartPlaying(item)
     }
 
     func showPlayingScreen() {
@@ -321,9 +344,7 @@ final class AppModel {
             }
         }
         guard !dropped.isEmpty else { return false }
-        let queued = queue.items
-        let offset = anchor.flatMap { anchor in queued.firstIndex { $0.id == anchor.id } } ?? queued.count
-        let result = queue.place(dropped, at: offset)
+        let result = playback.place(dropped, before: anchor)
         // A reorder adds nothing and says nothing.
         if !result.added.isEmpty { report(result) }
         return true
@@ -332,7 +353,7 @@ final class AppModel {
     func queueMenu(for item: MediaItem, isCurrent: Bool) -> [MenuItem] {
         var menu: [MenuItem] = [.action("Play", icon: .play) { self.jump(to: item) }]
         if !isCurrent {
-            menu.append(.action("Play next", icon: .listStart) { self.queue.playNext(item) })
+            menu.append(.action("Play next", icon: .listStart) { self.playback.playNext(item) })
         }
         return menu + [
             .action("Show in Finder", icon: .folderOpen) { self.showInFinder([item]) },

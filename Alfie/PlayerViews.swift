@@ -56,15 +56,15 @@ private struct PlayerNowPlaying: View {
     var body: some View {
         let item = model.playback.currentItem
         HStack(spacing: Spacing.md) {
-            Button { model.showPlayingScreen() } label: {
+            Button { model.showPlayingItemDetails() } label: {
                 ThumbnailView(image: item.flatMap(ThumbnailCache.shared.image(for:)), kind: item?.kind ?? .video)
                     .frame(width: Metrics.playerThumbnailWidth)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(item == nil)
-            .help("Show Playing Screen")
-            .accessibilityLabel("Show Playing Screen")
+            .help("Show Playing Screen and Details")
+            .accessibilityLabel("Show Playing Screen and Details")
             .accessibilityIdentifier("player-thumbnail")
 
             VStack(alignment: .leading, spacing: Spacing.xxs) {
@@ -194,6 +194,11 @@ struct PlayingScreen: View {
                 EmptyState(icon: .play, title: "Nothing playing",
                            detail: "Play something from the Library or the queue.")
             }
+        }
+        .overlay(alignment: .topLeading) {
+            IconButton(.arrowLeft, label: "Back", size: .medium, style: .overlay) { model.goBack() }
+                .padding(Spacing.lg)
+                .accessibilityIdentifier("playing-back")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("playing-screen")

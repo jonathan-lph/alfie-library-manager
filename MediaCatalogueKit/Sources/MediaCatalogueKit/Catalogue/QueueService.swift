@@ -4,7 +4,8 @@ import Observation
 /// The one persistent queue: what is playing and what comes next.
 ///
 /// Every edit returns what changed and then tells `onChange` the queue's new item order, so the player can
-/// follow. Nothing here replaces the queue; only `clear()` empties it.
+/// follow. `replace(with:)` (playing from the Library) and `clear()` are the only edits that take items out
+/// other than removing them.
 @MainActor
 @Observable
 public final class QueueService {
@@ -74,6 +75,22 @@ public final class QueueService {
         let inserted = store.insert(item, after: anchor, in: playlist)
         if inserted { changed() }
         return inserted
+    }
+
+    /// Makes the queue exactly `items`, in their order (repeats dropped). Items already queued keep their
+    /// resume markers; the current item stays current only if it is still queued.
+    public func replace(with items: [MediaItem]) {
+        let ids = Set(items.map(\.id))
+        let leaving = playlist.entries.filter { $0.item.map { !ids.contains($0.id) } ?? true }
+        if let current = playlist.currentItemID, !ids.contains(current) {
+            playlist.currentItemID = nil
+        }
+        if !leaving.isEmpty { store.remove(leaving, from: playlist) }
+        store.add(items, to: playlist)
+        let position = Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let rank = { (entry: PlaylistEntry) in entry.item.flatMap { position[$0.id] } ?? .max }
+        store.setOrder(playlist.orderedEntries.sorted { rank($0) < rank($1) }, in: playlist)
+        changed()
     }
 
     // MARK: Editing

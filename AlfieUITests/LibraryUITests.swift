@@ -125,6 +125,12 @@ final class LibraryUITests: AlfieUITestCase {
         XCTAssertFalse(element("card-subtitle-Bravo-Focus").exists)
         element("card-subtitle-Bravo-more").click()
         waitFor(element("card-subtitle-Bravo-Focus"))
+        // A tag in the expanded line opens its page; the line folds again.
+        element("card-subtitle-Bravo-Focus").click()
+        waitFor(element("tag-page"))
+        element("page-back").click()
+        waitFor(card("Bravo"), labelContains: "+1")
+        XCTAssertFalse(element("card-subtitle-Bravo-Focus").exists)
         setTagLimit("1")
         waitFor(card("Bravo"), labelContains: "+3")
         setTagLimit("All")
@@ -297,6 +303,7 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(playNow)
         playNow.click()
         waitFor(nowPlaying: "Delta")
-        waitFor(queueCount: 4)
+        // The queue becomes the selection.
+        waitFor(queueCount: 2)
     }
 }

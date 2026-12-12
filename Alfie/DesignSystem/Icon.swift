@@ -45,6 +45,7 @@ enum Icon: String, CaseIterable {
     case squareArrowUp = "square-arrow-up"
     case chevronRight = "chevron-right"
     case chevronDown = "chevron-down"
+    case chevronUp = "chevron-up"
     // Settings
     case settings, keyboard
     case rotateCcw = "rotate-ccw"

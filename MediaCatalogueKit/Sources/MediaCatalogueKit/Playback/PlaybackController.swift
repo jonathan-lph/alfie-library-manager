@@ -128,6 +128,7 @@ public final class PlaybackController {
     @ObservationIgnored private let engine: any PlayerEngine
     @ObservationIgnored private let locator: any MediaLocator
     @ObservationIgnored private var openURL: URL?
+    @ObservationIgnored private var isReplacing = false
 
     /// Pressing "previous" later than this into an item restarts it instead of going back.
     public static let restartThreshold: TimeInterval = 3
@@ -180,13 +181,51 @@ public final class PlaybackController {
         startCurrent(autoplay: true)
     }
 
-    /// Plays `item` now: jumps to it if queued, else inserts it after the current item (at the end when
-    /// nothing is loaded) and jumps to it. The rest of the queue is kept.
+    /// Plays `item` now, as the whole queue: the queue is replaced by it.
     public func playNow(_ item: MediaItem) {
-        if !queue.contains(item) {
-            queue.insert(item, after: currentItem)
+        play([item], startingAt: item)
+    }
+
+    /// Replaces the queue with `items` (in their order) and starts `start`, which should be one of them.
+    /// Shuffled, `start` plays first and the rest follow in random order.
+    public func play(_ items: [MediaItem], startingAt start: MediaItem) {
+        let items = items.contains { $0.id == start.id } ? items : items + [start]
+        rememberPosition()
+        // The queue's change would move playback along the old order; the new order is set here instead.
+        isReplacing = true
+        queue.replace(with: items)
+        isReplacing = false
+        cursor.replace(ids: queue.itemIDs, startAt: start.id)
+        startCurrent(autoplay: true)
+    }
+
+    /// The queue in play order: its own order, or the shuffled one while shuffled.
+    public var playOrder: [UUID] { cursor.order }
+
+    /// Moves `item` to just after the current item in play order (to the top when nothing is current).
+    /// Shuffled, only the shuffled order changes.
+    public func playNext(_ item: MediaItem) {
+        guard isShuffled else {
+            queue.playNext(item)
+            return
         }
-        jump(to: item)
+        guard item.id != cursor.current, item.id != cursor.upNext else { return }
+        cursor.move([item.id], before: cursor.upNext)
+    }
+
+    /// Puts `items` together just before `anchor` in play order (at the end when `anchor` is nil), adding
+    /// those not queued. Unshuffled this is the queue's order; shuffled, items not queued are also added to
+    /// the end of the queue's order, which otherwise stays as it is.
+    @discardableResult
+    public func place(_ items: [MediaItem], before anchor: MediaItem?) -> AddResult {
+        guard isShuffled else {
+            let queued = queue.itemIDs
+            let offset = anchor.flatMap { queued.firstIndex(of: $0.id) } ?? queued.count
+            return queue.place(items, at: offset)
+        }
+        let result = queue.enqueue(items: items)
+        cursor.move(items.map(\.id), before: anchor?.id)
+        return result
     }
 
     /// Starts a queued item (at its resume marker). Does nothing if it is not queued.
@@ -292,6 +331,7 @@ public final class PlaybackController {
     /// Re-syncs the play order after a queue edit. The current item keeps playing; if it was removed, the
     /// following item takes over (keeping play/pause), or playback stops.
     public func queueDidChange(ids: [UUID]) {
+        guard !isReplacing else { return }
         let loadedID = currentItem?.id
         cursor.sync(ids: ids)
         guard let loadedID, cursor.current != loadedID else { return }

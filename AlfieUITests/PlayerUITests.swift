@@ -27,11 +27,23 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(element("playing-screen"))
         waitFor(label: "Pause", of: playPause())
 
-        element("rail-library").click()
+        // The back arrow leaves it, like the rail; leaving the video pauses it.
+        element("playing-back").click()
         waitFor(element("library-page"))
         XCTAssertFalse(element("playing-screen").exists)
-        // Leaving the video pauses it.
         waitFor(label: "Play", of: playPause())
+    }
+
+    func test47_theQueueButtonLeavesFullScreenForThePlayingScreen() {
+        launch(tagged: false)
+        startPlaying("Delta")
+        waitFor(element("playing-screen"))
+        element("player-full-screen").click()
+        waitFor(element("video-screen"))
+        queueButton.click()
+        waitUntil("full screen ends") { !element("video-screen").exists }
+        waitFor(element("playing-screen"))
+        waitFor(element("queue-list"))
     }
 
     func test40_audioStaysAndTheThumbnailOpensThePlayingScreen() {
@@ -43,6 +55,8 @@ final class PlayerUITests: AlfieUITestCase {
         element("player-thumbnail").click()
         waitFor(element("playing-screen"))
         waitFor(element("playing-artwork"))
+        // With the playing item's details beside it.
+        waitFor(label: "Alpha", of: element("panel-title"))
         queueButton.click()
         waitFor(element("queue-list"))
         element("panel-close").click()
@@ -59,8 +73,8 @@ final class PlayerUITests: AlfieUITestCase {
         launch()
         addTagToQueue("Chill")
         waitFor(queueCount: 2)
-        showLibrary()
-        play("Alpha")
+        openQueuePanel()
+        queueRowButton("play", of: "Alpha").click()
         waitFor(nowPlaying: "Alpha")
         element("player-next").click()
         waitFor(nowPlaying: "Bravo")

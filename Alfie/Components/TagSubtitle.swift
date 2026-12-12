@@ -20,8 +20,7 @@ struct TagSubtitle: View {
     var isInteractive = true
 
     @State private var isExpanded = false
-    @State private var anchor = MenuAnchor()
-    @State private var watcher = ClickOutsideWatcher()
+    @State private var watcher = NextClickWatcher()
 
     var body: some View {
         Group {
@@ -51,7 +50,6 @@ struct TagSubtitle: View {
         }
         .textStyle(.caption)
         .foregroundStyle(Theme.textMuted)
-        .background(MenuAnchorTarget(anchor: anchor))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier ?? "subtitle")
         .onDisappear { watcher.stop() }
@@ -82,14 +80,11 @@ struct TagSubtitle: View {
         }
     }
 
+    /// The next click anywhere folds the line again, once it has done its own work: a tag clicked in the
+    /// expanded line still opens its page.
     private func expand() {
         isExpanded = true
-        watcher.start { location in
-            guard let rect = anchor.screenRect else { return true }
-            return !rect.contains(location)
-        } onOutside: {
-            isExpanded = false
-        }
+        watcher.start { isExpanded = false }
     }
 }
 
@@ -118,6 +113,27 @@ enum SubtitleText {
         let shown = limit > 0 ? Array(names.prefix(limit)) : names
         let hidden = names.count - shown.count
         return (shown + (hidden > 0 ? ["+\(hidden)"] : [])).joined(separator: ", ")
+    }
+}
+
+/// Calls back once after the next click (left or right) has been handled, wherever it lands, then stops.
+/// Waiting for the click to end matters: folding on mouse-down would take away a button before its mouse-up.
+@MainActor
+final class NextClickWatcher {
+    private var monitor: Any?
+
+    func start(_ onClick: @escaping @MainActor () -> Void) {
+        stop()
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp, .rightMouseDown]) { [weak self] event in
+            MainActor.assumeIsolated { self?.stop() }
+            DispatchQueue.main.async { onClick() }
+            return event
+        }
+    }
+
+    func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
     }
 }
 
