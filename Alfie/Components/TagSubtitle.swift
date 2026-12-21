@@ -47,6 +47,9 @@ struct TagSubtitle: View {
                 .lineLimit(1)
             }
         }
+        // The card's hover animation would cross-fade the plain names with the links that replace them, which
+        // look the same: a flicker.
+        .transaction(value: interactive) { $0.animation = nil }
         .textStyle(.caption)
         .foregroundStyle(Theme.textMuted)
         .accessibilityElement(children: .contain)
