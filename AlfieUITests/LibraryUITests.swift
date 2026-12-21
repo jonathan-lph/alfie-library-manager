@@ -181,7 +181,12 @@ final class LibraryUITests: AlfieUITestCase {
         app.buttons["menu-item-None"].firstMatch.click()
         waitUntil("the groups go") { !element("group-Chill").exists }
 
-        element("card-more-Delta").click()
+        element("page-title").hover()
+        waitUntil("the ⋯ shows only on hover") { !element("card-more-Delta").exists }
+        let height = card("Delta").frame.height
+        let more = hoverButton("more", "Delta")
+        XCTAssertEqual(card("Delta").frame.height, height, "the card keeps its size when hovered")
+        more.click()
         for title in ["Play now", "Add to queue", "Show in Finder", "Remove from library"] {
             XCTAssertTrue(app.buttons["menu-item-\(title)"].firstMatch.waitForExistence(timeout: 3), title)
         }
@@ -202,7 +207,7 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(card("Delta"))
         let count = Int((element("page-title").value as? String)?.split(separator: " ").first ?? "") ?? 0
         XCTAssertGreaterThan(count, 1)
-        element("card-more-Delta").click()
+        hoverButton("more", "Delta").click()
         app.buttons["menu-item-Remove from library"].firstMatch.click()
         waitUntil("Delta leaves the page") { !card("Delta").exists }
         waitFor(itemCount: count - 1)

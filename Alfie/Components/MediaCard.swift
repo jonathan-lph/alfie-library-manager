@@ -76,8 +76,15 @@ struct MediaCard: View {
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { onSelect() }
                         .accessibilityIdentifier("card-title-\(key)")
-                    MenuButton(items: menuItems)
-                        .accessibilityIdentifier("card-more-\(key)")
+                    // Its room is kept, so nothing moves under the pointer: a stack, since an empty `Group` takes
+                    // no frame. VoiceOver opens the menu with the card's "show menu" action.
+                    ZStack {
+                        if showsActions {
+                            MenuButton(items: menuItems)
+                                .accessibilityIdentifier("card-more-\(key)")
+                        }
+                    }
+                    .frame(width: IconButtonSize.small.rawValue, height: IconButtonSize.small.rawValue)
                 }
                 TagSubtitle(tags: tags, limit: tagLimit, onTag: onTag, identifier: "card-subtitle-\(key)",
                             isInteractive: showsActions)

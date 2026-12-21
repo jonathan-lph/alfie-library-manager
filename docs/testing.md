@@ -118,7 +118,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 33. Group by Mood: headings Chill, Focus, No Mood in that order, Bravo under two of
     them (a screenshot `grouped-by-mood` is kept). Sort descending reorders within a
     group; a heading's hover button (only on hover) queues its group, Chill then Focus
-    (Bravo once); Group ▸ None removes the headings. A card's ⋯ menu offers its four
+    (Bravo once); Group ▸ None removes the headings. A card's ⋯ (only on hover) offers its four
     actions, and clicking ⋯ does not select the card.
 34. Resting the pointer on Delta's thumbnail plays its preview frames (the thumbnail's
     value turns "preview"); leaving restores the poster frame. Audio cards have none.
@@ -189,7 +189,7 @@ so tests can reach every part:
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |
 
-Hover-only buttons (Play and Add to queue on a card, a row's actions) exist only while
+Hover-only buttons (Play, Add to queue and ⋯ on a card, a row's actions) exist only while
 the pointer is over the item: hover first. A custom menu is its own window; query its
 rows from `app` (`app.buttons["menu-item-Add to queue"]`), not from the card. While a
 menu shows, the card or row that opened it keeps its hover buttons (33, 35 and 20 check

@@ -128,7 +128,7 @@ gap below them.
 - **Hover buttons**: a **Play** button in the middle of the thumbnail (play now, see
   "Queue") and an **Add to queue** button in its top-right corner, so a batch can be
   queued before anything plays. Only Play plays.
-- **Title** (one line, truncated in the middle) with a **⋯** button, then the grey
+- **Title** (one line, truncated in the middle) with a **⋯** button while hovered, then the grey
   subtitle: the tags of the featured categories (by category order, then name);
   with no category featured, all the item's tags A–Z. Up to the limit in
   Settings ▸ General (three by default), then "+N", which expands the subtitle in place.

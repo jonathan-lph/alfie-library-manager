@@ -320,10 +320,10 @@ here: it built a hosted view per cell and made the list lag at 1,000 items.
 
 Lazy stacks keep every card or row they have built, and once anything reads the app's
 accessibility (VoiceOver, window managers, many utilities), SwiftUI walks every button
-built so far each time it adds one. So cards, list rows and Tags-page rows draw their
-tag names as plain text and leave out their hover buttons until the pointer is over them
-(`TagSubtitle.isInteractive`); only the always-shown ⋯ on a card and the "+N" stay
-buttons. The ungrouped grid is rows of cards in the `LazyVStack`, `columnCount` to a
+built so far each time it adds one. Each button also tracks the pointer. So cards, list
+rows, queue rows and Tags-page rows draw their tag names and "+N" as plain text and leave
+out their hover buttons, ⋯ included, until the pointer is over them
+(`TagSubtitle.isInteractive`). The ungrouped grid is rows of cards in the `LazyVStack`, `columnCount` to a
 row, not a `LazyVGrid`, which measured every row above the visible ones on each step.
 `MediaListRow` and `MediaCard` are `Equatable` on what they show (not their closures) and
 used with `.equatable()`, so a change to one item redraws its row and not every row

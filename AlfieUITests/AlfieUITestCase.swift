@@ -298,7 +298,7 @@ class AlfieUITestCase: XCTestCase {
         hoverButton("play", title).click()
     }
 
-    /// A card's hover button (`play` or `enqueue`), after moving the pointer over the card.
+    /// A card's hover button (`play`, `enqueue` or `more`), after moving the pointer over the card.
     func hoverButton(_ kind: String, _ title: String) -> XCUIElement {
         let card = element("card-\(title)")
         waitFor(card)
@@ -314,7 +314,7 @@ class AlfieUITestCase: XCTestCase {
         // XCUITest jumps the pointer; coming from elsewhere makes sure the card sees it arrive.
         element("page-title").hover()
         card.hover()
-        let button = element("card-\(kind == "play" ? "play" : "queue")-\(title)")
+        let button = element("card-\(kind == "enqueue" ? "queue" : kind)-\(title)")
         waitFor(button)
         return button
     }

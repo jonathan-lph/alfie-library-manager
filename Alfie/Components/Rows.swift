@@ -178,15 +178,17 @@ struct QueueRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: Spacing.xs) {
-                if showsPlayNext {
-                    IconButton(.listStart, label: "Play next", size: .small, action: onPlayNext)
-                        .accessibilityIdentifier("queue-next-\(key)")
+                if state.isHovered {
+                    if showsPlayNext {
+                        IconButton(.listStart, label: "Play next", size: .small, action: onPlayNext)
+                            .accessibilityIdentifier("queue-next-\(key)")
+                    }
+                    IconButton(.listMinus, label: "Remove from queue", size: .small, action: onRemove)
+                        .accessibilityIdentifier("queue-remove-\(key)")
                 }
-                IconButton(.listMinus, label: "Remove from queue", size: .small, action: onRemove)
-                    .accessibilityIdentifier("queue-remove-\(key)")
             }
-            .opacity(state.isHovered ? 1 : 0)
-            .allowsHitTesting(state.isHovered)
+            .frame(width: showsPlayNext ? 2 * IconButtonSize.small.rawValue + Spacing.xs : IconButtonSize.small.rawValue,
+                   alignment: .trailing)
         }
         .unforcedInteractionState()
         .padding(Spacing.xs)
