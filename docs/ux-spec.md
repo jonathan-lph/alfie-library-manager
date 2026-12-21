@@ -359,7 +359,9 @@ thickens under the pointer.
 
 - **Left:** the current item's thumbnail, title and tags. The tags are links to their
   tag pages, limited like the Library's with "+N". Clicking the thumbnail opens
-  the playing screen with the playing item's details panel beside it.
+  the playing screen with the playing item's details panel beside it. Those details
+  follow the playing item until another selection is made or the playing screen is left;
+  while a tag name is being typed they wait, so it goes to the item it was typed for.
 - **Centre, centred in the window:** elapsed, previous, rewind, play / pause,
   fast-forward, next, total. Rewind and fast-forward jump by the Settings skip interval.
   Previous restarts the item when more than 3 s in.

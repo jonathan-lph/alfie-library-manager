@@ -158,6 +158,9 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 43. The small grid shows the cards two thirds as wide; a tag page's title hover button
     queues its items; Play now from the menu of one of several selected cards queues
     them all and plays that card.
+48. Details opened from the bar's thumbnail follow the playing item. A tag being typed when
+    the item ends still goes to that item, then the panel moves on. Back on the Library the
+    selection stays put when playback moves on.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

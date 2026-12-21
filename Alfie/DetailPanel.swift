@@ -115,6 +115,7 @@ private struct CategoryTags: View {
             }
         }
         .onChange(of: text) { _, _ in
+            model.isTypingTag = !text.isEmpty
             highlighted = text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : 0
             isDismissed = false
         }
@@ -130,7 +131,10 @@ private struct CategoryTags: View {
                 highlighted = nil
             }
         }
-        .onDisappear { watcher.stop() }
+        .onDisappear {
+            watcher.stop()
+            if !text.isEmpty { model.isTypingTag = false }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("panel-category-\(category.name)")
     }

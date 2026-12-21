@@ -66,7 +66,16 @@ final class AppModel {
     /// Bumped by Find (⌘F); the top bar's search field takes focus when it changes.
     private(set) var searchFocusRequest = 0
     private(set) var reveal: RevealRequest?
-    var selection: Set<UUID> = []
+    var selection: Set<UUID> = [] {
+        didSet { detailsFollowPlaying = false }
+    }
+    /// The details were opened from the player bar, so they move on with the playing item. Any other change of
+    /// selection, or leaving the playing screen, ends that: the Library's selection must not move by itself.
+    @ObservationIgnored private var detailsFollowPlaying = false
+    /// A tag name is being typed in the details panel, which then keeps its item: Return must not tag the next one.
+    @ObservationIgnored var isTypingTag = false {
+        didSet { if !isTypingTag { updatePlayingItemDetails() } }
+    }
     var rightPanel: RightPanel?
     /// The right panel's width as the user resized it; `nil` until then, when it is `RightPanelWidth.initial`.
     /// `RightPanelWidth.clamped` fits it to the window.
@@ -191,6 +200,7 @@ final class AppModel {
 
     private func pageDidChange(from left: Route, page leftPage: Route) {
         if left == .playing, route != .playing {
+            detailsFollowPlaying = false
             fullScreen.exit()
             if playback.currentItem?.kind == .video { playback.pause() }
         }
@@ -246,7 +256,15 @@ final class AppModel {
         guard let item = playback.currentItem else { return }
         showPlayingScreen()
         selection = [item.id]
+        detailsFollowPlaying = true
         rightPanel = .details
+    }
+
+    /// Moves details opened from the player bar on to the item now playing. When playback ends they stay.
+    func updatePlayingItemDetails() {
+        guard detailsFollowPlaying, !isTypingTag, let id = playback.currentItem?.id, selection != [id] else { return }
+        selection = [id]
+        detailsFollowPlaying = true
     }
 
     /// A click on empty space in the Library or on a tag page.

@@ -27,7 +27,10 @@ struct ContentView: View {
                     .ignoresSafeArea()
             }
         }
-        .onChange(of: model.playback.currentItem?.id) { _, _ in model.fullScreen.playbackDidChange() }
+        .onChange(of: model.playback.currentItem?.id) { _, _ in
+            model.fullScreen.playbackDidChange()
+            model.updatePlayingItemDetails()
+        }
         .fileImporter(
             isPresented: $model.isImporting,
             allowedContentTypes: [.audio, .movie, .video, .folder],

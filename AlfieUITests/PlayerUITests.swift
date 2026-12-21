@@ -69,6 +69,43 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Pause", of: playPause())
     }
 
+    func test48_detailsFromThePlayerBarFollowThePlayingItem() {
+        launch()
+        buildFourItemQueue()
+        openQueuePanel()
+        queueRowButton("play", of: "Bravo").click()
+        waitFor(nowPlaying: "Bravo")
+        element("player-thumbnail").click()
+        waitFor(label: "Bravo", of: element("panel-title"))
+        element("player-next").click()
+        waitFor(nowPlaying: "Charlie")
+        waitFor(label: "Charlie", of: element("panel-title"))
+
+        // Charlie ends while a tag is being typed: the panel waits, and the tag goes to Charlie.
+        element("player-progress").coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)).click()
+        let field = element("panel-add-Mood")
+        field.click()
+        field.typeText("Chill")
+        waitFor(label: "Delta", of: nowPlaying, timeout: 20)
+        XCTAssertEqual(panelTitle, "Charlie")
+        field.typeText("\r")
+        waitFor(label: "Delta", of: element("panel-title"))
+        XCTAssertFalse(chip("Chill").exists, "Delta is not tagged")
+
+        // Back on the Library the selection stays put.
+        element("playing-back").click()
+        waitFor(card("Charlie"), labelContains: "Chill")
+        XCTAssertTrue(card("Delta").isSelected)
+        element("player-previous").click()
+        waitFor(nowPlaying: "Charlie")
+        expectNoChange(to: "Charlie", of: element("panel-title"), "the Library's selection does not move by itself")
+    }
+
+    private var panelTitle: String {
+        let title = element("panel-title")
+        return (title.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? title.label
+    }
+
     func test14_transport() {
         launch()
         addTagToQueue("Chill")
