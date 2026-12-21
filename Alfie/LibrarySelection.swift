@@ -31,7 +31,7 @@ struct LibrarySelection {
         case .replace:
             // Clicking the one selected item again deselects it and closes the panel.
             if model.selection == [id] && model.showsDetails {
-                closePanel()
+                model.closeDetails()
                 return
             }
             model.selection = [id]
@@ -52,11 +52,6 @@ struct LibrarySelection {
         if extending { model.selection.insert(id) } else { model.selection = [id] }
         anchor = id
         model.showsDetails = true
-    }
-
-    func closePanel() {
-        model.selection = []
-        model.showsDetails = false
     }
 }
 

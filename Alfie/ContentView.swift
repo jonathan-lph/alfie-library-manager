@@ -173,6 +173,14 @@ struct ContentView: View {
             .padding(.top, Spacing.lg)
             // Room between the pills and the cards scrolled up under them.
             .padding(.bottom, Spacing.sm)
+            // Empty space here closes the details, as it does round the cards. Behind the header, not on it: a tap
+            // on the header itself makes accessibility see the whole of it as one element.
+            .background {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.closeDetails() }
+                    .accessibilityHidden(true)
+            }
             media(visible)
         }
         .accessibilityElement(children: .contain)

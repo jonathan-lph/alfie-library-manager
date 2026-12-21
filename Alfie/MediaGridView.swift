@@ -75,7 +75,7 @@ struct MediaGridView: View {
                 // it clears the selection and closes the details. The cards' own taps win over this one.
                 .frame(maxWidth: .infinity, minHeight: viewportHeight, alignment: .topLeading)
                 .contentShape(Rectangle())
-                .onTapGesture { selection.closePanel() }
+                .onTapGesture { model.closeDetails() }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             // Cards scrolled out of a group's row keep frames beside the grid (under the details panel, say).

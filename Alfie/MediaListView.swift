@@ -47,7 +47,7 @@ struct MediaListView: View {
                 // it clears the selection and closes the details. The rows' own taps win over this one.
                 .frame(maxWidth: .infinity, minHeight: viewportHeight, alignment: .topLeading)
                 .contentShape(Rectangle())
-                .onTapGesture { selection.closePanel() }
+                .onTapGesture { model.closeDetails() }
             }
             // Rows have no width of their own: take the page's, or the page shrinks to the rows.
             .frame(maxWidth: .infinity)

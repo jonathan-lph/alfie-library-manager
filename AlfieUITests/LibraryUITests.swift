@@ -65,6 +65,12 @@ final class LibraryUITests: AlfieUITestCase {
         // Right of the cards: beside the open panel the grid has room for one column only.
         grid.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).click()
         waitUntil("the panel closes on empty space") { !element("tag-panel").exists }
+        // So does the page header's empty space, between the title and the view switch.
+        select("Alpha")
+        element("view-grid").coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: -60, dy: 0)).click()
+        waitUntil("the panel closes on the header") { !element("tag-panel").exists }
+        XCTAssertFalse(element("card-Alpha").isSelected)
         hoverButton("enqueue", "Charlie").click()
         waitFor(queueCount: 1)
         // In the grid a double-click is only two clicks (a card plays from its Play button); the list plays

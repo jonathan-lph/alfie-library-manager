@@ -249,6 +249,12 @@ final class AppModel {
         rightPanel = .details
     }
 
+    /// A click on empty space in the Library or on a tag page.
+    func closeDetails() {
+        selection = []
+        showsDetails = false
+    }
+
     func previewFrames(for item: MediaItem) -> AsyncStream<Data> {
         let source = item.bookmark.flatMap { FileBookmarkResolver().resolve($0)?.url } ?? URL(fileURLWithPath: item.path)
         return previews.frames(for: item.id, source: source, duration: item.duration)

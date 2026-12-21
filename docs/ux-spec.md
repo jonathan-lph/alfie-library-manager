@@ -123,8 +123,8 @@ gap below them.
 - **No double-click in the grid**: waiting for a second click would delay every
   selection, and opening the panel moves the cards under it. A card plays from its
   Play button or its menu.
-- Clicking the one selected card again, or clicking empty space, clears the selection
-  and closes the details panel.
+- Clicking the one selected card again, or clicking empty space (the page header's
+  included), clears the selection and closes the details panel.
 - **Hover buttons**: a **Play** button in the middle of the thumbnail (play now, see
   "Queue") and an **Add to queue** button in its top-right corner, so a batch can be
   queued before anything plays. Only Play plays.

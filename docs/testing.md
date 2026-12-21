@@ -73,7 +73,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     the bar's button goes full screen and Esc comes back, still playing; the rail leaves
     and pauses the video.
     13b. Clicking a thumbnail selects the card and opens the details panel without playing;
-    a click on empty space beside the panel closes it; a double-click on a card does not
+    a click on empty space beside the panel, or in the page header, closes it; a double-click on a card does not
     play (its Play button does); a double-click on a list row does.
 14. Transport: Next advances, Pause toggles, last item ends with the queue intact.
 15. Retired: the app is dark only and has no appearance setting.
