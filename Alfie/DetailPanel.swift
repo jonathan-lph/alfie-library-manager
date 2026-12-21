@@ -74,7 +74,9 @@ private struct CategoryTags: View {
         let shared = sharedTagIDs
         let onAny = items.reduce(into: Set<UUID>()) { $0.formUnion($1.tagIDs) }
         let chips = category.tags.filter { onAny.contains($0.id) }.sortedByName
-        let rows = dropdownRows(excluding: shared)
+        // Only for the field in use: listing a category's tags sorts them all, which every other category
+        // would pay for each time the panel opens or redraws.
+        let rows = isFocused ? dropdownRows(excluding: shared) : []
         VStack(alignment: .leading, spacing: Spacing.sm) {
             Text(category.name)
                 .textStyle(.subheading)

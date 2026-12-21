@@ -331,7 +331,8 @@ built so far. `LibraryLayout.sorted` reads each sort value once. Sorting tags by
 reads each name once too. The details panel's tag dropdown can list every tag of a category
 and updates on each keystroke and each row the pointer crosses, so its rows are lazy, its
 height is worked out from the row count rather than measured, and its window moves only
-when its frame changes.
+when its frame changes. The tags are listed only for the field in use, not for every
+category each time the panel draws.
 Measure with the large seed (see testing.md) and Instruments' Time Profiler on a
 Release build.
 
