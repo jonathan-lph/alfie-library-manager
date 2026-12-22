@@ -176,11 +176,8 @@ final class ShortcutRouter {
             return handled ? nil : event
         }
         mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
-            guard let window = event.window, window === NSApp.mainWindow, let content = window.contentView else {
-                return event
-            }
-            // SwiftUI's global space is the content view with a top-left origin.
-            let point = CGPoint(x: event.locationInWindow.x, y: content.frame.height - event.locationInWindow.y)
+            guard let window = event.window, window === NSApp.mainWindow else { return event }
+            let point = window.globalPoint(fromWindow: event.locationInWindow)
             MainActor.assumeIsolated { self?.mouseDown(at: point) }
             return event
         }

@@ -117,11 +117,9 @@ final class ModifierClickRouter {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             let flags = event.modifierFlags.intersection(Self.extending)
-            guard !flags.isEmpty, let window = NSApp.mainWindow, let content = window.contentView else { return event }
+            guard !flags.isEmpty, let window = NSApp.mainWindow else { return event }
             // The event may belong to another window (a tooltip, say), so start from the screen location.
-            // SwiftUI's global space is the content view with a top-left origin.
-            let inWindow = window.convertPoint(fromScreen: NSEvent.mouseLocation)
-            let point = CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y)
+            let point = window.globalPoint(fromScreen: NSEvent.mouseLocation)
             let handled = MainActor.assumeIsolated { self?.handle(at: point, flags: flags) ?? false }
             return handled ? nil : event
         }

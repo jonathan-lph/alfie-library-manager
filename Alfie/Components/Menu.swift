@@ -636,8 +636,7 @@ final class ContextMenuRegistry {
     private func open(at point: NSPoint, in window: NSWindow) -> Bool {
         entries = entries.filter { $0.value.anchor.isAttached }
         frames = frames.filter { entries[$0.key] != nil }
-        let inWindow = window.convertPoint(fromScreen: point)
-        let global = CGPoint(x: inWindow.x, y: (window.contentView?.frame.height ?? 0) - inWindow.y)
+        let global = window.globalPoint(fromScreen: point)
         let hits = entries.values.compactMap { entry -> (Entry, CGRect)? in
             guard entry.anchor.window === window, let rect = entry.anchor.visibleScreenRect, rect.contains(point)
             else { return nil }

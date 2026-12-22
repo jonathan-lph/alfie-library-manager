@@ -219,9 +219,8 @@ final class FieldRegion {
 
     func contains(screenPoint point: NSPoint) -> Bool {
         if dropdown.contains(point) { return true }
-        guard let window = NSApp.mainWindow, let content = window.contentView else { return false }
-        let inWindow = window.convertPoint(fromScreen: point)
-        return field.contains(CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y))
+        guard let window = NSApp.mainWindow else { return false }
+        return field.contains(window.globalPoint(fromScreen: point))
     }
 }
 

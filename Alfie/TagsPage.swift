@@ -229,9 +229,8 @@ private struct NewTagField: View {
     }
 
     private func contains(screenPoint point: NSPoint) -> Bool {
-        guard let window = NSApp.mainWindow, let content = window.contentView else { return false }
-        let inWindow = window.convertPoint(fromScreen: point)
-        return frame.contains(CGPoint(x: inWindow.x, y: content.frame.height - inWindow.y))
+        guard let window = NSApp.mainWindow else { return false }
+        return frame.contains(window.globalPoint(fromScreen: point))
     }
 }
 
