@@ -11,7 +11,7 @@ alongside it.
 
 ## Done so far
 
-`.github/workflows/check.yml` (`0980aec`) runs the kit's unit tests and an unsigned app
+`.github/workflows/check.yml` runs the kit's unit tests and an unsigned app
 build on every push and pull request. It uses GitHub's `macos-26` runner, whose
 default is Xcode 26.6 (the project needs the macOS 26 SDK). The UI suite stays a manual
 step before merging.

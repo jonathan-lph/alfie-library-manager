@@ -11,6 +11,7 @@ Markdown viewers.
 Companion documents:
 
 - [ux-spec.md](ux-spec.md) — screens, interactions, and the UX decisions behind them.
+- [development.md](development.md) — building, testing and releasing.
 - [testing.md](testing.md) — the E2E seed, scenarios and XCUITest pitfalls.
 - [proposals/](proposals/README.md) — planned work not yet finished.
 

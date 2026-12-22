@@ -1,162 +1,95 @@
 # Alfie
 
-A native macOS app for cataloguing your audio and video files. Files are linked by
-reference and never copied or moved. You organise them with tags grouped into
-categories (Genre, Actor, Mood…), build a play queue from tags or single items, and play
-everything in the built-in player, with full-screen video.
+A Mac app for organising and playing your own video and audio files. Tag them, find them
+by tag, queue them up, and watch or listen in the built-in player.
 
-- SwiftUI, SwiftData and AVFoundation; macOS 14 or later.
-- `Alfie/`: the app (views, app model, player).
-- `MediaCatalogueKit/`: a Swift package with the model, catalogue store, queue and
-  query logic, plus its unit tests.
-- `AlfieUITests/`: end-to-end XCUITests.
-- `Alfie/Acknowledgements/`: notices for the bundled font and icons, shown in About Alfie.
-- `icon.png`: the source artwork for the app icon (see "App icon" below).
-- `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md),
-  [testing notes](docs/testing.md), the [Definition of Done](docs/definition-of-done.md)
-  (tests, docs and commit conventions every change follows) and
-  [proposals](docs/proposals/README.md) (planned work not yet finished).
+Your files stay where they are. Alfie only links to them: it never copies, moves or
+changes them.
 
-## Development
+![The Library, with a video's tags and details open](docs/images/library.png)
 
-You need Xcode 26 or later (the macOS 26 SDK; the app still runs on macOS 14).
+## What it does
 
-Open the project and run the **Alfie** scheme (⌘R):
+- **Library:** all your media as a grid or a list, sorted, grouped by tag, and searchable
+  by name or tag. Hover over a video to preview it.
+- **Tags in categories:** make categories that suit your collection (Genre, Place, Mood…)
+  and tag one item or many at once.
+- **Queue:** add single items, a selection, or everything with a tag, and drag to reorder.
+  It is still there when you reopen the app.
+- **Player:** video and audio with full screen, shuffle and repeat.
+- **Keyboard:** shortcuts for playback, search and the panels, which you can change in
+  Settings.
 
-```bash
-open Alfie.xcodeproj
-```
+| Queue | Tags |
+|---|---|
+| ![The queue beside the Library](docs/images/queue.png) | ![Tags in their categories](docs/images/tags.png) |
 
-To build from the command line:
+## Install
 
-```bash
-xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd build
-```
+You need macOS 14 Sonoma or later, on Apple silicon or Intel.
 
-To launch that build with sample data, run it in UI-test mode. This generates a few
-media files, and `UITEST_SCENARIO=tagged` also adds sample tags. It never touches your
-real catalogue or settings.
+1. Download **Alfie-1.0.0.dmg** from the [latest release](../../releases/latest).
+2. Open it and drag **Alfie** into **Applications**.
+3. Open Alfie. macOS blocks it the first time; see below.
 
-```bash
-open -n dd/Build/Products/Debug/Alfie.app --env UITEST_SCENARIO=tagged --args -ui-testing
-```
+### Opening it the first time
 
-To check how the Library performs at size, `UITEST_SCENARIO=large` seeds 150 tagged items
-without media files instead (`UITEST_ITEM_COUNT` sets another number):
+Alfie is a personal project and isn't signed with a paid Apple developer account, so macOS
+says it can't check it. To allow it:
 
-```bash
-open -n dd/Build/Products/Debug/Alfie.app --env UITEST_SCENARIO=large --env UITEST_ITEM_COUNT=1000 --args -ui-testing
-```
+1. Try to open Alfie, then close the warning. Don't move the app to the Bin.
+2. Open **System Settings ▸ Privacy & Security** and scroll down to **Security**.
+3. Next to the message about Alfie, click **Open Anyway** and confirm.
 
-### Tests
+You do this once for each version you install. If you would rather not, you can
+[build it yourself](docs/development.md).
 
-Run the model's unit tests:
+To check that your download is the file that was published, compare this with the
+`.sha256` file in the release:
 
 ```bash
-swift test --package-path MediaCatalogueKit
+shasum -a 256 ~/Downloads/Alfie-1.0.0.dmg
 ```
 
-Run the full suite, unit tests plus end-to-end UI tests. It takes several minutes and
-drives the mouse and keyboard, so leave the Mac alone while it runs.
+## Getting started
 
-```bash
-xcodebuild -project Alfie.xcodeproj -scheme Alfie -destination 'platform=macOS,arch=arm64' -derivedDataPath dd test
-```
+1. Press ⌘O, or drag files or folders into the window, to import them.
+2. Open the Tags page and create a category or two, such as Genre or Mood.
+3. Back in the Library, select an item and add tags in the panel on the right. Type a new
+   name to create a tag.
+4. Double-click an item to play it, or press ⌘↩ to add it to the queue.
 
-On GitHub, `.github/workflows/check.yml` runs the unit tests and an app build on
-every push (macOS 26 runner). The UI tests are not run there.
+### Which files work
 
-The kit is referenced in the project as a folder as well as a local package, so the
-scheme can run its test target. Build output goes to `dd/` (ignored by git, and safe to
-delete).
+Alfie plays what macOS can play: usually MP4, MOV and M4V video, and MP3, M4A, AAC, WAV,
+AIFF and FLAC audio. MKV and WebM files are not supported. Files that can't be played are
+left out when you import, and Alfie tells you.
 
-The project, scheme and app target are all called Alfie, and the bundle ID is
-`dev.alfie.Alfie`. Only the internal Swift package keeps the name `MediaCatalogueKit`.
+If you move or rename a file on the same disk, Alfie normally still finds it. If it can't,
+it says so when you play the item.
 
-### Fonts and icons
+## Your data
 
-The app's font is Inter (v4.1), bundled as one variable font file,
-`Alfie/DesignSystem/Fonts/InterVariable.ttf`. It is under the SIL Open Font License, which
-allows both shipping it in the app and keeping it in this repository; the licence is in
-[Alfie/Acknowledgements/inter.txt](Alfie/Acknowledgements/inter.txt), copied unchanged from the release.
+- Alfie has no account, no analytics and no internet access: macOS's sandbox doesn't let
+  it connect.
+- It can read only the files and folders you import, and can't change them.
+- Your tags, queue and settings are on your Mac, in
+  `~/Library/Containers/dev.alfie.Alfie`. To back up your library, quit Alfie and copy
+  that folder.
 
-The app bundles the Lucide icons it uses as SVGs in `Alfie/Assets.xcassets/Icons/`
-(`lucide-<name>`). To add an icon, copy its SVG from the `lucide-static` package, replace
-`currentColor` with `#000000`, give it an imageset like its neighbours, and add a case to
-`Icon`. Debug builds list every token and icon under Debug ▸ Design Gallery.
+**To update,** replace the app in Applications with the new version. Your library stays.
 
-Lucide (v1.88.0) is under the ISC License; the icons it took from Feather are also
-under the MIT License. Both notices are in [Alfie/Acknowledgements/lucide.txt](Alfie/Acknowledgements/lucide.txt),
-copied unchanged from the package.
+**To uninstall,** delete the app and that folder. Your media files are not touched.
 
-### App icon
+## Contributing
 
-`Alfie/Assets.xcassets/AppIcon.appiconset` is generated from `icon.png`: the
-artwork is drawn on a cream rounded-square tile that follows Apple's macOS icon grid.
-If you change `icon.png`, regenerate the PNG sizes in that folder (16 to 1024 px).
+[docs/development.md](docs/development.md) covers building, testing and releasing. This is
+a personal project, so replies may be slow. What changed in each version is in the
+[changelog](CHANGELOG.md).
 
-## Sharing to your own Macs
+## Licence
 
-You don't need a paid developer account to run Alfie on your other Macs. Each needs
-macOS 14 or later, and the build runs on both Apple silicon and Intel.
-
-1. Build a Release copy:
-
-   ```bash
-   xcodebuild -project Alfie.xcodeproj -scheme Alfie -configuration Release -destination 'generic/platform=macOS' -derivedDataPath dd build
-   ```
-
-2. Zip it:
-
-   ```bash
-   ditto -c -k --keepParent dd/Build/Products/Release/Alfie.app ~/Desktop/Alfie.zip
-   ```
-
-3. Send the zip over AirDrop, a USB drive or a shared folder.
-4. On the other Mac, unzip it and drag **Alfie.app** into Applications.
-5. The first time you open it, macOS blocks it because it isn't from an identified
-   developer. Either try to open it once and then click **Open Anyway** in System
-   Settings ▸ Privacy & Security, or remove the download flag:
-
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Alfie.app
-   ```
-
-To update, rebuild, send the new zip, replace the app, and allow it again.
-
-Each Mac keeps its own catalogue: tags, playlists and the queue start empty, and the
-media files themselves aren't copied, so import them on that Mac. If the other Mac has
-Xcode 26, you can also clone the repo there and build it, which avoids the block.
-
-## Building for distribution
-
-The project is ad-hoc signed (`CODE_SIGN_IDENTITY = "-"`, no team), which is enough to
-run it on the machine that built it. A copy built that way will be blocked by
-Gatekeeper on other Macs.
-
-To share it outside the Mac App Store, sign it with a Developer ID and notarise it.
-This needs a paid Apple Developer account.
-
-1. In the target's Signing & Capabilities, set your team and turn on **Hardened
-   Runtime** (it is off today: `ENABLE_HARDENED_RUNTIME = NO`). The app sandbox
-   entitlements in `Config/Alfie.entitlements` stay as they are. The first time,
-   check that playback and finding moved files (bookmarks) still work.
-2. Archive a Release build:
-
-   ```bash
-   xcodebuild -project Alfie.xcodeproj -scheme Alfie -configuration Release -destination 'generic/platform=macOS' -archivePath build/Alfie.xcarchive archive
-   ```
-
-3. Export it for Developer ID distribution. In Xcode: Window ▸ Organizer ▸ Distribute
-   App ▸ Direct Distribution. Organizer uploads the app for notarisation and staples
-   the ticket.
-4. Zip the exported `.app` (or put it in a `.dmg`) and share that:
-
-   ```bash
-   ditto -c -k --keepParent build/export/Alfie.app build/Alfie.zip
-   ```
-
-For the Mac App Store, choose App Store Connect in step 3 instead. The app is already
-sandboxed.
-
-Bump `MARKETING_VERSION` (currently 0.1.0) and the build number before each release.
+Alfie is under the [MIT License](LICENSE). It includes the
+[Inter](https://rsms.me/inter/) typeface (SIL Open Font License) and
+[Lucide](https://lucide.dev) icons (ISC and MIT licences). Their notices are in
+[Alfie/Acknowledgements](Alfie/Acknowledgements) and in Alfie ▸ About Alfie.

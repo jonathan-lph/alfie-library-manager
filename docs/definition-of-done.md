@@ -90,7 +90,8 @@ Updated in the same commit as the change:
 - [testing.md](testing.md) for new scenarios, seed data and pitfalls.
 - [proposals/](proposals/README.md): update the status of a proposal the change works
   on, and delete the file in the commit that finishes it.
-- [README](../README.md) for new commands or setup steps.
+- [development.md](development.md) for new commands or setup steps, and
+  [README](../README.md) and [CHANGELOG](../CHANGELOG.md) for what users should know.
 
 ## 5. Commits
 
