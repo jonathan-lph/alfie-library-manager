@@ -12,5 +12,6 @@
 `Alfie/Acknowledgements/`, unchanged from its release, and listed in `AboutPanel`. Do the
 same for anything else you bundle.
 
-**App icon.** The sizes in `AppIcon.appiconset` are made from `icon.png`, drawn on a cream
-rounded square that follows Apple's icon grid. Remake them if the artwork changes.
+**App icon.** `icon.svg` is the artwork, already on a rounded square that follows Apple's
+icon grid. If it changes, remake every size in `AppIcon.appiconset` from it with
+`rsvg-convert -w <pixels> icon.svg`.
