@@ -172,6 +172,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 50. Playing Broken, which cannot be opened, says so in the toast and stops.
 51. With the Library sorted descending, ⌘↩ queues the selected Bravo and Delta in the
     page's order: Delta, Bravo.
+52. Alfie ▸ About Alfie shows the notices of the bundled font and icons.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

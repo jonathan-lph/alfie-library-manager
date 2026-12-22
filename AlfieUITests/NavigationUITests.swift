@@ -139,6 +139,18 @@ final class NavigationUITests: AlfieUITestCase {
                    withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
+    /// Alfie ▸ About Alfie carries the notices of the bundled font and icons.
+    func test52_aboutShowsTheNotices() {
+        launch()
+        app.menuBars.menuItems["About Alfie"].click()
+        let notices = app.descendants(matching: .any).matching(NSPredicate(
+            format: "value CONTAINS 'SIL OPEN FONT LICENSE' AND value CONTAINS 'Lucide Icons and Contributors'"
+        )).firstMatch
+        waitFor(notices)
+        app.typeKey("w", modifierFlags: .command)
+        waitUntil("the About window closes") { !notices.exists }
+    }
+
     private func press(_ key: String, _ modifiers: XCUIElement.KeyModifierFlags) {
         app.typeKey(key, modifierFlags: modifiers)
     }

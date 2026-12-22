@@ -472,6 +472,11 @@ main window, like the Tags page.
 
 ---
 
+## About
+
+Alfie ▸ About Alfie is the system's About window: the version, the copyright, and the
+licence notices of the bundled font and icons.
+
 ## Decisions taken
 
 | Topic | Decision |

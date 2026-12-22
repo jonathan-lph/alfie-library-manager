@@ -10,7 +10,7 @@ everything in the built-in player, with full-screen video.
 - `MediaCatalogueKit/`: a Swift package with the model, catalogue store, queue and
   query logic, plus its unit tests.
 - `AlfieUITests/`: end-to-end XCUITests.
-- `LICENSES/`: notices for bundled third-party assets (Lucide icons).
+- `Alfie/Acknowledgements/`: notices for the bundled font and icons, shown in About Alfie.
 - `icon.png`: the source artwork for the app icon (see "App icon" below).
 - `docs/`: [architecture](docs/architecture.md), [UX spec](docs/ux-spec.md),
   [testing notes](docs/testing.md), the [Definition of Done](docs/definition-of-done.md)
@@ -78,7 +78,7 @@ The project, scheme and app target are all called Alfie, and the bundle ID is
 The app's font is Inter (v4.1), bundled as one variable font file,
 `Alfie/DesignSystem/Fonts/InterVariable.ttf`. It is under the SIL Open Font License, which
 allows both shipping it in the app and keeping it in this repository; the licence is in
-[LICENSES/inter.txt](LICENSES/inter.txt), copied unchanged from the release.
+[Alfie/Acknowledgements/inter.txt](Alfie/Acknowledgements/inter.txt), copied unchanged from the release.
 
 The app bundles the Lucide icons it uses as SVGs in `Alfie/Assets.xcassets/Icons/`
 (`lucide-<name>`). To add an icon, copy its SVG from the `lucide-static` package, replace
@@ -86,7 +86,7 @@ The app bundles the Lucide icons it uses as SVGs in `Alfie/Assets.xcassets/Icons
 `Icon`. Debug builds list every token and icon under Debug ▸ Design Gallery.
 
 Lucide (v1.88.0) is under the ISC License; the icons it took from Feather are also
-under the MIT License. Both notices are in [LICENSES/lucide.txt](LICENSES/lucide.txt),
+under the MIT License. Both notices are in [Alfie/Acknowledgements/lucide.txt](Alfie/Acknowledgements/lucide.txt),
 copied unchanged from the package.
 
 ### App icon
