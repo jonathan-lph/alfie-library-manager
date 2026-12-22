@@ -245,18 +245,8 @@ private struct CreateCategoryTile: View {
                 Text("Create category").textStyle(.body)
             }
             .frame(width: Metrics.tagColumnWidth, height: Metrics.createCategoryHeight)
-            .contentShape(RoundedRectangle(cornerRadius: Radius.button))
         }
-        .buttonStyle(InteractiveButtonStyle { label, state in
-            label
-                .foregroundStyle(state.isHovered ? Theme.text : Theme.textMuted)
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.button)
-                        .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
-                }
-                .interactiveBackground(StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface),
-                                       state: state, in: RoundedRectangle(cornerRadius: Radius.button))
-        })
+        .outlinedButtonStyle()
         .accessibilityLabel("Create category")
         .accessibilityIdentifier("tags-create-category")
     }

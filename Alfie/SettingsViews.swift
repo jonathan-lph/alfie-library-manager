@@ -290,18 +290,8 @@ private struct ChoiceMenu: View {
                 .fixedSize()
                 .padding(.horizontal, Spacing.md)
                 .frame(height: Metrics.pillHeight)
-                .contentShape(RoundedRectangle(cornerRadius: Radius.button))
             }
-            .buttonStyle(InteractiveButtonStyle { label, state in
-                label
-                    .foregroundStyle(Theme.text)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Radius.button)
-                            .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
-                    }
-                    .interactiveBackground(StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface),
-                                           state: state, in: RoundedRectangle(cornerRadius: Radius.button))
-            })
+            .outlinedButtonStyle(text: Theme.text)
             .accessibilityLabel(label)
             .accessibilityValue(value)
             .accessibilityAddTraits(.isButton)

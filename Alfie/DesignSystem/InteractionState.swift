@@ -34,6 +34,8 @@ struct StateColors {
     static let row = StateColors(idle: nil, hover: Theme.surface, selected: Theme.surfaceStrong)
     /// Rows inside a menu or dropdown, which already sits on `surface`.
     static let menuRow = StateColors(idle: nil, hover: Theme.surfaceStrong, selected: Theme.surfaceStrong)
+    /// Outlined buttons and pills: `surface` on hover, or while selected.
+    static let outlined = StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface)
     /// Icon buttons drawn over a thumbnail.
     static let overlay = StateColors(
         idle: Theme.black.opacity(Theme.overlayOpacity),

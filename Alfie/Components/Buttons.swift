@@ -93,9 +93,7 @@ struct PillButton: View {
                         Capsule().strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
                     }
                 }
-                .interactiveBackground(
-                    StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface), state: state, in: Capsule()
-                )
+                .interactiveBackground(.outlined, state: state, in: Capsule())
         })
         .accessibilityLabel(value.map { "\(label): \($0)" } ?? label)
     }
@@ -118,21 +116,23 @@ struct OutlineButton: View {
             .fixedSize()
             .padding(.horizontal, Spacing.md)
             .frame(height: Metrics.pillHeight)
-            .contentShape(RoundedRectangle(cornerRadius: Radius.button))
         }
-        .buttonStyle(InteractiveButtonStyle { label, state in
-            label
-                .foregroundStyle(state.isHovered ? Theme.text : Theme.textMuted)
-                .overlay {
-                    RoundedRectangle(cornerRadius: Radius.button)
-                        .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
-                }
-                .interactiveBackground(
-                    StateColors(idle: nil, hover: Theme.surface, selected: Theme.surface), state: state,
-                    in: RoundedRectangle(cornerRadius: Radius.button)
-                )
-        })
+        .outlinedButtonStyle()
         .accessibilityLabel(label)
+    }
+}
+
+extension View {
+    /// The look of an outlined button: `text` at rest, white on hover. The label brings its own size.
+    func outlinedButtonStyle(text: Color = Theme.textMuted) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.button)
+        return buttonStyle(InteractiveButtonStyle { label, state in
+            label
+                .contentShape(shape)
+                .foregroundStyle(state.isHovered ? Theme.text : text)
+                .overlay { shape.strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline) }
+                .interactiveBackground(.outlined, state: state, in: shape)
+        })
     }
 }
 
