@@ -6,3 +6,5 @@ xcuserdata/
 *.xcuserstate
 *.xcresult
 dd/
+# Plans, kept on the owner's Mac
+docs/proposals/

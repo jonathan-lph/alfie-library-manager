@@ -19,4 +19,6 @@ has already gone wrong.
   answer it, leave it out: no lists of types, identifiers, sizes, menu items or test steps.
 - What explains one type or function goes in its doc comment.
 - One topic per file, about a page. Split a file that outgrows that.
-- Plans and work lists don't belong here. Delete what is no longer true; git keeps it.
+- Plans and work lists stay out of git, in `docs/proposals/`, which is ignored. Don't link to
+  them from here.
+- Delete what is no longer true; git keeps it.

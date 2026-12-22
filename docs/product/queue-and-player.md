@@ -18,7 +18,7 @@ what comes next.
 
 ## Playlists
 
-There is no playlist UI and none is planned. The catalogue still stores playlists, because
+There is no playlist UI. The catalogue still stores playlists, because
 the queue is one, and any saved ones are left untouched.
 
 ## The playing screen
