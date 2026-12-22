@@ -20,6 +20,33 @@ public enum LibraryGrouping: Equatable, Hashable, Sendable {
     }
 }
 
+/// The list's sort: a column and a direction. Kept by the app, so it survives leaving the Library and relaunching.
+public struct LibrarySort: Equatable, Sendable {
+    public enum Key: String, CaseIterable, Sendable {
+        case title, duration, dateAdded, dateCreated
+    }
+
+    public var key: Key
+    public var ascending: Bool
+
+    /// Named before Home became the Library; kept so stored sorts carry over.
+    public static let storageKey = "homeSort"
+
+    public init(key: Key = .title, ascending: Bool = true) {
+        self.key = key
+        self.ascending = ascending
+    }
+
+    /// "dateAdded:desc" and the like.
+    public var stored: String { "\(key.rawValue):\(ascending ? "asc" : "desc")" }
+
+    public init?(stored: String) {
+        let parts = stored.split(separator: ":").map(String.init)
+        guard parts.count == 2, let key = Key(rawValue: parts[0]) else { return nil }
+        self.init(key: key, ascending: parts[1] != "desc")
+    }
+}
+
 /// A run of items under one heading. Without grouping there is one section with no title.
 public struct LibrarySection: Identifiable, Equatable, Sendable {
     /// The tag's UUID, "none" for the items without a tag of the category, "all" when not grouped.
@@ -71,6 +98,13 @@ public enum LibraryLayout {
             sections.append(LibrarySection(id: "none", title: "No \(category.name)", itemIDs: rest.map(\.id)))
         }
         return sections
+    }
+
+    /// What dragging the item `id` carries: the whole selection, in the page's `order`, when the item is part of
+    /// a selection of several; otherwise just the item.
+    public static func dragIDs(for id: UUID, selection: Set<UUID>, order: [UUID]) -> [UUID] {
+        guard selection.contains(id), selection.count > 1 else { return [id] }
+        return order.filter(selection.contains)
     }
 
     @MainActor

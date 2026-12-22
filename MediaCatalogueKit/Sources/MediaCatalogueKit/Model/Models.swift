@@ -202,9 +202,6 @@ public final class Tag {
         self.name = name
         self.category = category
     }
-
-    /// The category's colour. Stored but no longer shown.
-    public var color: TagColor { category?.color ?? .gray }
 }
 
 /// An ordered list of media. Exactly one playlist is the queue (`isQueue`); the rest are saved playlists.
@@ -230,10 +227,6 @@ public final class Playlist {
 
     public func contains(_ item: MediaItem) -> Bool {
         entries.contains { $0.item?.id == item.id }
-    }
-
-    public var totalDuration: TimeInterval {
-        orderedItems.reduce(0) { $0 + max($1.duration, 0) }
     }
 
     public var orderedEntries: [PlaylistEntry] {

@@ -165,11 +165,6 @@ public final class CatalogueStore {
         return item
     }
 
-    public func rename(_ item: MediaItem, to title: String) throws {
-        item.title = try Self.cleaned(title)
-        save()
-    }
-
     /// Records where the file is now, and a new bookmark for it if one was made (`nil` keeps the old one).
     public func relink(_ item: MediaItem, to path: String, bookmark: Data?) {
         item.path = path
@@ -219,20 +214,6 @@ public final class CatalogueStore {
             throw CatalogueError.duplicateCategory(name)
         }
         category.name = name
-        save()
-    }
-
-    public func setColor(_ color: TagColor, for category: TagCategory) {
-        category.color = color
-        save()
-    }
-
-    /// Reorders categories; same semantics as `Array.move(fromOffsets:toOffset:)` over `categories()`.
-    public func moveCategories(fromOffsets offsets: IndexSet, toOffset destination: Int) {
-        let ordered = Self.moved(categories(), fromOffsets: offsets, toOffset: destination)
-        for (position, category) in ordered.enumerated() where category.position != position {
-            category.position = position
-        }
         save()
     }
 

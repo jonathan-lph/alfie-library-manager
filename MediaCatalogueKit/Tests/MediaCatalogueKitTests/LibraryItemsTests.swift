@@ -44,7 +44,8 @@ struct LibraryItemsTests {
         let library = LibraryItems(context: catalogue.container.mainContext)
         let tag = try catalogue.tag("Rock")
         catalogue.store.setTag(tag, assigned: true, on: [item])
-        try catalogue.store.rename(item, to: "b")
+        item.title = "b"
+        catalogue.store.save()
         catalogue.store.delete(tag)
         #expect(library.fetches == 1)
         #expect(library.all.first?.title == "b")

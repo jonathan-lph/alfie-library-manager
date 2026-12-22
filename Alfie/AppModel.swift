@@ -315,7 +315,7 @@ final class AppModel {
     /// Dragging an item that is part of the selection drags the whole selection, in `order` (the page's
     /// selected IDs in display order, worked out once per redraw rather than once per row).
     func dragIDs(for item: MediaItem, selectedInOrder order: [UUID]) -> [UUID] {
-        MediaRow.dragIDs(for: item.id, selection: selection, order: order)
+        LibraryLayout.dragIDs(for: item.id, selection: selection, order: order)
     }
 
     /// Plays `item` on its own: the queue becomes just this item.

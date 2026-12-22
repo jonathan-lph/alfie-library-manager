@@ -64,26 +64,13 @@ import Testing
         }
     }
 
-    @Test func tagsBelongToACategoryAndTakeItsColour() throws {
+    @Test func tagsBelongToACategory() throws {
         let catalogue = try TestCatalogue()
-        let actor = try catalogue.store.createCategory(named: "Actor", color: .purple)
+        let actor = try catalogue.store.createCategory(named: "Actor")
         let tag = try catalogue.store.createTag(named: "Tilda Swinton", in: actor)
 
         #expect(tag.category?.name == "Actor")
-        #expect(tag.color == .purple)
         #expect(actor.sortedTags.map(\.name) == ["Tilda Swinton"])
-    }
-
-    @Test func recolouringACategoryRecoloursEveryTagInIt() throws {
-        let catalogue = try TestCatalogue()
-        let mood = try catalogue.store.createCategory(named: "Mood", color: .blue)
-        let chill = try catalogue.store.createTag(named: "Chill", in: mood)
-        let focus = try catalogue.store.createTag(named: "Focus", in: mood)
-
-        catalogue.store.setColor(.orange, for: mood)
-
-        #expect(chill.color == .orange)
-        #expect(focus.color == .orange)
     }
 
     @Test func theSameTagNameMayExistInDifferentCategories() throws {
@@ -118,14 +105,14 @@ import Testing
         #expect(chill.category?.id == genre.id)
     }
 
-    @Test func categoriesCanBeReordered() throws {
+    @Test func aNewCategoryGoesLastAfterAReorder() throws {
         let catalogue = try TestCatalogue()
         for name in ["Producer", "Actor", "Genre"] { try catalogue.store.createCategory(named: name) }
 
-        catalogue.store.moveCategories(fromOffsets: [2], toOffset: 0)
-        #expect(catalogue.store.categories().map(\.name) == ["Genre", "Producer", "Actor"])
+        let genre = try #require(catalogue.store.categories().last)
+        catalogue.store.move(genre, by: -1)
+        #expect(catalogue.store.categories().map(\.name) == ["Producer", "Genre", "Actor"])
 
-        // New categories still go last.
         try catalogue.store.createCategory(named: "Mood")
         #expect(catalogue.store.categories().map(\.name).last == "Mood")
     }

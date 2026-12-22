@@ -79,18 +79,18 @@ import Testing
 
     @Test func removingAnEarlierItemKeepsTheCurrentOne() {
         var queue = PlaybackQueue(ids: ids, startAt: ids[2])
-        queue.remove(ids[0])
+        queue.sync(ids: Array(ids.dropFirst()))
         #expect(queue.current == ids[2])
         #expect(queue.count == 3)
     }
 
     @Test func removingTheCurrentItemMovesToTheFollowingOne() {
         var queue = PlaybackQueue(ids: ids, startAt: ids[1])
-        queue.remove(ids[1])
+        queue.sync(ids: [ids[0], ids[2], ids[3]])
         #expect(queue.current == ids[2])
 
         var atEnd = PlaybackQueue(ids: ids, startAt: ids[3])
-        atEnd.remove(ids[3])
+        atEnd.sync(ids: Array(ids.dropLast()))
         #expect(atEnd.current == nil)
     }
 

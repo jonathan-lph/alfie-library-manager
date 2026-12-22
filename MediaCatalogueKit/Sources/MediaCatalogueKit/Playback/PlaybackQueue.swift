@@ -173,17 +173,4 @@ public struct PlaybackQueue: Equatable, Sendable {
         var generator = SystemRandomNumberGenerator()
         sync(ids: ids, using: &generator)
     }
-
-    /// Removes every occurrence of `id`. If it was current, the following item becomes current.
-    public mutating func remove(_ id: UUID) {
-        original.removeAll { $0 == id }
-        guard let index else {
-            order.removeAll { $0 == id }
-            return
-        }
-        let removedBefore = order[..<index].filter { $0 == id }.count
-        order.removeAll { $0 == id }
-        let newIndex = index - removedBefore
-        self.index = order.indices.contains(newIndex) ? newIndex : nil
-    }
 }

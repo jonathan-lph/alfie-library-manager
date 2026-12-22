@@ -25,6 +25,14 @@ import Testing
         return ids.compactMap { id in items.first { $0.id == id }?.title }
     }
 
+    @Test func draggingASelectedItemCarriesTheSelectionInPageOrder() {
+        let (a, b, c) = (UUID(), UUID(), UUID())
+        #expect(LibraryLayout.dragIDs(for: c, selection: [c, a], order: [a, b, c]) == [a, c])
+        #expect(LibraryLayout.dragIDs(for: b, selection: [c, a], order: [a, b, c]) == [b])
+        #expect(LibraryLayout.dragIDs(for: a, selection: [a], order: [a, b, c]) == [a])
+        #expect(LibraryLayout.dragIDs(for: a, selection: [], order: [a, b, c]) == [a])
+    }
+
     @Test func sortsByEachKeyBothWays() throws {
         let (catalogue, _) = try catalogue()
         let items = catalogue.store.items()
@@ -80,5 +88,22 @@ import Testing
         mood.isFeatured = true
         #expect(SubtitleTags.tags(of: item, anyFeatured: true).map(\.name) == ["Amy", "Zed", "Calm"],
                 "featured categories in their order, A–Z within each; Genre is left out")
+    }
+}
+
+@Suite struct LibrarySortTests {
+    @Test func roundTripsThroughItsStoredForm() {
+        for key in LibrarySort.Key.allCases {
+            for ascending in [true, false] {
+                let sort = LibrarySort(key: key, ascending: ascending)
+                #expect(LibrarySort(stored: sort.stored) == sort)
+            }
+        }
+    }
+
+    @Test func rejectsUnknownStoredValues() {
+        #expect(LibrarySort(stored: "") == nil)
+        #expect(LibrarySort(stored: "colour:asc") == nil)
+        #expect(LibrarySort(stored: "title") == nil)
     }
 }

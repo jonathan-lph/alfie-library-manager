@@ -71,7 +71,7 @@ Why this split:
   makes it again from the resolved URL and saves it with the new path.
 - **Thumbnails are captured at import** and stored with the record, so the grid never
   decodes media while scrolling. They are in external storage, though, so the first
-  read of each one loads a file; `ThumbnailCache` (`Thumbnail.swift`) keeps the
+  read of each one loads a file; `ThumbnailCache` keeps the
   decoded images so that happens once per thumbnail.
 - **Hover previews are a cache, not catalogue data.** `PreviewFrames` makes a video's 30
   preview frames the first time its card is hovered, off the main thread, at thumbnail
