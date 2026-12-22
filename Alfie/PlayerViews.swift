@@ -127,8 +127,8 @@ private struct PlayerTransport: View {
     }
 }
 
-/// Shuffle, repeat, volume, the queue and full screen. Small buttons, smaller than the design draws them,
-/// so the transport stands out.
+/// Shuffle, repeat, volume, the queue and full screen. Small buttons, so the transport
+/// stands out.
 private struct PlayerOptions: View {
     @Environment(AppModel.self) private var model
 

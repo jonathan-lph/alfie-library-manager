@@ -42,7 +42,7 @@ says it can't check it. To allow it:
 3. Next to the message about Alfie, click **Open Anyway** and confirm.
 
 You do this once for each version you install. If you would rather not, you can
-[build it yourself](docs/development.md).
+[build it yourself](docs/development/building.md).
 
 To check that your download is the file that was published, compare this with the
 `.sha256` file in the release:
@@ -83,9 +83,8 @@ it says so when you play the item.
 
 ## Contributing
 
-[docs/development.md](docs/development.md) covers building, testing and releasing. This is
-a personal project, so replies may be slow. What changed in each version is in the
-[changelog](CHANGELOG.md).
+Start with the [docs](docs/README.md). What changed in each version is in the
+[changelog](CHANGELOG.md). This is a personal project, so replies may be slow.
 
 ## Licence
 

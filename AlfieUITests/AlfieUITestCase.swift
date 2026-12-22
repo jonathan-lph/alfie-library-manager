@@ -1,6 +1,6 @@
 import XCTest
 
-/// Shared set-up and helpers for the end-to-end scenarios (listed in docs/testing.md). Each launch uses an
+/// Shared set-up and helpers for the end-to-end scenarios. Each launch uses an
 /// in-memory store seeded with Alpha, Bravo, Charlie (30 s silent audio) and Delta (video); `tagged` adds
 /// Mood: Chill, Focus. The scenarios are in one subclass per area.
 @MainActor

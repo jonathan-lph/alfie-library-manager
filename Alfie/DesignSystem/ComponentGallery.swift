@@ -43,7 +43,7 @@ struct ComponentGallery: View {
     // MARK: Sections
 
     private var buttons: some View {
-        section("Icon buttons, pills, toggle group (pages 1, 8)") {
+        section("Icon buttons, pills, toggle group") {
             states("Plain, 24 / 32 / 48") {
                 HStack(spacing: Spacing.sm) {
                     IconButton(.ellipsis, label: "More", size: .small) {}
@@ -78,7 +78,7 @@ struct ComponentGallery: View {
     }
 
     private var chipsAndFields: some View {
-        section("Tag chips and search fields (pages 2, 8)") {
+        section("Tag chips and search fields") {
             states("Chip, applied") {
                 TagChip(name: "Actor X", onRemove: { lastAction = "Removed Actor X" })
             }
@@ -108,7 +108,7 @@ struct ComponentGallery: View {
     }
 
     private var menus: some View {
-        section("Menus and search suggestions (pages 2, 8, 11, 15)") {
+        section("Menus and search suggestions") {
             HStack(alignment: .top, spacing: Spacing.xxl) {
                 labelled("Card menu, row 2 highlighted") { MenuPanel(items: cardMenu, initialHighlight: 1) }
                 labelled("Tag menu") { MenuPanel(items: tagMenu) }
@@ -150,7 +150,7 @@ struct ComponentGallery: View {
     }
 
     private var cards: some View {
-        section("Media cards (page 4)") {
+        section("Media cards") {
             states("Placeholder") { card(image: nil).frame(width: Metrics.cardWidth * 0.75) }
             states("With a poster frame") { card(image: Self.sampleImage).frame(width: Metrics.cardWidth * 0.75) }
             live("Live: hover, ⋯, right-click, +N, tag links") {
@@ -163,7 +163,7 @@ struct ComponentGallery: View {
     }
 
     private var rows: some View {
-        section("List rows, queue rows, tag rows (pages 5, 6, 10, 12)") {
+        section("List rows, queue rows, tag rows") {
             labelled("Media list") {
                 VStack(spacing: Spacing.xs) {
                     ColumnHeader()
@@ -190,7 +190,7 @@ struct ComponentGallery: View {
     }
 
     private var headersAndPlayer: some View {
-        section("Headers, progress, volume (pages 3, 8, 12, 13, 15)") {
+        section("Headers, progress, volume") {
             labelled("Page header with back arrow and controls") {
                 PageHeader(title: "Actor X", onBack: { lastAction = "Back" }) {
                     IconToggleGroup(options: [
@@ -231,7 +231,7 @@ struct ComponentGallery: View {
     }
 
     private var feedback: some View {
-        section("Toast and empty state (proposed, not in the design)") {
+        section("Toast and empty state") {
             HStack(alignment: .top, spacing: Spacing.xl) {
                 labelled("Toast") { Toast(message: "Added 14, 3 already in queue") }
                 labelled("Toast with progress") {

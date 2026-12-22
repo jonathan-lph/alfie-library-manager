@@ -4,7 +4,7 @@ import SwiftUI
 /// The Lucide icons the app uses. Each case is a template SVG in `Assets.xcassets/Icons`, named
 /// `lucide-<raw value>`. Add an icon by adding its SVG from lucide-static and a case here; the launch check
 /// in debug builds fails if one is missing. The `…Filled` cases are copies with the fill set, for the shapes
-/// the design draws solid.
+/// drawn solid.
 enum Icon: String, CaseIterable {
     // Rail
     case library, tags

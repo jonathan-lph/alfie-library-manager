@@ -91,7 +91,7 @@ struct DesignGallery: View {
     }
 
     private var states: some View {
-        section("States (pressed, focused and disabled are proposed)") {
+        section("States") {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 stateRow("Row") { state in
                     sampleRow.interactiveBackground(.row, state: state, in: RoundedRectangle(cornerRadius: Radius.row))

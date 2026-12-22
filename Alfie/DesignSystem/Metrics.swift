@@ -61,7 +61,7 @@ enum IconButtonSize: CGFloat, CaseIterable {
 
 enum Metrics {
     static let railWidth: CGFloat = 56
-    /// The search field with `Spacing.sm` above and below (shorter than the design draws it).
+    /// The search field with `Spacing.sm` above and below.
     static let topBarHeight: CGFloat = searchFieldLargeHeight + 2 * Spacing.sm
     static let playerBarHeight: CGFloat = 68
     /// The right panel opens at 35% of the window (`RightPanelWidth`) and resizes between this and half it.
@@ -79,7 +79,7 @@ enum Metrics {
     /// Outlines of controls (search field, idle pill, outlined chip).
     static let outline: CGFloat = 1
 
-    // Components (sampled from the design pages at 1.8 pt per frame unit).
+    // Components.
     static let pillHeight: CGFloat = 28
     static let chipHeight: CGFloat = 22
     static let searchFieldLargeHeight: CGFloat = 34
@@ -131,7 +131,7 @@ enum Metrics {
 
 /// The shadow under menus and dropdowns, the only raised surfaces: very light, x 0, y 0, blur 8, 10% black.
 enum Elevation {
-    /// Figma's blur 8; SwiftUI's shadow radius is half the blur.
+    /// SwiftUI's shadow radius is half the blur.
     static let menuBlur: CGFloat = 8
     static let menuOpacity = 0.1
 }

@@ -155,7 +155,7 @@ public struct TagSort: Equatable, Sendable {
 
     public static let storageKey = "tagSort"
 
-    /// Most-used first, as the design shows.
+    /// Most-used first.
     public init(key: Key = .amount, ascending: Bool = false) {
         self.key = key
         self.ascending = ascending

@@ -24,7 +24,7 @@
 		AA0000000000000000000401 /* Alfie.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Alfie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000402 /* AlfieUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AlfieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000403 /* Alfie.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Alfie.entitlements; sourceTree = "<group>"; };
-		AA0000000000000000000404 /* architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = architecture.md; sourceTree = "<group>"; };
+		AA0000000000000000000404 /* docs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = docs; sourceTree = "<group>"; };
 		AA0000000000000000000405 /* MediaCatalogueKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MediaCatalogueKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -67,7 +67,7 @@
 				AA0000000000000000000501 /* Alfie */,
 				AA0000000000000000000502 /* AlfieUITests */,
 				AA0000000000000000000703 /* Config */,
-				AA0000000000000000000704 /* docs */,
+				AA0000000000000000000404 /* docs */,
 				AA0000000000000000000702 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -87,14 +87,6 @@
 				AA0000000000000000000403 /* Alfie.entitlements */,
 			);
 			path = Config;
-			sourceTree = "<group>";
-		};
-		AA0000000000000000000704 /* docs */ = {
-			isa = PBXGroup;
-			children = (
-				AA0000000000000000000404 /* architecture.md */,
-			);
-			path = docs;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

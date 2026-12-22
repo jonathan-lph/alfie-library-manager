@@ -10,7 +10,7 @@ struct PageTitleAction {
 struct PageHeader<Trailing: View, Controls: View>: View {
     let title: String
     var onBack: (() -> Void)?
-    /// The number of items the page lists. Not drawn (the design shows none); VoiceOver reads it with the
+    /// The number of items the page lists. Not drawn; VoiceOver reads it with the
     /// title, and the UI tests count with it.
     var count: Int? = nil
     var titleAction: PageTitleAction? = nil
