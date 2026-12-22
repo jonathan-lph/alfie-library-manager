@@ -321,9 +321,11 @@ final class AppModel {
 
     /// The selection in the page's order when `item` is part of a multi-selection, else just `item`.
     func selectionInPageOrder(around item: MediaItem) -> [MediaItem] {
-        guard selection.contains(item.id), selection.count > 1 else { return [item] }
-        let selected = items(withIDs: Array(selection))
-        return items(withIDs: LibraryLayout.sections(for: selected, sort: librarySort, groupedBy: nil).flatMap(\.itemIDs))
+        selection.contains(item.id) && selection.count > 1 ? selectionInPageOrder : [item]
+    }
+
+    private var selectionInPageOrder: [MediaItem] {
+        LibraryLayout.sorted(items(withIDs: Array(selection)), by: librarySort)
     }
 
     private func didStartPlaying(_ item: MediaItem) {
@@ -391,7 +393,7 @@ final class AppModel {
         case .volumeDown: playback.adjustVolume(by: -PlaybackController.volumeStep)
         case .mute: playback.toggleMute()
         case .addSelectionToQueue:
-            let items = store.items(ids: Array(selection)).sorted(using: SortDescriptor(\.title))
+            let items = selectionInPageOrder
             if !items.isEmpty { addToQueue(items) }
         case .showQueue: toggleQueue()
         case .toggleTagPanel: if pageHasDetails { showsDetails.toggle() }

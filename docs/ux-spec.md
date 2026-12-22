@@ -435,6 +435,7 @@ Every action below has a shortcut that the user can change in **Settings ▸ Key
   never the system blue.
 - Seeking clamps to the start and end of the item; it never skips to another item.
 - Shortcuts with ⌘ (next, previous, volume, add to queue, …) work wherever focus is.
+- Add selection to Queue adds the items in the page's order, like the card menu.
 
 Other rules:
 

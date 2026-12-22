@@ -170,6 +170,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 49. Quit with ⌘Q while Alpha plays past its middle; after a relaunch Alpha is still queued
     and Play goes on from there.
 50. Playing Broken, which cannot be opened, says so in the toast and stops.
+51. With the Library sorted descending, ⌘↩ queues the selected Bravo and Delta in the
+    page's order: Delta, Bravo.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

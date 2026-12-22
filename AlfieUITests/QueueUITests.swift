@@ -86,6 +86,20 @@ final class QueueUITests: AlfieUITestCase {
         waitUntil("the played item shows above") { queueRowTitlesInOrder() == ["Bravo", "Delta"] }
     }
 
+    /// ⌘↩ adds the selection as the page shows it, like Add to queue in the card's menu.
+    func test51_addSelectionToQueueFollowsThePageOrder() {
+        launch()
+        waitFor(card("Delta"))
+        chooseSort("Descending")
+        waitFor(element("library-sort"), labelContains: "Sorted by")
+        select("Bravo")
+        XCUIElement.perform(withKeyModifiers: .command) { caption("Delta").click() }
+        press(.return, .command)
+        waitFor(queueCount: 2)
+        openQueuePanel()
+        XCTAssertEqual(queueRowTitlesInOrder(), ["Delta", "Bravo"])
+    }
+
     func test46_shuffleShowsThePlayOrderAndUnshuffleRestoresTheQueue() {
         launch()
         buildFourItemQueue()
