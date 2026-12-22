@@ -39,6 +39,6 @@ should know goes in the [README](../README.md) and [CHANGELOG](../CHANGELOG.md).
 - Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `chore`.
 - Scopes: `library`, `shell`, `queue`, `tags`, `player`, `settings`, `ui`, `kit`, `app`;
   none for repository-wide changes.
-- The body, if any, says why.
+- The summary line only: no body and no co-author or other trailers.
 - One increment per commit, with its tests and docs. Every commit builds and passes.
 - Never commit build output, local settings or secrets.
