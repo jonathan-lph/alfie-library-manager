@@ -16,7 +16,10 @@ build on every push and pull request. It uses GitHub's `macos-26` runner, whose
 default is Xcode 26.6 (the project needs the macOS 26 SDK). The UI suite stays a manual
 step before merging.
 
-The repository has no remote, so the workflow has never run.
+`.github/workflows/release.yml` builds the disk image on a version tag and drafts a
+release with it.
+
+The repository has no remote, so neither workflow has ever run.
 
 **Done when:** a push shows a green or red result without anyone at the Mac.
 

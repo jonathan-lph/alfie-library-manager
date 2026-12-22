@@ -1,0 +1,32 @@
+# On a version tag (v1.0.0): builds the disk image and attaches it to a draft release, to be checked and
+# published by hand. The tag must match the app's version.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests
+        run: swift test --package-path MediaCatalogueKit
+
+      - name: Build the disk image
+        run: scripts/package.sh
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test -f "build/Alfie-${TAG#v}.dmg" || { echo "The tag $TAG does not match the app's version"; exit 1; }
+          gh release create "$TAG" --draft --title "Alfie ${TAG#v}" --notes "See CHANGELOG.md." \
+            "build/Alfie-${TAG#v}.dmg" "build/Alfie-${TAG#v}.dmg.sha256"
