@@ -122,7 +122,7 @@ final class AppModel {
         isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
         var startupError: String?
         do {
-            container = try CatalogueContainer.make(inMemory: isUITesting)
+            container = try isUITesting ? Self.uiTestingContainer() : CatalogueContainer.make(inMemory: false)
         } catch {
             // Keep the app usable rather than crash; nothing will be saved this session.
             container = try! CatalogueContainer.make(inMemory: true)
@@ -171,6 +171,7 @@ final class AppModel {
         router = ShortcutRouter(model: self)
         router?.start()
         nowPlaying = NowPlayingBridge(playback: playback)
+        playback.rememberPosition(on: NSApplication.willTerminateNotification)
         // Full screen shows the playing screen's video, with the player focused.
         fullScreen.onEnter = { [weak self] in self?.showPlayingScreen() }
     }

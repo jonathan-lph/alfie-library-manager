@@ -320,10 +320,18 @@ public final class PlaybackController {
         cursor.repeatMode = repeatMode
     }
 
-    /// Stores the current item's position as its resume marker (call before the app quits).
+    /// Stores the current item's position as its resume marker.
     public func rememberPosition() {
         guard let item = currentItem else { return }
         queue.setResumePosition(currentTime, for: item.id)
+    }
+
+    /// Stores the position each time `name` is posted (on the main thread). The app passes the notification sent
+    /// as it quits: playing on until then, nothing else would store it.
+    public func rememberPosition(on name: Notification.Name, from center: NotificationCenter = .default) {
+        center.addObserver(forName: name, object: nil, queue: nil) { [weak self] _ in
+            MainActor.assumeIsolated { self?.rememberPosition() }
+        }
     }
 
     // MARK: Following the queue

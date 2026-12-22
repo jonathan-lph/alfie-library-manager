@@ -101,6 +101,23 @@ final class PlayerUITests: AlfieUITestCase {
         expectNoChange(to: "Charlie", of: element("panel-title"), "the Library's selection does not move by itself")
     }
 
+    /// Quitting while an item plays keeps its place: after a relaunch, Play goes on from there.
+    func test49_quittingWhilePlayingKeepsThePlace() {
+        launch(scenario: nil, store: "new")
+        waitFor(itemCount: 4)
+        startPlaying("Alpha")
+        element("player-progress").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+        waitUntil("Alpha plays on from the middle") { elapsedSeconds() >= 15 }
+        app.typeKey("q", modifierFlags: .command)
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10))
+
+        launch(scenario: nil, store: "keep")
+        waitFor(queueCount: 1)
+        playPause().click()
+        waitFor(nowPlaying: "Alpha")
+        waitUntil("Alpha resumes", timeout: 2) { elapsedSeconds() >= 15 }
+    }
+
     private var panelTitle: String {
         let title = element("panel-title")
         return (title.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? title.label

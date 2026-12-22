@@ -336,6 +336,19 @@ import Testing
         #expect(engine2.seeks == [25])
     }
 
+    @Test func quittingWhilePlayingKeepsThePlace() {
+        let center = NotificationCenter()
+        let quitting = Notification.Name("quitting")
+        controller.rememberPosition(on: quitting, from: center)
+        playQueue(startingAt: 1)
+        engine.progress(to: 25, of: 100)
+
+        center.post(name: quitting, object: nil)
+
+        #expect(queue.resumePosition(for: items[1].id) == 25)
+        #expect(!catalogue.container.mainContext.hasChanges, "it is saved, not just noted")
+    }
+
     // MARK: Following queue edits
 
     @Test func removingThePlayingItemPlaysTheNextOne() {

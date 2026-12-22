@@ -259,6 +259,8 @@ Model rules (all enforced in `CatalogueStore`, all unit-tested):
   write is refused. `QueueService` saves through the store too.
 - **Resume markers (queue only).** Each queue entry remembers where its item was stopped
   (`resumePosition`), and the queue remembers its current item (`currentItemID`); both persist.
+  The position is stored on pause, on stop, when playback moves on, and as the app quits
+  (`PlaybackController.rememberPosition(on:)`).
   Starting an item resumes at its marker; an item that plays to its end is reset to the start; the
   marker is forgotten when the entry leaves the queue. When the last item ends, the current item is
   cleared, so Play starts again from the top. Saved playlists carry no markers.
@@ -412,7 +414,7 @@ the current shortcut.
 | Unit | Swift Testing, `swift test --package-path MediaCatalogueKit` | Query, navigation history, store (incl. categories, merge), queue service, play-order cursor, importer, thumbnails, playback controller, key bindings |
 | E2E | XCUITest, `AlfieUITests` | Real app, real `AVPlayer`: browse grid/list, search, bulk-tag in the panel, build a queue from tags and items, play now, navigation and the right panel, transport, keyboard shortcuts |
 
-In E2E runs the app is launched with `-ui-testing`: it uses an in-memory store and
-imports generated media (`SilentWAV`, `TestVideo`) through the real import pipeline,
+In E2E runs the app is launched with `-ui-testing`: it uses an in-memory store
+(or one on disk, for relaunch scenarios) and imports generated media (`SilentWAV`, `TestVideo`) through the real import pipeline,
 so runs are isolated and never touch the user's catalogue. The E2E scenarios are
 listed in [testing.md](testing.md).

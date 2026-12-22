@@ -498,4 +498,4 @@ main window, like the Tags page.
 | Showing player focus | A white ring on the player bar, the only place it is drawn; none on a showing video. |
 | Language | English only. No localisation is planned. |
 | Catalogue size | The Library stays responsive (scrolling, selecting, searching) with up to 1,000 items. Typical use is a few hundred videos. |
-| Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch. An item played to its end starts over next time. |
+| Resuming | Each queued item remembers where it was stopped and resumes there; the queue remembers its current item. Both survive relaunch, also when the app is quit while playing. An item played to its end starts over next time. |

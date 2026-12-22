@@ -1,9 +1,24 @@
 import AppKit
 import Foundation
 import MediaCatalogueKit
+import SwiftData
 
 /// The seeded catalogue for `-ui-testing` runs, kept apart from the model it fills.
 extension AppModel {
+    /// In memory, so each run starts empty. `UITEST_STORE=new` starts an empty store on disk instead, and
+    /// `UITEST_STORE=keep` opens the one the last launch left: for what must survive quitting.
+    static func uiTestingContainer() throws -> ModelContainer {
+        guard let store = ProcessInfo.processInfo.environment["UITEST_STORE"] else {
+            return try CatalogueContainer.make(inMemory: true)
+        }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "UITestStore")
+        if store == "new", FileManager.default.fileExists(atPath: folder.path) {
+            try FileManager.default.removeItem(at: folder)
+        }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return try CatalogueContainer.make(at: folder.appending(path: "catalogue.store"))
+    }
+
     /// In `-ui-testing` runs, link generated media through the real import pipeline.
     /// Delta carries a creation date of 17 May 2020. `UITEST_SCENARIO=tagged` also adds category Mood:
     /// Chill on Alpha and Bravo, Focus on Bravo and Charlie. `UITEST_SCENARIO=large` instead seeds

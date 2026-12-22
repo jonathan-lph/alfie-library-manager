@@ -25,11 +25,13 @@ class AlfieUITestCase: XCTestCase {
         waitFor(itemCount: 0)
     }
 
-    private func launch(scenario: String?) {
+    /// `store` sets `UITEST_STORE`: `new` or `keep`, for a catalogue on disk that outlives the app.
+    func launch(scenario: String?, store: String? = nil) {
         app = XCUIApplication()
         // Only flag-style arguments: under XCUITest a "-key value" pair stops the window from opening.
         app.launchArguments = ["-ui-testing"]
         if let scenario { app.launchEnvironment["UITEST_SCENARIO"] = scenario }
+        if let store { app.launchEnvironment["UITEST_STORE"] = store }
         app.launch()
         XCTAssertTrue(element("page-title").waitForExistence(timeout: 20))
     }

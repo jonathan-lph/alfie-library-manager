@@ -15,6 +15,8 @@ pipeline:
 - Delta: `TestVideo`, 30 s, with an embedded creation date of 17 May 2020.
 - `UITEST_SCENARIO=tagged` adds category Mood with Chill on Alpha and Bravo, and Focus
   on Bravo and Charlie.
+- `UITEST_STORE=new` keeps the catalogue on disk instead, and `UITEST_STORE=keep` opens
+  the one the last launch left: `launch(scenario:store:)`, for what must survive quitting.
 - `UITEST_SCENARIO=empty` seeds nothing, for the empty states (`launchEmpty()`).
 
 For checking performance by hand, `UITEST_SCENARIO=large` replaces the media above with
@@ -163,6 +165,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 48. Details opened from the bar's thumbnail follow the playing item. A tag being typed when
     the item ends still goes to that item, then the panel moves on. Back on the Library the
     selection stays put when playback moves on.
+49. Quit with ⌘Q while Alpha plays past its middle; after a relaunch Alpha is still queued
+    and Play goes on from there.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

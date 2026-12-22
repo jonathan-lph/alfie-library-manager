@@ -291,7 +291,7 @@ public enum CatalogueContainer {
     }
 
     /// A store in a file of its own, for tests that reopen it.
-    static func make(at url: URL) throws -> ModelContainer {
+    public static func make(at url: URL) throws -> ModelContainer {
         try make(ModelConfiguration(schema: schema, url: url))
     }
 
