@@ -119,7 +119,7 @@ gap below them.
   shows only the poster frame. The hover buttons stay on top.
 - **Click the card (thumbnail or title) → select**, which opens the details panel at
   once. ⌘/⇧-click anywhere on the card extends the selection. Esc clears it; Delete
-  removes the selection from the library (files untouched).
+  removes the selection from the library, after asking.
 - **No double-click in the grid**: waiting for a second click would delay every
   selection, and opening the panel moves the cards under it. A card plays from its
   Play button or its menu.
@@ -138,8 +138,9 @@ gap below them.
   player bar.
 - Can be dragged onto the player bar or the Queue panel to add it.
 - **Card menu** (⋯ or right-click): Play now, Add to queue, Show in Finder, then
-  Remove from library. On a card in a multi-selection it acts on the whole selection:
-  Play now replaces the queue with the selection, in the page's order, and plays the
+  Remove from library, which asks first: the items' tags and places in the queue are
+  lost and there is no undo, though the files are not touched. On a card in a
+  multi-selection the menu acts on the whole selection: Play now replaces the queue with the selection, in the page's order, and plays the
   card it came from. The Play button of a card in a multi-selection does the same.
   While any ⋯ or right-click menu shows, the card, row or heading it came from keeps its
   hover look and buttons, and the ⋯ looks pressed, even with the pointer on the menu.
@@ -161,7 +162,7 @@ and is empty when the file has none.
 - **Click → select** at once, opening the details panel. **Double-click plays** (the
   first click has already selected; unlike the grid, nothing moves under the pointer).
   ⌘/⇧-click extends the selection; ↑ ↓ move it; Esc clears it; Delete removes the
-  selection from the library (files untouched). Clicking the one selected row again,
+  selection from the library, after asking. Clicking the one selected row again,
   or empty space, clears the selection and closes the panel.
 - Same row menu as the card, from ⋯ or right-click; same dragging.
 
@@ -489,6 +490,7 @@ main window, like the Tags page.
 | Library | "Home" is called the Library everywhere. |
 | Duplicates | No list holds an item twice (queue and saved playlists). Repeats are deferred. |
 | Persistence | The queue survives relaunch. |
+| Removing media | Always asks first, from the menu and the Delete key: tags exist only in the catalogue and there is no undo. |
 | Mixed state | Dash chip; first click applies to all selected. |
 | Audio / Video filters | Removed. |
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |

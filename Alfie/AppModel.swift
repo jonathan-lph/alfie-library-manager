@@ -116,7 +116,7 @@ final class AppModel {
     var importProgress: ImportProgress?
     @ObservationIgnored private var importTask: Task<Void, Never>?
     var errorMessage: String?
-    var tagConfirmation: TagConfirmation?
+    var confirmation: Confirmation?
 
     init() {
         isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")

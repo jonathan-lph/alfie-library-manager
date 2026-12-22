@@ -95,7 +95,7 @@ final class TaggingUITests: AlfieUITestCase {
         XCTAssertTrue(more.exists, "the row stays hovered while its menu shows")
         app.buttons["menu-item-Delete tag"].firstMatch.click()
         waitUntil("Calm is deleted") { !tagRow("Calm").exists }
-        XCTAssertFalse(app.buttons["tag-confirm"].exists, "an unused tag goes without asking")
+        XCTAssertFalse(app.buttons["confirm-button"].exists, "an unused tag goes without asking")
 
         element("tags-create-category").click()
         enterName("Genre")
@@ -145,7 +145,7 @@ final class TaggingUITests: AlfieUITestCase {
         waitFor(column("Style"))
 
         chooseCategoryMenu("Delete category", of: "Style")
-        let confirm = app.buttons["tag-confirm"].firstMatch
+        let confirm = app.buttons["confirm-button"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "a category with tags asks first")
         let message = NSPredicate(format: "label CONTAINS 'Its 1 tag' OR value CONTAINS 'Its 1 tag'")
         XCTAssertTrue(app.staticTexts.matching(message).firstMatch.exists, "the message names the tags")
@@ -190,7 +190,7 @@ final class TaggingUITests: AlfieUITestCase {
 
         chip("Calm").rightClick()
         app.buttons["menu-item-Delete tag"].firstMatch.click()
-        let confirm = app.buttons["tag-confirm"].firstMatch
+        let confirm = app.buttons["confirm-button"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "deleting a tag in use asks first")
         confirm.click()
         waitUntil("Calm is deleted") { !chip("Calm").exists }

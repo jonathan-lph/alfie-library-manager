@@ -207,14 +207,25 @@ final class LibraryUITests: AlfieUITestCase {
     }
 
     /// The page's list is fetched again only when items come or go (`LibraryItems`): removing one must still
-    /// take it off the page.
-    func test44_removeFromLibraryTakesTheItemOffThePage() {
+    /// take it off the page. It asks first, from the menu and from the Delete key: tags cannot be brought back.
+    func test44_removeFromLibraryAsksThenTakesTheItemOffThePage() {
         launch()
         waitFor(card("Delta"))
         let count = Int((element("page-title").value as? String)?.split(separator: " ").first ?? "") ?? 0
         XCTAssertGreaterThan(count, 1)
         hoverButton("more", "Delta").click()
         app.buttons["menu-item-Remove from library"].firstMatch.click()
+        let confirm = app.buttons["confirm-button"].firstMatch
+        waitFor(confirm)
+        press(.escape)
+        waitUntil("the question closes") { !confirm.exists }
+        waitFor(itemCount: count)
+
+        select("Delta")
+        press(.delete)
+        waitFor(confirm)
+        XCTAssertTrue(card("Delta").exists, "nothing goes before the answer")
+        confirm.click()
         waitUntil("Delta leaves the page") { !card("Delta").exists }
         waitFor(itemCount: count - 1)
     }

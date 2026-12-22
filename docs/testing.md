@@ -158,6 +158,8 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
 43. The small grid shows the cards two thirds as wide; a tag page's title hover button
     queues its items; Play now from the menu of one of several selected cards queues
     them all and plays that card.
+44. Remove from library asks first: Esc keeps Delta; asked again with the Delete key,
+    Remove takes it off the page.
 48. Details opened from the bar's thumbnail follow the playing item. A tag being typed when
     the item ends still goes to that item, then the panel moves on. Back on the Library the
     selection stays put when playback moves on.
@@ -187,7 +189,7 @@ so tests can reach every part:
 | `TagSubtitle` | `<id>-<tag name>` per link, `<id>-more` for "+N" |
 | `SuggestionRow` | `suggestion-<key>`; in the top bar `suggestion-tag-<name>` and `suggestion-file-<title>`, inside `search-suggestions`, with `search-no-results` when nothing matches. The field is `search-field`. |
 | Menus | `menu-panel`, and `menu-item-<title>` per row (each row is a button) |
-| `DetailPanel` | `tag-panel`, `panel-title`, `panel-preview`, `panel-close`, `panel-category-<category>`, `panel-add-<category>` (the add-tag field), `panel-suggestions` (its dropdown) with `panel-create-<name>` and `panel-suggestion-<name>`, `panel-chip-<name>` and `panel-chip-remove-<name>` (label "<name>, on some selected items" when outlined), `panel-metadata`, `panel-show-in-finder`; `tag-confirm` confirms a tag deletion or merge |
+| `DetailPanel` | `tag-panel`, `panel-title`, `panel-preview`, `panel-close`, `panel-category-<category>`, `panel-add-<category>` (the add-tag field), `panel-suggestions` (its dropdown) with `panel-create-<name>` and `panel-suggestion-<name>`, `panel-chip-<name>` and `panel-chip-remove-<name>` (label "<name>, on some selected items" when outlined), `panel-metadata`, `panel-show-in-finder`; `confirm-button` confirms any question (removing media, deleting a tag or category, a merge) |
 | Library | `library-group`, `library-sort` (the pills), `group-<title>` per group heading with `group-queue-<title>` on hover, `media-grid`, `media-list` |
 | Shell | `top-bar`, `rail`, `rail-library`, `rail-tags`, `library-page`, `tag-page`, `view-grid`, `view-list`, `right-panel`, `panel-resize-handle`, `panel-close` |
 | Others | `page-back`, `page-title`, `column-header`, `player-progress`, `player-volume`, `player-thumbnail`, `player-subtitle`, `player-rewind`, `player-fast-forward`, `player-total`, `player-mute`, `player-full-screen`, `toast`, `toast-message`, `toast-action`, `empty-state`, `empty-action` |

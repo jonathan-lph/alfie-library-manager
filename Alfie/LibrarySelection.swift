@@ -64,7 +64,7 @@ extension AppModel {
             .action("Add to queue", icon: .listPlus) { self.addToQueue(chosen) },
             .action("Show in Finder", icon: .folderOpen) { self.showInFinder(chosen) },
             .separator,
-            .action("Remove from library", icon: .trash2, destructive: true) { self.delete(chosen) },
+            .action("Remove from library", icon: .trash2, destructive: true) { self.askToRemove(chosen) },
         ]
     }
 }
@@ -72,8 +72,8 @@ extension AppModel {
 extension View {
     /// The Library's keys, on a view behind the grid or list rather than on it: SwiftUI tells every button
     /// inside a focused view that it is focused, which would ring all the ⋯ buttons. `onArrow` gets the key and
-    /// whether ⇧ is down. Esc clears the selection, then closes the panel; Delete removes the selection from
-    /// the library.
+    /// whether ⇧ is down. Esc clears the selection, then closes the panel; Delete asks to remove the
+    /// selection from the library.
     func libraryKeys(
         focus: FocusState<Bool>.Binding, model: AppModel,
         onArrow: @escaping (KeyEquivalent, _ extending: Bool) -> KeyPress.Result
@@ -95,8 +95,7 @@ extension View {
                     }
                 }
                 .onDeleteCommand {
-                    let chosen = model.items(withIDs: Array(model.selection))
-                    if !chosen.isEmpty { model.delete(chosen) }
+                    model.askToRemove(model.items(withIDs: Array(model.selection)))
                 }
         }
     }

@@ -343,14 +343,15 @@ on every selected item) and, when `TagSuggestions.offersCreate` says the name is
 outlined chip, or a chip's × calls `CatalogueStore.setTag` for every selected item. The
 dropdown is a `FloatingDropdown`: a borderless child panel above the window that never
 becomes key (so typing stays in the field), placed like the menus
-(`MenuPresenter.place`), so nothing in the window covers or clips it. The tag menu is `AppModel.tagMenu`; a deletion of a tag
-in use or a merge waits in `AppModel.tagConfirmation` for the user's yes.
+(`MenuPresenter.place`), so nothing in the window covers or clips it. The tag menu is
+`AppModel.tagMenu`; a deletion of a tag in use or a merge waits in
+`AppModel.confirmation` for the user's yes, as does removing media from the library.
 
 **Manage tags.** `TagsPage` lays out one column per category (`TagCategory.shownOrder`),
 its tags ordered by the kept `TagSort` (amount or name, ascending or descending). The column heading's tag-plus
 opens an inline field that calls `CatalogueStore.createTag(named:in:)`; its menu is
 `AppModel.categoryMenu` (featuring, Move left / right, rename, delete). Deleting a
-category with tags waits in `AppModel.tagConfirmation` as `.deleteCategory`; deleting
+category with tags waits in `AppModel.confirmation` as `.deleteCategory`; deleting
 leaves any tag page of its tags first. Dragging a tag row onto another column calls
 `CatalogueStore.move(_:to:)`.
 

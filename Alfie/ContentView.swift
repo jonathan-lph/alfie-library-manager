@@ -69,15 +69,15 @@ struct ContentView: View {
             Text(model.errorMessage ?? "")
         }
         .confirmationDialog(
-            model.tagConfirmation?.title ?? "",
+            model.confirmation?.title ?? "",
             isPresented: Binding(
-                get: { model.tagConfirmation != nil },
-                set: { if !$0 { model.tagConfirmation = nil } }
+                get: { model.confirmation != nil },
+                set: { if !$0 { model.confirmation = nil } }
             ),
-            presenting: model.tagConfirmation
+            presenting: model.confirmation
         ) { confirmation in
             Button(confirmation.confirmLabel, role: .destructive) { model.confirm(confirmation) }
-                .accessibilityIdentifier("tag-confirm")
+                .accessibilityIdentifier("confirm-button")
         } message: { confirmation in
             Text(confirmation.message)
         }
