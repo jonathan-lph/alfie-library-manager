@@ -46,6 +46,8 @@ final class AppModel {
     let engine: AVPlayerEngine
     let playback: PlaybackController
     let isUITesting: Bool
+    /// Where the preferences below are kept. `nil` in UI-test runs, which neither read nor change the user's.
+    @ObservationIgnored private let defaults: UserDefaults?
     let keyboard: KeyboardSettings
     let fullScreen: FullScreenController
     @ObservationIgnored private(set) lazy var previews: PreviewFrames = isUITesting
@@ -81,34 +83,21 @@ final class AppModel {
     /// `RightPanelWidth.clamped` fits it to the window.
     var rightPanelWidth: CGFloat? {
         didSet {
-            guard !isUITesting else { return }
-            if let rightPanelWidth {
-                UserDefaults.standard.set(Double(rightPanelWidth), forKey: RightPanelWidth.storageKey)
-            } else {
-                UserDefaults.standard.removeObject(forKey: RightPanelWidth.storageKey)
-            }
+            // Setting `nil` removes it.
+            defaults?.set(rightPanelWidth.map(Double.init), forKey: RightPanelWidth.storageKey)
         }
     }
     var viewMode: LibraryViewMode {
-        didSet {
-            // UI-test runs neither read nor change the user's preference.
-            if !isUITesting { UserDefaults.standard.set(viewMode.rawValue, forKey: LibraryViewMode.storageKey) }
-        }
+        didSet { defaults?.set(viewMode.rawValue, forKey: LibraryViewMode.storageKey) }
     }
     var librarySort: LibrarySort {
-        didSet {
-            if !isUITesting { UserDefaults.standard.set(librarySort.stored, forKey: LibrarySort.storageKey) }
-        }
+        didSet { defaults?.set(librarySort.stored, forKey: LibrarySort.storageKey) }
     }
     var libraryGrouping: LibraryGrouping {
-        didSet {
-            if !isUITesting { UserDefaults.standard.set(libraryGrouping.stored, forKey: LibraryGrouping.storageKey) }
-        }
+        didSet { defaults?.set(libraryGrouping.stored, forKey: LibraryGrouping.storageKey) }
     }
     var tagSort: TagSort {
-        didSet {
-            if !isUITesting { UserDefaults.standard.set(tagSort.stored, forKey: TagSort.storageKey) }
-        }
+        didSet { defaults?.set(tagSort.stored, forKey: TagSort.storageKey) }
     }
 
     var isImporting = false
@@ -120,6 +109,7 @@ final class AppModel {
 
     init() {
         isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing")
+        defaults = isUITesting ? nil : .standard
         var startupError: String?
         do {
             container = try isUITesting ? Self.uiTestingContainer() : CatalogueContainer.make(inMemory: false)
@@ -140,16 +130,12 @@ final class AppModel {
             playback: playback,
             usesWindowFullScreen: !isUITesting || ProcessInfo.processInfo.environment["UITEST_REAL_FULL_SCREEN"] != nil
         )
-        viewMode = isUITesting ? .grid : UserDefaults.standard.string(forKey: LibraryViewMode.storageKey)
-            .flatMap(LibraryViewMode.init(rawValue:)) ?? .grid
-        let storedWidth = UserDefaults.standard.double(forKey: RightPanelWidth.storageKey)
-        rightPanelWidth = isUITesting || storedWidth == 0 ? nil : CGFloat(storedWidth)
-        librarySort = isUITesting ? LibrarySort() : UserDefaults.standard.string(forKey: LibrarySort.storageKey)
-            .flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
-        libraryGrouping = isUITesting ? .none : UserDefaults.standard.string(forKey: LibraryGrouping.storageKey)
-            .map(LibraryGrouping.init(stored:)) ?? .none
-        tagSort = isUITesting ? TagSort() : UserDefaults.standard.string(forKey: TagSort.storageKey)
-            .flatMap(TagSort.init(stored:)) ?? TagSort()
+        viewMode = defaults?.string(forKey: LibraryViewMode.storageKey).flatMap(LibraryViewMode.init(rawValue:)) ?? .grid
+        let storedWidth = defaults?.double(forKey: RightPanelWidth.storageKey) ?? 0
+        rightPanelWidth = storedWidth == 0 ? nil : CGFloat(storedWidth)
+        librarySort = defaults?.string(forKey: LibrarySort.storageKey).flatMap(LibrarySort.init(stored:)) ?? LibrarySort()
+        libraryGrouping = defaults?.string(forKey: LibraryGrouping.storageKey).map(LibraryGrouping.init(stored:)) ?? .none
+        tagSort = defaults?.string(forKey: TagSort.storageKey).flatMap(TagSort.init(stored:)) ?? TagSort()
         names = NamePromptModel(store: store)
         errorMessage = startupError
         if isUITesting {
