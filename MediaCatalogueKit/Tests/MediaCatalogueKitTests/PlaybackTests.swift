@@ -559,6 +559,38 @@ import Testing
         #expect(controller.errorMessage == "Unsupported format")
     }
 
+    @Test func aPausedItemThatFailsLeavesTheNextOnePaused() {
+        playQueue(startingAt: 1)
+        controller.pause()
+        controller.previous()
+        engine.onFailed?("Unsupported format")
+        #expect(controller.currentItem?.title == "Bravo")
+        #expect(!controller.isPlaying)
+    }
+
+    @Test func playbackStopsWhenEveryItemFailsEvenWithRepeatAll() {
+        controller.cycleRepeatMode()
+        playQueue()
+        for _ in items { engine.onFailed?("Unsupported format") }
+
+        #expect(controller.currentItem == nil)
+        #expect(!controller.isPlaying)
+        #expect(engine.loaded.count == 3)
+    }
+
+    @Test func failuresWithAPlayingItemBetweenThemDoNotStopRepeatAll() {
+        controller.cycleRepeatMode()
+        playQueue()
+        for round in 1...3 {
+            engine.onFailed?("Unsupported format")
+            #expect(controller.currentItem?.title == "Bravo", "round \(round)")
+            engine.progress(to: 1, of: 100)
+            engine.finishItem()
+            engine.finishItem()
+            #expect(controller.currentItem?.title == "Alpha", "round \(round)")
+        }
+    }
+
     @Test func filesAreReleasedWhenPlaybackMovesOn() {
         playQueue()
         controller.next()
@@ -584,5 +616,26 @@ import Testing
         #expect(engine.volume == 0)
         controller.toggleMute()
         #expect(abs(engine.volume - 0.6) < 0.0001)
+    }
+}
+
+/// The real engine with real files: AVFoundation reports a file it cannot open only through the item's status.
+@MainActor
+@Suite struct AVPlayerEngineTests {
+    @Test func aFileThatCannotBeOpenedIsReportedOnce() async throws {
+        let folder = try TempFolder()
+        let broken = try folder.file("broken.mp4", contents: Data("not a video".utf8))
+        let engine = AVPlayerEngine()
+        engine.volume = 0
+        var failures: [String] = []
+        engine.onFailed = { failures.append($0) }
+
+        engine.load(broken)
+        engine.play()
+        for _ in 0..<100 where failures.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(failures == ["“broken.mp4” could not be played."])
+        #expect(engine.player.currentItem == nil)
     }
 }

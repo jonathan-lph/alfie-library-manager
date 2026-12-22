@@ -129,6 +129,8 @@ public final class PlaybackController {
     @ObservationIgnored private let locator: any MediaLocator
     @ObservationIgnored private var openURL: URL?
     @ObservationIgnored private var isReplacing = false
+    /// Items that failed one after another with nothing played in between.
+    @ObservationIgnored private var failuresInARow = 0
 
     /// Pressing "previous" later than this into an item restarts it instead of going back.
     public static let restartThreshold: TimeInterval = 3
@@ -145,6 +147,7 @@ public final class PlaybackController {
         cursor.deselect()
         engine.onProgress = { [weak self] time, duration in
             guard let self else { return }
+            if time > self.currentTime { self.failuresInARow = 0 }
             self.currentTime = time
             if duration > 0 { self.duration = duration }
         }
@@ -152,9 +155,7 @@ public final class PlaybackController {
             self?.itemEnded(userInitiated: false)
         }
         engine.onFailed = { [weak self] message in
-            guard let self else { return }
-            self.errorMessage = message
-            self.itemEnded(userInitiated: true)
+            self?.itemFailed(message)
         }
         queue.onChange = { [weak self] ids in
             self?.queueDidChange(ids: ids)
@@ -190,6 +191,7 @@ public final class PlaybackController {
     /// Shuffled, `start` plays first and the rest follow in random order.
     public func play(_ items: [MediaItem], startingAt start: MediaItem) {
         let items = items.contains { $0.id == start.id } ? items : items + [start]
+        failuresInARow = 0
         rememberPosition()
         // The queue's change would move playback along the old order; the new order is set here instead.
         isReplacing = true
@@ -231,6 +233,7 @@ public final class PlaybackController {
     /// Starts a queued item (at its resume marker). Does nothing if it is not queued.
     public func jump(to item: MediaItem) {
         guard queue.contains(item) else { return }
+        failuresInARow = 0
         rememberPosition()
         cursor.sync(ids: queue.itemIDs)
         guard cursor.select(item.id) else { return }
@@ -368,6 +371,19 @@ public final class PlaybackController {
         }
     }
 
+    /// The item could not be played: says so and moves on, still playing or still paused. Once every item has
+    /// failed in a row playback stops, or repeat-all would try them for ever.
+    private func itemFailed(_ message: String) {
+        errorMessage = message
+        rememberPosition()
+        failuresInARow += 1
+        if failuresInARow < cursor.count, cursor.advance(userInitiated: true) != nil {
+            startCurrent(autoplay: isPlaying)
+        } else {
+            finishQueue()
+        }
+    }
+
     /// The end of the queue: nothing is current any more, the queue itself is untouched.
     private func finishQueue() {
         queue.currentItemID = nil
@@ -414,6 +430,7 @@ public final class PlaybackController {
         isPlaying = false
         currentTime = 0
         duration = 0
+        failuresInARow = 0
     }
 
     private func closeOpenURL() {

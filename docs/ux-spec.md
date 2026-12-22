@@ -81,6 +81,8 @@ A playing video is never shown inside a page; it fills the window (see "Video").
   While an import runs, the toast shows "Importing N of M", a progress line, and
   **Stop**. Stopping keeps what was imported so far, and the summary begins "Import
   stopped." Only one import runs at a time: starting another meanwhile says so.
+  A file macOS cannot play (an MKV, say, or a damaged MP4) is not imported; the summary
+  counts it as "not playable media".
 - **Empty**: with nothing imported, the Library shows "Empty library", "Import audio and
   video files to start." and an Import Media… button; Group, Sort and the grid / list
   switch are hidden.
@@ -491,6 +493,7 @@ main window, like the Tags page.
 | Duplicates | No list holds an item twice (queue and saved playlists). Repeats are deferred. |
 | Persistence | The queue survives relaunch. |
 | Removing media | Always asks first, from the menu and the Delete key: tags exist only in the catalogue and there is no undo. |
+| Files that cannot play | Not imported. One already in the library says so when played, and playback moves on. |
 | Mixed state | Dash chip; first click applies to all selected. |
 | Audio / Video filters | Removed. |
 | Keyboard | Configurable in Settings. Space and ← / → act only while the player has focus, as in VLC. |

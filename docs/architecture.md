@@ -273,7 +273,8 @@ defaulted additions need no new version. Anything else needs one, plus a migrati
 ## Key flows
 
 **Import.** User picks or drops files/folders → `MediaImporter` expands folders, keeps
-audio/video by uniform type, skips paths already catalogued, reads title, duration and
+audio/video by uniform type, skips paths already catalogued and files AVFoundation says
+it cannot play (`MediaMetadata.isPlayable`; the type alone does not tell), reads title, duration and
 creation date, takes embedded artwork or a video poster frame as the thumbnail, creates a bookmark →
 `CatalogueStore.addItem`. Items imported before the creation date was recorded are read
 once, in the background at launch (`MediaImporter.backfillDateCreated`).

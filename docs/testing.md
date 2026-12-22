@@ -15,6 +15,8 @@ pipeline:
 - Delta: `TestVideo`, 30 s, with an embedded creation date of 17 May 2020.
 - `UITEST_SCENARIO=tagged` adds category Mood with Chill on Alpha and Bravo, and Focus
   on Bravo and Charlie.
+- `UITEST_SCENARIO=broken` adds Broken, a video that cannot be opened, linked directly
+  because import refuses such files.
 - `UITEST_STORE=new` keeps the catalogue on disk instead, and `UITEST_STORE=keep` opens
   the one the last launch left: `launch(scenario:store:)`, for what must survive quitting.
 - `UITEST_SCENARIO=empty` seeds nothing, for the empty states (`launchEmpty()`).
@@ -167,6 +169,7 @@ fixed sleep. To check that something did *not* happen, use `expectNoChange`.
     selection stays put when playback moves on.
 49. Quit with ⌘Q while Alpha plays past its middle; after a relaunch Alpha is still queued
     and Play goes on from there.
+50. Playing Broken, which cannot be opened, says so in the toast and stops.
 
 Dragging is the flakiest part of XCUITest: drive queue scenarios through "Add to
 Queue", and cover dragging only where dragging is the behaviour (7b, 8b, 30, 31).

@@ -26,6 +26,8 @@ extension AppModel {
     /// `UITEST_ITEM_COUNT`, with `UITEST_TAG_COUNTS` (such as `400,100`) for generated categories of those
     /// sizes. `UITEST_QUEUE=all` starts with every item queued, in title order (for looking at
     /// the Queue panel by hand). `UITEST_SCENARIO=empty` seeds nothing: the empty states.
+    /// `UITEST_SCENARIO=broken` adds Broken, a video no player can open, linked directly because import
+    /// refuses such files.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let environment = ProcessInfo.processInfo.environment
@@ -55,6 +57,11 @@ extension AppModel {
             return
         }
         await importer.importMedia(from: [folder])
+        if environment["UITEST_SCENARIO"] == "broken" {
+            let file = folder.appendingPathComponent("Broken.mp4")
+            try? Data("not a video".utf8).write(to: file)
+            store.addItem(title: "Broken", kind: .video, duration: 0, path: file.path, bookmark: nil)
+        }
         if environment["UITEST_QUEUE"] == "all" { queue.enqueue(items: store.items()) }
 
         guard ProcessInfo.processInfo.environment["UITEST_SCENARIO"] == "tagged" else { return }

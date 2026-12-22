@@ -17,6 +17,9 @@ public final class AVPlayerEngine: PlayerEngine {
 
     private var timeObserver: Any?
     private var itemObservers: [NSObjectProtocol] = []
+    /// A file that cannot be opened is reported only through its item's status: its clock never starts, so
+    /// neither the periodic observer nor the end notifications ever fire.
+    private var statusObserver: NSKeyValueObservation?
 
     public init() {
         player.actionAtItemEnd = .pause
@@ -42,10 +45,17 @@ public final class AVPlayerEngine: PlayerEngine {
         itemObservers.append(center.addObserver(
             forName: AVPlayerItem.failedToPlayToEndTimeNotification, object: item, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.onFailed?("“\(url.lastPathComponent)” could not be played.")
-            }
+            MainActor.assumeIsolated { self?.fail(url) }
         })
+        statusObserver = item.observe(\.status) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            let failed = ObjectIdentifier(item)
+            // Sent on any thread, and maybe while the item is being replaced.
+            Task { @MainActor in
+                guard let self, let current = self.player.currentItem, ObjectIdentifier(current) == failed else { return }
+                self.fail(url)
+            }
+        }
         player.replaceCurrentItem(with: item)
     }
 
@@ -73,18 +83,18 @@ public final class AVPlayerEngine: PlayerEngine {
 
     private func report(_ time: CMTime) {
         guard let item = player.currentItem else { return }
-        if item.status == .failed {
-            let reason = item.error?.localizedDescription ?? "The file could not be played."
-            removeItemObservers()
-            player.replaceCurrentItem(with: nil)
-            onFailed?(reason)
-            return
-        }
         let duration = item.duration.seconds
         onProgress?(max(time.seconds, 0), duration.isFinite ? duration : 0)
     }
 
+    private func fail(_ url: URL) {
+        removeItemObservers()
+        player.replaceCurrentItem(with: nil)
+        onFailed?("“\(url.lastPathComponent)” could not be played.")
+    }
+
     private func removeItemObservers() {
+        statusObserver = nil
         for observer in itemObservers {
             NotificationCenter.default.removeObserver(observer)
         }

@@ -118,6 +118,17 @@ final class PlayerUITests: AlfieUITestCase {
         waitUntil("Alpha resumes", timeout: 2) { elapsedSeconds() >= 15 }
     }
 
+    /// A video that cannot be opened says so and playback moves on, or stops when it is alone, rather than
+    /// showing Pause for ever.
+    func test50_aFileThatCannotBePlayedSaysSoAndStops() {
+        launch(scenario: "broken")
+        waitFor(itemCount: 5)
+        play("Broken")
+        waitFor(label: "“Broken.mp4” could not be played.", of: element("toast-message"))
+        waitFor(nowPlaying: "Not Playing")
+        waitFor(label: "Play", of: playPause())
+    }
+
     private var panelTitle: String {
         let title = element("panel-title")
         return (title.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? title.label

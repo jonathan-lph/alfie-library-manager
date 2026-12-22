@@ -8,12 +8,18 @@ public struct MediaMetadata: Equatable, Sendable {
     public var thumbnail: Data?
     /// When the recording was made, if the file says.
     public var dateCreated: Date?
+    /// Whether AVFoundation can play the file. Its extension does not say: an MKV is a movie, but not one it opens.
+    public var isPlayable: Bool
 
-    public init(title: String? = nil, duration: TimeInterval = 0, thumbnail: Data? = nil, dateCreated: Date? = nil) {
+    public init(
+        title: String? = nil, duration: TimeInterval = 0, thumbnail: Data? = nil, dateCreated: Date? = nil,
+        isPlayable: Bool = true
+    ) {
         self.title = title
         self.duration = duration
         self.thumbnail = thumbnail
         self.dateCreated = dateCreated
+        self.isPlayable = isPlayable
     }
 }
 
@@ -29,12 +35,13 @@ public extension MediaMetadataReading {
     }
 }
 
-/// Reads the embedded title, the duration and a thumbnail with AVFoundation.
+/// Reads the embedded title, the duration and a thumbnail with AVFoundation, and whether it can play the file.
 public struct AVMetadataReader: MediaMetadataReading {
     public init() {}
 
     public func metadata(for url: URL) async -> MediaMetadata {
         let asset = AVURLAsset(url: url)
+        guard (try? await asset.load(.isPlayable)) == true else { return MediaMetadata(isPlayable: false) }
         var result = MediaMetadata()
         if let duration = try? await asset.load(.duration), duration.seconds.isFinite {
             result.duration = max(duration.seconds, 0)
@@ -197,6 +204,10 @@ public final class MediaImporter {
                 continue
             }
             let metadata = await metadataReader.metadata(for: file)
+            guard metadata.isPlayable else {
+                summary.unsupported += 1
+                continue
+            }
             store.addItem(
                 title: metadata.title ?? file.deletingPathExtension().lastPathComponent,
                 kind: kind,

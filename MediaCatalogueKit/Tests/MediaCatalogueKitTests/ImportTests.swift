@@ -118,6 +118,16 @@ import Testing
         #expect(!catalogue.container.mainContext.hasChanges, "what was imported is saved")
     }
 
+    @Test func mediaThatCannotBePlayedIsCountedAndNotImported() async throws {
+        let clip = try folder.file("clip.mkv")
+        let reader = FakeMetadataReader(metadata: MediaMetadata(isPlayable: false))
+
+        let summary = await importer(reader: reader).importMedia(from: [clip])
+
+        #expect(summary == ImportSummary(unsupported: 1))
+        #expect(catalogue.store.items().isEmpty)
+    }
+
     @Test func summaryMessageReadsNaturally() {
         #expect(ImportSummary(imported: 1).message == "Imported 1 item")
         #expect(ImportSummary(imported: 3, duplicates: 2, unsupported: 1).message
@@ -134,6 +144,14 @@ import Testing
         #expect(abs(metadata.duration - 2) < 0.05)
         #expect(metadata.title == nil)
         #expect(metadata.thumbnail == nil, "plain audio has no artwork, so the UI shows a generic thumbnail")
+    }
+
+    @Test func realMetadataReaderTellsPlayableFilesFromOthers() async throws {
+        let wav = try folder.file("tone.wav", contents: SilentWAV.data(seconds: 1))
+        let broken = try folder.file("broken.mp4", contents: Data("not a video".utf8))
+
+        #expect(await AVMetadataReader().metadata(for: wav).isPlayable)
+        #expect(await !AVMetadataReader().metadata(for: broken).isPlayable)
     }
 
     @Test func realMetadataReaderMakesAThumbnailForVideo() async throws {
