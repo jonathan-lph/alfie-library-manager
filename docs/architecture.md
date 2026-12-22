@@ -150,13 +150,13 @@ C4Component
 
 **Design system.** `Alfie/DesignSystem/` holds the tokens every redesigned view uses
 instead of literal values: `Theme` (colour roles, each a dynamic `NSColor` with only a
-dark value for now), `TextStyle` and `FontFace` (PP Mori, registered for the process at
-launch from the bundled `.otf` files), `Spacing`, `Radius`, `IconSize`,
+dark value for now), `TextStyle` and `FontFace` (Inter, two weights
+made from the one bundled variable font file), `Spacing`, `Radius`, `IconSize`,
 `IconButtonSize`, `Metrics` (fixed sizes of the window's regions and components), `Elevation`,
 `Motion`, `Icon` (Lucide names, backed by template SVGs in `Assets.xcassets/Icons`)
 and `InteractionState` with `StateColors`, which resolve idle, hover, pressed,
 selected, focused and disabled the same way for every component. Debug builds check at
-launch that every font face and icon asset loads, and have a Debug ▸ Design Gallery
+launch that the font and every icon asset load, and have a Debug ▸ Design Gallery
 window that shows every token and every component in every state.
 
 **Components.** `Alfie/Components/` holds the building blocks of the redesigned screens.

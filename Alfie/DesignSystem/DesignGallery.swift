@@ -42,16 +42,14 @@ struct DesignGallery: View {
     // MARK: Sections
 
     private var setupChecks: some View {
-        let fonts = FontRegistration.missingFaces()
         let icons = Icon.missingAssets()
         return VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text(fonts.isEmpty ? "Fonts: all \(FontFace.allCases.count) faces loaded"
-                 : "Fonts missing: \(fonts.map(\.rawValue).joined(separator: ", "))")
+            Text(FontFace.isLoaded ? "Font: loaded" : "Font missing: InterVariable.ttf")
             Text(icons.isEmpty ? "Icons: all \(Icon.allCases.count) assets present"
                  : "Icons missing: \(icons.map(\.rawValue).joined(separator: ", "))")
         }
         .textStyle(.body)
-        .foregroundStyle(fonts.isEmpty && icons.isEmpty ? Theme.textMuted : Theme.text)
+        .foregroundStyle(FontFace.isLoaded && icons.isEmpty ? Theme.textMuted : Theme.text)
     }
 
     private var colours: some View {
@@ -77,7 +75,7 @@ struct DesignGallery: View {
     }
 
     private var typography: some View {
-        section("Typography (PP Mori)") {
+        section("Typography (Inter)") {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 ForEach(TextStyle.allCases, id: \.self) { style in
                     HStack(alignment: .firstTextBaseline, spacing: Spacing.lg) {

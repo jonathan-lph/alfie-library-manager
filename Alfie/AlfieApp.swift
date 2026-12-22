@@ -7,11 +7,9 @@ struct AlfieApp: App {
     @State private var model = AppModel()
 
     init() {
-        FontRegistration.registerBundledFonts()
         #if DEBUG
-        let missingFonts = FontRegistration.missingFaces()
         let missingIcons = Icon.missingAssets()
-        assert(missingFonts.isEmpty, "Bundled fonts did not load: \(missingFonts.map(\.rawValue))")
+        assert(FontFace.isLoaded, "The bundled font did not load: InterVariable.ttf")
         assert(missingIcons.isEmpty, "Icons without an asset: \(missingIcons.map(\.rawValue))")
         #endif
 

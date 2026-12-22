@@ -1,7 +1,7 @@
 import CoreText
 import SwiftUI
 
-/// Text styles in PP Mori. Sizes are scaled from the 10 pt subtitle.
+/// Text styles in Inter. Sizes are scaled from the 10 pt subtitle.
 enum TextStyle: CaseIterable {
     /// Page title ("Library", "Tags", "Queue").
     case display
@@ -39,32 +39,48 @@ enum TextStyle: CaseIterable {
     var name: String { "\(self)" }
 }
 
-/// The bundled PP Mori faces. Only these two are shipped; the design uses no others.
-enum FontFace: String, CaseIterable {
-    case regular = "PPMori-Regular"
-    case semibold = "PPMori-Semibold"
+/// The weights used of Inter, one bundled variable font file. The design uses no others. Large sizes get the
+/// file's tighter display cut by themselves (its optical size axis).
+enum FontFace: Int, CaseIterable {
+    case regular = 400
+    case semibold = 600
 
-    func font(size: CGFloat) -> Font { .custom(rawValue, fixedSize: size) }
+    /// Read from the app's own copy, so an Inter installed on the Mac is neither needed nor used.
+    nonisolated(unsafe) private static let bundled: CTFontDescriptor? = {
+        guard let url = Bundle.main.url(forResource: "InterVariable", withExtension: "ttf") else { return nil }
+        return (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first
+    }()
+
+    /// For the launch check and the gallery. Without its file the app falls back to the system font.
+    static var isLoaded: Bool { bundled != nil }
+
+    func font(size: CGFloat) -> Font { Font(nsFont(size: size)) }
 
     /// Numbers that line up in columns (times, counts).
-    func monospacedDigitFont(size: CGFloat) -> Font { font(size: size).monospacedDigit() }
+    func monospacedDigitFont(size: CGFloat) -> Font { Font(nsFont(size: size, monospacedDigits: true)) }
+
+    /// For measuring text.
+    func nsFont(size: CGFloat, monospacedDigits: Bool = false) -> NSFont {
+        guard let bundled = Self.bundled else {
+            let weight: NSFont.Weight = self == .semibold ? .semibold : .regular
+            return monospacedDigits ? .monospacedDigitSystemFont(ofSize: size, weight: weight)
+                : .systemFont(ofSize: size, weight: weight)
+        }
+        var attributes: [CFString: Any] = [kCTFontVariationAttribute: [Self.weightAxis: rawValue]]
+        if monospacedDigits {
+            attributes[kCTFontFeatureSettingsAttribute] = [[
+                kCTFontFeatureTypeIdentifierKey: kNumberSpacingType,
+                kCTFontFeatureSelectorIdentifierKey: kMonospacedNumbersSelector,
+            ]]
+        }
+        let descriptor = CTFontDescriptorCreateCopyWithAttributes(bundled, attributes as CFDictionary)
+        return CTFontCreateWithFontDescriptor(descriptor, size, nil)
+    }
+
+    /// The `wght` axis: its four letters as one number.
+    private static let weightAxis = 0x7767_6874
 }
 
 extension View {
     func textStyle(_ style: TextStyle) -> some View { font(style.font) }
-}
-
-enum FontRegistration {
-    /// Registers the bundled fonts for this process. Called once at launch.
-    static func registerBundledFonts() {
-        let urls = Bundle.main.urls(forResourcesWithExtension: "otf", subdirectory: nil) ?? []
-        for url in urls {
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        }
-    }
-
-    /// Faces that did not load, for the launch check and the gallery.
-    static func missingFaces() -> [FontFace] {
-        FontFace.allCases.filter { NSFont(name: $0.rawValue, size: 12) == nil }
-    }
 }

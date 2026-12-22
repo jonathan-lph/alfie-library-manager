@@ -75,12 +75,15 @@ The project, scheme and app target are all called Alfie, and the bundle ID is
 
 ### Fonts and icons
 
-The app bundles two faces of PP Mori (Regular and SemiBold, from Pangram Pangram,
-licensed for embedding) in `Alfie/DesignSystem/Fonts/`, and the Lucide icons it uses as
-SVGs in `Alfie/Assets.xcassets/Icons/` (`lucide-<name>`). To add an icon, copy its SVG
-from the `lucide-static` package, replace `currentColor` with `#000000`, give it an
-imageset like its neighbours, and add a case to `Icon`. Debug builds list every token
-and icon under Debug ▸ Design Gallery.
+The app's font is Inter (v4.1), bundled as one variable font file,
+`Alfie/DesignSystem/Fonts/InterVariable.ttf`. It is under the SIL Open Font License, which
+allows both shipping it in the app and keeping it in this repository; the licence is in
+[LICENSES/inter.txt](LICENSES/inter.txt), copied unchanged from the release.
+
+The app bundles the Lucide icons it uses as SVGs in `Alfie/Assets.xcassets/Icons/`
+(`lucide-<name>`). To add an icon, copy its SVG from the `lucide-static` package, replace
+`currentColor` with `#000000`, give it an imageset like its neighbours, and add a case to
+`Icon`. Debug builds list every token and icon under Debug ▸ Design Gallery.
 
 Lucide (v1.88.0) is under the ISC License; the icons it took from Feather are also
 under the MIT License. Both notices are in [LICENSES/lucide.txt](LICENSES/lucide.txt),

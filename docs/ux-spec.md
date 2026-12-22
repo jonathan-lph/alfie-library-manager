@@ -1,9 +1,9 @@
 # Alfie — UX specification
 
 The app follows the design in [docs/design/Alfie.pdf](design/Alfie.pdf), built with the
-design system (PP Mori, Lucide icons, the colour roles in `Alfie/DesignSystem/`). It is
-dark only: the appearance setting is hidden. Only system dialogs (the name prompt,
-confirmations, alerts, the file picker) keep the system's look.
+design system (Inter in place of the design's PP Mori, Lucide icons, the colour roles
+in `Alfie/DesignSystem/`). It is dark only: the appearance setting is hidden. Only system
+dialogs (the name prompt, confirmations, alerts, the file picker) keep the system's look.
 Features still waiting for a design are in
 [proposal 0004](proposals/0004-features-awaiting-design.md).
 
@@ -446,7 +446,7 @@ Other rules:
 ## Settings
 
 A separate window (⌘,) with two tabs, General and Keyboard, with Lucide icons. Not in the
-design: it uses the app's tokens (dark base, PP Mori, the pages' insets). Each pane is a
+design: it uses the app's tokens (dark base, Inter, the pages' insets). Each pane is a
 list of titled sections; a row has the setting's name, sometimes a muted line about it,
 on the left and its control on the right, with surface dividers between rows. Choices
 are an outlined, rounded box with the value and a chevron that opens the app's own menu.
@@ -476,7 +476,7 @@ main window, like the Tags page.
 | Topic | Decision |
 |---|---|
 | Appearance | Dark only until a light theme is designed. The appearance setting is hidden, not deleted (a light theme waits on [proposal 0004](proposals/0004-features-awaiting-design.md)). |
-| Typeface and icons | PP Mori, bundled; Lucide icons, bundled as template SVGs. No SF Symbols in the app's own UI. |
+| Typeface and icons | Inter (regular and semibold), bundled, in place of the design's PP Mori: its open licence allows it in the app and in a public repository; Lucide icons, bundled as template SVGs. No SF Symbols in the app's own UI. |
 | Selecting | Card click (or row click) selects and opens the details panel; tagging happens there, in bulk. Only Play buttons play. |
 | Tag panel layout | Tags as wrapping chips per category; metadata as a two-column grid. |
 | Navigation | A rail with Library and Tags; no sidebar, no tag sections. A tag is reached from the Tags page and opens a single-tag page. |

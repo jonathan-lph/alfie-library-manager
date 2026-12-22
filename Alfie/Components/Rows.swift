@@ -329,8 +329,7 @@ struct ListColumns: Equatable {
 
     /// The narrowest each column can be: its widest text in the rows' face, or its header's.
     static let minimum: ListColumns = {
-        let font = NSFont(name: FontFace.regular.rawValue, size: TextStyle.caption.size)
-            ?? .systemFont(ofSize: TextStyle.caption.size)
+        let font = FontFace.regular.nsFont(size: TextStyle.caption.size, monospacedDigits: true)
         func width(_ text: String) -> CGFloat {
             ceil((text as NSString).size(withAttributes: [.font: font]).width) + 1
         }
