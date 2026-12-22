@@ -93,7 +93,7 @@ C4Component
         Component(names, "NamePromptModel", "@Observable", "The name sheet: a new or renamed category, a renamed tag. New tags are named inline.")
         Component(video, "FullScreenController", "@Observable", "Full screen for a video: the video and player bar alone, plus macOS full screen. Entered only from the bar's button; left on Esc, the button, or when playback moves to audio.")
         Component(shell, "AppShell + WindowChrome", "SwiftUI + AppKit", "Top bar (search; drags and zooms the window), rail, page slot, resizable right-panel slot, player bar.")
-        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, sharing LibrarySelection) and the Tags page, with the PlayingScreen laid over the page it was opened from; picks the right panel.")
+        Component(home, "ContentView", "SwiftUI", "Routes the page: the Library or a tag page (grid MediaGridView or list MediaListView, both in a LibraryScrollView) and the Tags page, with the PlayingScreen laid over the page it was opened from; picks the right panel.")
         Component(panel, "DetailPanel", "SwiftUI", "Opens on selection. Per category: applied chips and an add-tag field (TagSuggestions) that edit the tags of all selected media; metadata in a two-column grid.")
         Component(pages, "QueuePanel / TagsPage", "SwiftUI", "Edit the queue (current item, Playing next, Played; drop to place, AppModel.dropOnQueue, queueMenu); manage categories and their tags in one column per category (AppModel.categoryMenu, tagMenu).")
         Component(chrome, "PlayerBar, PlayingScreen, VideoSurface", "SwiftUI + AVKit", "Transport, queue button, video output. Holds player focus; accepts dragged tags and media.")
@@ -314,7 +314,8 @@ The grid and the list take the same `LibrarySection`s (`LibraryLayout.sections`:
 kept `LibrarySort`, grouped by the kept category on the Library) and draw them in a
 `ScrollView` with lazy stacks, so only the cards or rows on screen are built. The list is
 `MediaListRow`s under a `ColumnHeader` (one per group when grouped); its order comes from
-the Sort pill, not the header. Both share `LibrarySelection`: click, ⌘- and ⇧-click
+the Sort pill, not the header. Both sit in a `LibraryScrollView`, which holds what they share
+and hands them a `LibraryNavigator` to select and scroll with: click, ⌘- and ⇧-click
 (through `ModifierClickRouter`, an event monitor that hit-tests each item's SwiftUI frame,
 since SwiftUI taps never see modified clicks), the arrow keys, Esc and Delete on a view
 behind the content (`libraryKeys`), and the card and row menu (`AppModel.libraryMenu`). A drag

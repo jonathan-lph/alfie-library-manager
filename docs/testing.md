@@ -241,7 +241,7 @@ These are easy to break again. Add any new one you hit.
 - **Window position:** UI-test launches share the app's saved window frame with normal
   launches, so a test that moves or zooms the window puts it back.
 - **Grid ⌘/⇧-click:** SwiftUI tap gestures in the grid never receive modified clicks,
-  so a local event monitor (`ModifierClickRouter` in `MediaGridView.swift`) handles
+  so a local event monitor (`ModifierClickRouter` in `LibrarySelection.swift`) handles
   them from the cards' frames. Opening the details panel reflows the grid, so tests wait
   briefly after the first selection.
 - **Views in a window of their own** (the details panel's add-tag dropdown) are not
