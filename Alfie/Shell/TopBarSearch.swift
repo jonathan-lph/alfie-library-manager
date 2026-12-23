@@ -12,6 +12,8 @@ struct TopBarSearch: View {
     /// Esc hid the dropdown; typing shows it again.
     @State private var isDismissed = false
     @FocusState private var isFocused: Bool
+    @State private var region = FieldRegion()
+    @State private var watcher = ClickOutsideWatcher()
 
     var body: some View {
         let suggestions = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -21,9 +23,12 @@ struct TopBarSearch: View {
             handle(key, suggestions: suggestions, showsDropdown: showsDropdown)
         }
         .frame(width: Metrics.searchFieldLargeWidth)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { region.field = $0 }
         .overlay(alignment: .top) {
             if showsDropdown {
                 dropdown(suggestions)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { region.dropdownInWindow = $0 }
+                    .onDisappear { region.dropdownInWindow = .null }
                     .offset(y: Metrics.searchFieldLargeHeight + Spacing.xs)
             }
         }
@@ -32,8 +37,16 @@ struct TopBarSearch: View {
             isDismissed = false
         }
         .onChange(of: isFocused) { _, focused in
-            if focused { model.playerHasFocus = false } else { highlighted = nil }
+            if focused {
+                model.playerHasFocus = false
+                // SwiftUI keeps the focus in the field when anything else is clicked.
+                watcher.start(isOutside: { !region.contains(screenPoint: $0) }) { isFocused = false }
+            } else {
+                watcher.stop()
+                highlighted = nil
+            }
         }
+        .onDisappear { watcher.stop() }
         .onChange(of: model.searchFocusRequest) { _, _ in isFocused = true }
     }
 

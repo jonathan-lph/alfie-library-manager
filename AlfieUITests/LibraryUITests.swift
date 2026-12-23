@@ -50,6 +50,23 @@ final class LibraryUITests: AlfieUITestCase {
         waitFor(element("suggestion-file-Delta"))
     }
 
+    func test57_clickingOutsideTheSearchFieldLeavesIt() {
+        launch()
+        search("a")
+        waitFor(element("search-suggestions"))
+        element("page-title").click()
+        waitUntil("the suggestions close") { !element("search-suggestions").exists }
+        app.typeText("b")
+        expectNoChange(to: "ab", of: searchField, "typing still reaches the field")
+
+        // Clicking the field again brings the suggestions back, and they still take clicks.
+        searchField.click()
+        waitFor(element("search-suggestions"))
+        element("suggestion-file-Charlie").click()
+        waitUntil("the suggestions close") { !element("search-suggestions").exists }
+        waitFor(element("tag-panel"))
+    }
+
     func test13b_thumbnailSelectsAndHoverButtonsAct() {
         launch()
         // Off-centre: the middle of the thumbnail is the hover Play button.

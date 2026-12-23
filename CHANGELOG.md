@@ -7,6 +7,7 @@ What changes for people who use Alfie. Versions follow
 
 - Subtitles: drop an SRT or WebVTT file on a playing video or on a video's details, or add
   one from the player bar or the details. It stays with the video.
+- Fixed: clicking outside the search field now leaves it.
 
 ## 1.0.0
 

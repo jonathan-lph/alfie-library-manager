@@ -220,19 +220,22 @@ struct TagDropdown {
     let hover: (Int?) -> Void
 }
 
-/// Where an add-tag field and its dropdown are, so a click on either does not count as leaving the field.
+/// Where a search field and its dropdown are, so a click on either does not count as leaving the field.
 /// Written straight from geometry changes, not observed, so nothing redraws for it.
 @MainActor
 final class FieldRegion {
     /// In SwiftUI's global space (the window's content, top-left origin).
     var field: CGRect = .null
-    /// On screen: the dropdown is a window of its own.
+    /// On screen: the add-tag dropdown is a window of its own.
     var dropdown: NSRect = .null
+    /// Like `field`: the top search's dropdown is drawn in the window.
+    var dropdownInWindow: CGRect = .null
 
     func contains(screenPoint point: NSPoint) -> Bool {
         if dropdown.contains(point) { return true }
         guard let window = NSApp.mainWindow else { return false }
-        return field.contains(window.globalPoint(fromScreen: point))
+        let point = window.globalPoint(fromScreen: point)
+        return field.contains(point) || dropdownInWindow.contains(point)
     }
 }
 
