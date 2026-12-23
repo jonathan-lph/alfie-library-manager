@@ -238,7 +238,7 @@ struct ContentView: View {
     }
 }
 
-/// The file dialog for adding subtitles to the playing video.
+/// The file dialog for adding subtitles to a video.
 private struct CaptionImporter: View {
     @Environment(AppModel.self) private var model
 

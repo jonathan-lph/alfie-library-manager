@@ -396,14 +396,14 @@ final class AppModel {
 
     var captionsMenu: [MenuItem] {
         guard hasCaptions else {
-            return [.action("Add subtitles…", icon: .captions) { self.chooseCaptions() }]
+            return [.action("Add subtitles…", icon: .captions) { self.chooseCaptions(for: self.playback.currentItem) }]
         }
         let shows = playback.showsCaptions
         return [
             .option("Show subtitles", checked: shows) { self.setShowsCaptions(!shows) },
             .separator,
-            .action("Replace subtitles…", icon: .captions) { self.chooseCaptions() },
-            .action("Remove subtitles", icon: .x, destructive: true) { self.removeCaptions() },
+            .action("Replace subtitles…", icon: .captions) { self.chooseCaptions(for: self.playback.currentItem) },
+            .action("Remove subtitles", icon: .x, destructive: true) { self.removeCaptions(from: self.playback.currentItem) },
         ]
     }
 
@@ -412,8 +412,9 @@ final class AppModel {
         defaults?.set(shows, forKey: Self.showsCaptionsKey)
     }
 
-    func chooseCaptions() {
-        guard let item = playback.currentItem, item.kind == .video else { return }
+    /// Opens the file dialog to link a subtitle file to a video.
+    func chooseCaptions(for item: MediaItem?) {
+        guard let item, item.kind == .video else { return }
         captionsTarget = item
         isChoosingCaptions = true
     }
@@ -442,8 +443,8 @@ final class AppModel {
         }
     }
 
-    func removeCaptions() {
-        guard let item = playback.currentItem else { return }
+    func removeCaptions(from item: MediaItem?) {
+        guard let item else { return }
         captions.unlink(from: item)
         playback.captionsDidChange(for: item)
     }

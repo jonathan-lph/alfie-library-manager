@@ -145,9 +145,11 @@ struct AppCommands: Commands {
             Divider()
             item(.showSubtitles, title: playback.showsCaptions ? "Hide Subtitles" : "Show Subtitles",
                  disabled: !model.hasCaptions)
-            Button(model.hasCaptions ? "Replace Subtitles…" : "Add Subtitles…") { model.chooseCaptions() }
-                .disabled(playback.currentItem?.kind != .video)
-            Button("Remove Subtitles") { model.removeCaptions() }
+            Button(model.hasCaptions ? "Replace Subtitles…" : "Add Subtitles…") {
+                model.chooseCaptions(for: playback.currentItem)
+            }
+            .disabled(playback.currentItem?.kind != .video)
+            Button("Remove Subtitles") { model.removeCaptions(from: playback.currentItem) }
                 .disabled(!model.hasCaptions)
             Divider()
             item(.addSelectionToQueue, disabled: model.selection.isEmpty)

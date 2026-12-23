@@ -332,7 +332,7 @@ final class PlayerUITests: AlfieUITestCase {
 
         chooseSubtitles("Remove subtitles")
         waitUntil("the subtitles go") { !subtitles.exists }
-        waitFor(details.staticTexts["None"])
+        waitFor(element("panel-add-subtitles"))
         XCTAssertFalse(element("panel-show-subtitles-in-finder").exists)
         element("player-subtitles").click()
         waitFor(anywhere("menu-item-Add subtitles…"))
@@ -350,6 +350,39 @@ final class PlayerUITests: AlfieUITestCase {
         chooseSubtitles("Remove subtitles")
         waitUntil("the subtitles go") { !element("video-subtitles").exists }
         expectSubtitleMenus(replace: false, "they were removed")
+    }
+
+    /// The details panel adds and removes the subtitles of a video that isn't playing.
+    func test55_theDetailsPanelRemovesAndAddsSubtitles() throws {
+        launch(scenario: "subtitled")
+        waitFor(itemCount: 4)
+        select("Alpha")
+        waitFor(element("panel-metadata"))
+        XCTAssertFalse(element("panel-add-subtitles").exists, "audio has no subtitles")
+
+        select("Delta")
+        let path = element("panel-metadata").staticTexts.matching(NSPredicate(format: "value ENDSWITH '/Delta.srt'")).firstMatch
+        waitFor(path)
+        let file = try XCTUnwrap(path.value as? String)
+        XCTAssertFalse(element("panel-add-subtitles").exists)
+        element("panel-remove-subtitles").click()
+        let add = element("panel-add-subtitles")
+        waitFor(add)
+        XCTAssertFalse(path.exists)
+
+        add.click()
+        waitFor(app.sheets.firstMatch)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        let field = app.sheets.sheets.textFields.firstMatch
+        waitFor(field)
+        field.typeText(file)
+        press(.return)
+        waitUntil("the folder dialog closes") { !field.exists }
+        press(.return)
+        waitFor(path)
+        waitFor(element("panel-remove-subtitles"))
+        startPlaying("Delta")
+        waitFor(value: "Hello from Delta", of: element("video-subtitles"))
     }
 
     private func expectSubtitleMenus(replace: Bool, _ state: String, file: StaticString = #filePath, line: UInt = #line) {

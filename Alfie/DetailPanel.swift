@@ -308,12 +308,14 @@ private struct MetadataGrid: View {
                     row("Date created", created.formatted(date: .abbreviated, time: .shortened))
                 }
                 row("Date added", item.dateAdded.formatted(date: .abbreviated, time: .shortened))
-                fileRow("Location", path: item.path, identifier: "panel-show-in-finder")
+                GridRow {
+                    label("Location")
+                    file(item.path) { showInFinder(item.path, identifier: "panel-show-in-finder") }
+                }
                 if item.kind == .video {
-                    if let captions = item.captionsPath {
-                        fileRow("Subtitles", path: captions, identifier: "panel-show-subtitles-in-finder")
-                    } else {
-                        row("Subtitles", "None")
+                    GridRow {
+                        label("Subtitles")
+                        subtitles(of: item)
                     }
                 }
             } else {
@@ -336,25 +338,43 @@ private struct MetadataGrid: View {
         }
     }
 
-    /// Where a linked file is, with a link that shows it.
-    private func fileRow(_ title: String, path: String, identifier: String) -> some View {
-        GridRow {
-            label(title)
-            VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(path)
-                    .textStyle(.caption)
-                    .foregroundStyle(Theme.textMuted)
-                    .lineLimit(4)
-                    .truncationMode(.middle)
-                    .textSelection(.enabled)
-                Button("Show in Finder") { model.showInFinder(paths: [path]) }
-                    .buttonStyle(.plain)
-                    .textStyle(.caption)
-                    .foregroundStyle(Theme.text)
-                    .underline()
-                    .accessibilityIdentifier(identifier)
+    @ViewBuilder
+    private func subtitles(of item: MediaItem) -> some View {
+        if let path = item.captionsPath {
+            file(path) {
+                showInFinder(path, identifier: "panel-show-subtitles-in-finder")
+                link("Remove subtitles", identifier: "panel-remove-subtitles") { model.removeCaptions(from: item) }
             }
+        } else {
+            link("Add subtitles…", identifier: "panel-add-subtitles") { model.chooseCaptions(for: item) }
         }
+    }
+
+    /// Where a linked file is, with what can be done with it below.
+    private func file(_ path: String, @ViewBuilder links: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(path)
+                .textStyle(.caption)
+                .foregroundStyle(Theme.textMuted)
+                .lineLimit(4)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+            HStack(spacing: Spacing.md) { links() }
+        }
+    }
+
+    private func showInFinder(_ path: String, identifier: String) -> some View {
+        link("Show in Finder", identifier: identifier) { model.showInFinder(paths: [path]) }
+    }
+
+    private func link(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.plain)
+            .textStyle(.caption)
+            .foregroundStyle(Theme.text)
+            .underline()
+            .lineLimit(1)
+            .accessibilityIdentifier(identifier)
     }
 
     private func label(_ title: String) -> some View {
