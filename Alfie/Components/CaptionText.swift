@@ -10,7 +10,7 @@ struct CaptionText: View {
             let height = min(proxy.size.height, proxy.size.width / Metrics.thumbnailAspectRatio)
             let size = max(height * Metrics.captionShare, Metrics.captionMinSize)
             Text(text)
-                .font(FontFace.semibold.font(size: size))
+                .font(FontFace.regular.font(size: size))
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, size / 2)
