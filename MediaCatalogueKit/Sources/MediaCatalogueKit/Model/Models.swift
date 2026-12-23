@@ -53,6 +53,10 @@ public final class MediaItem {
     public var bookmark: Data?
     /// JPEG poster frame (video) or embedded artwork (audio); `nil` shows a generic placeholder.
     @Attribute(.externalStorage) public var thumbnail: Data?
+    /// The subtitle file linked to a video, like the media: last known location, and the bookmark that finds it.
+    /// `nil` when it has none.
+    public var captionsPath: String?
+    public var captionsBookmark: Data?
 
     @Relationship(inverse: \Tag.items)
     public var tags: [Tag] = []
@@ -92,6 +96,9 @@ public final class MediaItem {
     public var sortableDateCreated: Date { dateCreated ?? .distantPast }
 
     public var fileName: String { URL(fileURLWithPath: path).lastPathComponent }
+
+    /// The linked subtitle file's name.
+    public var captionsFileName: String? { captionsPath.map { URL(fileURLWithPath: $0).lastPathComponent } }
 
     public var tagIDs: Set<UUID> { Set(tags.map(\.id)) }
 

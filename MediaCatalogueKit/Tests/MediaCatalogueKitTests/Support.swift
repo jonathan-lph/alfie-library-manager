@@ -74,19 +74,28 @@ final class FakeEngine: PlayerEngine {
     var onProgress: ((TimeInterval, TimeInterval) -> Void)?
     var onFinished: (() -> Void)?
     var onFailed: ((String) -> Void)?
+    var onBoundary: ((TimeInterval) -> Void)?
     var volume: Float = 1
+    var hidesEmbeddedCaptions = false
 
+    private(set) var boundaries: [TimeInterval] = []
     private(set) var loaded: [URL] = []
     private(set) var isPlaying = false
     private(set) var seeks: [TimeInterval] = []
     private(set) var unloadCount = 0
 
-    func load(_ url: URL) { loaded.append(url) }
+    func setBoundaries(_ times: [TimeInterval]) { boundaries = times }
+    func load(_ url: URL) {
+        loaded.append(url)
+        boundaries = []
+        hidesEmbeddedCaptions = false
+    }
     func play() { isPlaying = true }
     func pause() { isPlaying = false }
     func seek(to seconds: TimeInterval) { seeks.append(seconds) }
     func unload() {
         isPlaying = false
+        boundaries = []
         unloadCount += 1
     }
 
@@ -108,6 +117,17 @@ final class FakeLocator: MediaLocator {
     }
 
     func close(_ url: URL) { closed.append(url) }
+}
+
+@MainActor
+final class FakeCaptions: CaptionLoading {
+    var tracks: [String: CaptionTrack] = [:]
+    var missingTitles: Set<String> = []
+
+    func track(for item: MediaItem) throws -> CaptionTrack? {
+        guard !missingTitles.contains(item.title) else { throw CaptionError.missing("\(item.title).srt") }
+        return tracks[item.title]
+    }
 }
 
 struct FakeMetadataReader: MediaMetadataReading {

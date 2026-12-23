@@ -172,6 +172,13 @@ public final class CatalogueStore {
         save()
     }
 
+    /// Links a subtitle file to `item`, in place of any it had; a `nil` path removes the link.
+    public func setCaptions(path: String?, bookmark: Data?, for item: MediaItem) {
+        item.captionsPath = path
+        item.captionsBookmark = bookmark
+        save()
+    }
+
     /// Records the creation date read from the file (`nil`: the file has none), so it is not read again.
     public func setDateCreated(_ date: Date?, for item: MediaItem) {
         item.dateCreated = date

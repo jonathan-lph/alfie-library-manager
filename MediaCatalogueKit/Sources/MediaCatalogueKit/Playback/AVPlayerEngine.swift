@@ -9,13 +9,19 @@ public final class AVPlayerEngine: PlayerEngine {
     public var onProgress: ((TimeInterval, TimeInterval) -> Void)?
     public var onFinished: (() -> Void)?
     public var onFailed: ((String) -> Void)?
+    public var onBoundary: ((TimeInterval) -> Void)?
 
     public var volume: Float {
         get { player.volume }
         set { player.volume = newValue }
     }
 
+    public var hidesEmbeddedCaptions = false {
+        didSet { if hidesEmbeddedCaptions != oldValue { selectEmbeddedCaptions() } }
+    }
+
     private var timeObserver: Any?
+    private var boundaryObserver: Any?
     private var itemObservers: [NSObjectProtocol] = []
     /// A file that cannot be opened is reported only through its item's status: its clock never starts, so
     /// neither the periodic observer nor the end notifications ever fire.
@@ -35,6 +41,8 @@ public final class AVPlayerEngine: PlayerEngine {
 
     public func load(_ url: URL) {
         removeItemObservers()
+        setBoundaries([])
+        hidesEmbeddedCaptions = false
         let item = AVPlayerItem(url: url)
         let center = NotificationCenter.default
         itemObservers.append(center.addObserver(
@@ -59,6 +67,36 @@ public final class AVPlayerEngine: PlayerEngine {
         player.replaceCurrentItem(with: item)
     }
 
+    public func setBoundaries(_ times: [TimeInterval]) {
+        if let boundaryObserver { player.removeTimeObserver(boundaryObserver) }
+        boundaryObserver = nil
+        // Subtitle files give milliseconds. The player refuses times too large to count.
+        let times = times.map { CMTime(seconds: $0, preferredTimescale: 1000) }.filter(\.isNumeric)
+        guard !times.isEmpty else { return }
+        boundaryObserver = player.addBoundaryTimeObserver(
+            forTimes: times.map { NSValue(time: $0) }, queue: .main
+        ) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.onBoundary?(self.player.currentTime().seconds)
+            }
+        }
+    }
+
+    /// macOS can turn a file's own subtitles on by itself, following the user's accessibility settings.
+    private func selectEmbeddedCaptions() {
+        guard let item = player.currentItem else { return }
+        Task { [weak self] in
+            guard let group = try? await item.asset.loadMediaSelectionGroup(for: .legible),
+                  let self, self.player.currentItem === item else { return }
+            if self.hidesEmbeddedCaptions {
+                item.select(nil, in: group)
+            } else {
+                item.selectMediaOptionAutomatically(in: group)
+            }
+        }
+    }
+
     public func play() {
         player.play()
     }
@@ -78,6 +116,7 @@ public final class AVPlayerEngine: PlayerEngine {
     public func unload() {
         player.pause()
         removeItemObservers()
+        setBoundaries([])
         player.replaceCurrentItem(with: nil)
     }
 
