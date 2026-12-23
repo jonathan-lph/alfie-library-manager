@@ -231,7 +231,12 @@ struct ComponentGallery: View {
     }
 
     private var feedback: some View {
-        section("Toast and empty state") {
+        section("Toast, subtitles and empty state") {
+            labelled("Subtitles, over a white picture") {
+                CaptionText(text: "Subtitles sit along the bottom,\non one line or more.")
+                    .frame(width: 640, height: 360)
+                    .background(Theme.text)
+            }
             HStack(alignment: .top, spacing: Spacing.xl) {
                 labelled("Toast") { Toast(message: "Added 14, 3 already in queue") }
                 labelled("Toast with progress") {

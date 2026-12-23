@@ -143,6 +143,13 @@ struct AppCommands: Commands {
             item(.volumeDown)
             item(.mute, title: playback.isMuted ? "Unmute" : "Mute")
             Divider()
+            item(.showSubtitles, title: playback.showsCaptions ? "Hide Subtitles" : "Show Subtitles",
+                 disabled: !model.hasCaptions)
+            Button(model.hasCaptions ? "Replace Subtitles…" : "Add Subtitles…") { model.chooseCaptions() }
+                .disabled(playback.currentItem?.kind != .video)
+            Button("Remove Subtitles") { model.removeCaptions() }
+                .disabled(!model.hasCaptions)
+            Divider()
             item(.addSelectionToQueue, disabled: model.selection.isEmpty)
             Divider()
             Toggle("Shuffle", isOn: Binding(

@@ -33,6 +33,7 @@ enum Icon: String, CaseIterable {
     case volume2 = "volume-2"
     case volumeX = "volume-x"
     case listVideo = "list-video"
+    case captions
     // Panels
     case panelRightClose = "panel-right-close"
     case listStart = "list-start"

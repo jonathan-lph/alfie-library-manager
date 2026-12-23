@@ -41,6 +41,8 @@ struct ContentView: View {
             case .failure(let error): model.errorMessage = error.localizedDescription
             }
         }
+        // On a view of its own: of two importers on one view, only one opens.
+        .background { CaptionImporter() }
         // Files dragged onto the window import. Only file URLs target it; the app's own drags carry
         // text, so they never show the overlay.
         .dropDestination(for: URL.self) { urls, _ in
@@ -231,6 +233,25 @@ struct ContentView: View {
                               thumbnailWidth: Metrics.smallCardWidth)
             case .list:
                 MediaListView(items: visible, sections: sections, anyFeatured: anyFeatured)
+            }
+        }
+    }
+}
+
+/// The file dialog for adding subtitles to the playing video.
+private struct CaptionImporter: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        // macOS has no type of its own for SRT, so the types come from the extensions.
+        Color.clear.fileImporter(
+            isPresented: $model.isChoosingCaptions,
+            allowedContentTypes: CaptionDrop.supportedExtensions.compactMap { UTType(filenameExtension: $0) }
+        ) { result in
+            switch result {
+            case .success(let url): model.addChosenCaptions(url)
+            case .failure(let error): model.errorMessage = error.localizedDescription
             }
         }
     }

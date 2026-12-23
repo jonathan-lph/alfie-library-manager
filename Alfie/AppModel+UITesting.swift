@@ -27,7 +27,8 @@ extension AppModel {
     /// sizes. `UITEST_QUEUE=all` starts with every item queued, in title order (for looking at
     /// the Queue panel by hand). `UITEST_SCENARIO=empty` seeds nothing: the empty states.
     /// `UITEST_SCENARIO=broken` adds Broken, a video no player can open, linked directly because import
-    /// refuses such files.
+    /// refuses such files. `UITEST_SCENARIO=subtitled` links a subtitle file to Delta: "Hello from Delta" for its
+    /// first 20 seconds, "Later on" after that.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let environment = ProcessInfo.processInfo.environment
@@ -61,6 +62,17 @@ extension AppModel {
             let file = folder.appendingPathComponent("Broken.mp4")
             try? Data("not a video".utf8).write(to: file)
             store.addItem(title: "Broken", kind: .video, duration: 0, path: file.path, bookmark: nil)
+        }
+        if environment["UITEST_SCENARIO"] == "subtitled", let delta = store.items().first(where: { $0.title == "Delta" }) {
+            let file = folder.appendingPathComponent("Delta.srt")
+            let text = "1\n00:00:00,000 --> 00:00:20,000\nHello from <i>Delta</i>\n\n"
+                + "2\n00:00:20,000 --> 00:00:30,000\nLater on\n"
+            do {
+                try Data(text.utf8).write(to: file)
+                try captions.link(file, to: delta)
+            } catch {
+                errorMessage = "Could not create UI-test subtitles: \(error.localizedDescription)"
+            }
         }
         if environment["UITEST_QUEUE"] == "all" { queue.enqueue(items: store.items()) }
 

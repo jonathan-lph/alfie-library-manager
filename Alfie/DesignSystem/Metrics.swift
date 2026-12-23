@@ -112,6 +112,10 @@ enum Metrics {
     static let queueThumbnailWidth: CGFloat = 120
     /// Audio artwork on the playing screen, at most.
     static let playingArtworkWidth: CGFloat = 480
+    /// Subtitles: their size and widest line as shares of the video's height and width, and their least size.
+    static let captionShare: CGFloat = 0.045
+    static let captionMaxWidthShare: CGFloat = 0.85
+    static let captionMinSize: CGFloat = 14
     static let playerThumbnailWidth: CGFloat = 80
     static let progressLineHeight: CGFloat = 4
     static let progressLineHoverHeight: CGFloat = 8

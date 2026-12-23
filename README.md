@@ -16,7 +16,8 @@ changes them.
   and tag one item or many at once.
 - **Queue:** add single items, a selection, or everything with a tag, and drag to reorder.
   It is still there when you reopen the app.
-- **Player:** video and audio with full screen, shuffle and repeat.
+- **Player:** video and audio with full screen, shuffle and repeat, and subtitles from SRT
+  or WebVTT files.
 - **Keyboard:** shortcuts for playback, search and the panels, which you can change in
   Settings.
 
@@ -64,6 +65,9 @@ shasum -a 256 ~/Downloads/Alfie-1.0.0.dmg
 Alfie plays what macOS can play: usually MP4, MOV and M4V video, and MP3, M4A, AAC, WAV,
 AIFF and FLAC audio. MKV and WebM files are not supported. Files that can't be played are
 left out when you import, and Alfie tells you.
+
+To add subtitles, play a video and drop an SRT or WebVTT file on it, or use the subtitles
+button in the player bar. Alfie links the file to that video, so keep the file.
 
 If you move or rename a file on the same disk, Alfie normally still finds it. If it can't,
 it says so when you play the item.

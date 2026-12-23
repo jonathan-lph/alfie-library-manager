@@ -300,4 +300,45 @@ final class PlayerUITests: AlfieUITestCase {
         press(.space)
         waitFor(label: "Pause", of: playPause())
     }
+
+    /// Subtitles linked to a video show on both screens, hide, and go when removed.
+    func test53_linkedSubtitlesShowHideAndAreRemoved() {
+        launch(scenario: "subtitled")
+        waitFor(itemCount: 4)
+        XCTAssertFalse(element("player-subtitles").isEnabled, "nothing is playing")
+        startPlaying("Delta")
+        let subtitles = element("video-subtitles")
+        waitFor(value: "Hello from Delta", of: subtitles)
+        playPause().click()
+
+        element("player-full-screen").click()
+        waitFor(element("video-screen"))
+        waitFor(value: "Hello from Delta", of: subtitles)
+        press(.escape)
+        waitUntil("full screen ends") { !element("video-screen").exists }
+
+        // Seeking while paused changes the text.
+        element("player-progress").coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).click()
+        waitFor(value: "Later on", of: subtitles)
+
+        chooseSubtitles("Show subtitles")
+        waitUntil("the subtitles hide") { !subtitles.exists }
+        chooseSubtitles("Show subtitles")
+        waitFor(value: "Later on", of: subtitles)
+        element("player-thumbnail").click()
+        waitFor(element("panel-metadata").staticTexts["Delta.srt"])
+
+        chooseSubtitles("Remove subtitles")
+        waitUntil("the subtitles go") { !subtitles.exists }
+        element("player-subtitles").click()
+        waitFor(anywhere("menu-item-Add subtitles…"))
+        XCTAssertFalse(anywhere("menu-item-Remove subtitles").exists)
+    }
+
+    private func chooseSubtitles(_ title: String) {
+        element("player-subtitles").click()
+        let row = anywhere("menu-item-\(title)")
+        waitFor(row)
+        row.click()
+    }
 }

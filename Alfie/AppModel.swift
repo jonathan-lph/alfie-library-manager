@@ -45,6 +45,7 @@ final class AppModel {
     let importer: MediaImporter
     let engine: AVPlayerEngine
     let playback: PlaybackController
+    let captions: CaptionService
     let isUITesting: Bool
     /// Where the preferences below are kept. `nil` in UI-test runs, which neither read nor change the user's.
     @ObservationIgnored private let defaults: UserDefaults?
@@ -100,7 +101,11 @@ final class AppModel {
         didSet { defaults?.set(tagSort.stored, forKey: TagSort.storageKey) }
     }
 
+    private static let showsCaptionsKey = "showsSubtitles"
     var isImporting = false
+    var isChoosingCaptions = false
+    /// The video the file dialog was opened for, so the file goes to it even if playback moves on meanwhile.
+    @ObservationIgnored private var captionsTarget: MediaItem?
     var toastMessage: ToastMessage?
     var importProgress: ImportProgress?
     @ObservationIgnored private var importTask: Task<Void, Never>?
@@ -123,7 +128,11 @@ final class AppModel {
         queue = QueueService(store: store)
         importer = MediaImporter(store: store)
         engine = AVPlayerEngine()
-        playback = PlaybackController(engine: engine, locator: BookmarkMediaLocator(store: store), queue: queue)
+        captions = CaptionService(store: store)
+        playback = PlaybackController(
+            engine: engine, locator: BookmarkMediaLocator(store: store), queue: queue, captions: captions
+        )
+        playback.showsCaptions = defaults?.object(forKey: Self.showsCaptionsKey) as? Bool ?? true
         keyboard = KeyboardSettings(persistent: !isUITesting)
         // UI tests keep the window as it is, unless a test asks for real full screen.
         fullScreen = FullScreenController(
@@ -380,6 +389,78 @@ final class AppModel {
         playerHasFocus = playback.hasItem
     }
 
+    // MARK: Subtitles
+
+    /// The playing video has a subtitle file linked, even if the file is missing.
+    var hasCaptions: Bool { playback.currentItem?.captionsPath != nil }
+
+    var captionsMenu: [MenuItem] {
+        guard hasCaptions else {
+            return [.action("Add subtitles…", icon: .captions) { self.chooseCaptions() }]
+        }
+        let shows = playback.showsCaptions
+        return [
+            .option("Show subtitles", checked: shows) { self.setShowsCaptions(!shows) },
+            .separator,
+            .action("Replace subtitles…", icon: .captions) { self.chooseCaptions() },
+            .action("Remove subtitles", icon: .x, destructive: true) { self.removeCaptions() },
+        ]
+    }
+
+    func setShowsCaptions(_ shows: Bool) {
+        playback.showsCaptions = shows
+        defaults?.set(shows, forKey: Self.showsCaptionsKey)
+    }
+
+    func chooseCaptions() {
+        guard let item = playback.currentItem, item.kind == .video else { return }
+        captionsTarget = item
+        isChoosingCaptions = true
+    }
+
+    func addChosenCaptions(_ url: URL) {
+        guard let item = captionsTarget else { return }
+        captionsTarget = nil
+        addCaptions(url, to: item)
+    }
+
+    /// Links the file and turns subtitles on, or says why it cannot be used.
+    private func addCaptions(_ url: URL, to item: MediaItem) {
+        // Removed from the library while the file dialog was open.
+        guard item.modelContext != nil, !item.isDeleted else { return }
+        do {
+            try captions.link(url, to: item)
+        } catch {
+            showMessage(error.localizedDescription)
+            return
+        }
+        setShowsCaptions(true)
+        playback.captionsDidChange(for: item)
+        // The message would cover the subtitles, which say it themselves when a line shows at once.
+        if playback.captionText == nil || playback.currentItem?.id != item.id {
+            showMessage("Added subtitles from “\(url.lastPathComponent)”")
+        }
+    }
+
+    func removeCaptions() {
+        guard let item = playback.currentItem else { return }
+        captions.unlink(from: item)
+        playback.captionsDidChange(for: item)
+    }
+
+    /// Files dropped on the playing video: a subtitle file is linked to it, anything else is imported.
+    func dropOnVideo(_ urls: [URL]) -> Bool {
+        let drop = CaptionDrop(urls.filter(\.isFileURL))
+        guard let item = playback.currentItem, !(drop.captions + drop.others).isEmpty else { return false }
+        importMedia(from: drop.others)
+        do {
+            if let url = try drop.caption() { addCaptions(url, to: item) }
+        } catch {
+            showMessage(error.localizedDescription)
+        }
+        return true
+    }
+
     // MARK: Shortcuts
 
     func perform(_ action: ShortcutAction) {
@@ -392,6 +473,7 @@ final class AppModel {
         case .volumeUp: playback.adjustVolume(by: PlaybackController.volumeStep)
         case .volumeDown: playback.adjustVolume(by: -PlaybackController.volumeStep)
         case .mute: playback.toggleMute()
+        case .showSubtitles: if hasCaptions { setShowsCaptions(!playback.showsCaptions) }
         case .addSelectionToQueue:
             let items = selectionInPageOrder
             if !items.isEmpty { addToQueue(items) }

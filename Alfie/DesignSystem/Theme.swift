@@ -22,6 +22,8 @@ enum Theme {
 
     /// Opacity of `black` behind a button drawn over a thumbnail.
     static let overlayOpacity = 0.35
+    /// Opacity of `black` behind subtitles, which must read over a white picture.
+    static let captionOpacity = 0.6
 
     static let all: [(name: String, color: Color, hex: Int)] = [
         ("base", base, 0x1E1C1C),

@@ -127,7 +127,7 @@ private struct PlayerTransport: View {
     }
 }
 
-/// Shuffle, repeat, volume, the queue and full screen. Small buttons, so the transport
+/// Shuffle, repeat, volume, subtitles, the queue and full screen. Small buttons, so the transport
 /// stands out.
 private struct PlayerOptions: View {
     @Environment(AppModel.self) private var model
@@ -150,6 +150,9 @@ private struct PlayerOptions: View {
                 set: { playback.setVolume(Float($0)) }
             ))
             .padding(.trailing, Spacing.sm)
+            MenuButton(icon: .captions, label: "Subtitles") { model.captionsMenu }
+                .disabled(playback.currentItem?.kind != .video)
+                .accessibilityIdentifier("player-subtitles")
             IconButton(.listVideo, label: model.showsQueue ? "Hide Queue" : "Show Queue",
                        size: .small, isToggled: model.showsQueue) { model.toggleQueue() }
             // The label carries the length: the bar no longer shows it.
@@ -209,6 +212,8 @@ struct VideoScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             VideoPlayerSurface()
+                // This covers the window's own toasts.
+                .overlay(alignment: .bottom) { ToastHost() }
             PlayerBar()
         }
         .background(.black)
@@ -217,10 +222,33 @@ struct VideoScreen: View {
     }
 }
 
+/// The video with its subtitles. Files dropped on it are subtitles for it, or media to import.
 private struct VideoPlayerSurface: View {
     @Environment(AppModel.self) private var model
+    @State private var isTargeted = false
 
     var body: some View {
+        // The text lies over the video, not in it: the video hides its children from accessibility.
+        ZStack {
+            video
+            if let text = model.playback.captionText {
+                CaptionText(text: text)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            model.dropOnVideo(urls)
+        } isTargeted: { isTargeted = $0 }
+        .overlay {
+            if isTargeted {
+                FileDropOverlay(icon: .captions, title: "Drop to add subtitles",
+                                detail: "Accepting SRT or VTT. Audio, video and folders are imported.",
+                                identifier: "subtitles-drop-overlay")
+            }
+        }
+        .animation(Motion.hover, value: isTargeted)
+    }
+
+    private var video: some View {
         VideoSurface(player: model.engine.player)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.black)

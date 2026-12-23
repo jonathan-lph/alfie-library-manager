@@ -29,16 +29,20 @@ struct ToastHost: View {
     }
 }
 
+/// Shown over what a dragged file would be dropped on.
 struct FileDropOverlay: View {
+    var icon: Icon = .import
+    var title = "Drop to import"
+    var detail = "Accepting audio, video, or folders."
+    var identifier = "file-drop-overlay"
+
     var body: some View {
         ZStack {
             Theme.base.opacity(0.85)
             RoundedRectangle(cornerRadius: Radius.thumbnail)
                 .strokeBorder(Theme.text, style: StrokeStyle(lineWidth: Metrics.outline * 2, dash: [8, 6]))
                 .padding(Spacing.lg)
-            EmptyState(icon: .import, title: "Drop to import",
-                       detail: "Accepting audio, video, or folders.",
-                       identifier: "file-drop-overlay")
+            EmptyState(icon: icon, title: title, detail: detail, identifier: identifier)
         }
         .allowsHitTesting(false)
         .transition(.opacity)

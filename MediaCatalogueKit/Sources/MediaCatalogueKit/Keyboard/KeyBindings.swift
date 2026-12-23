@@ -10,6 +10,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     case volumeUp
     case volumeDown
     case mute
+    case showSubtitles
     case addSelectionToQueue
     case showQueue
     case toggleTagPanel
@@ -30,6 +31,7 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .volumeUp: return "Volume Up"
         case .volumeDown: return "Volume Down"
         case .mute: return "Mute"
+        case .showSubtitles: return "Show / Hide Subtitles"
         case .addSelectionToQueue: return "Add Selection to Queue"
         case .showQueue: return "Show / Hide Queue"
         case .toggleTagPanel: return "Show / Hide Details"
@@ -148,6 +150,7 @@ public struct KeyBindings: Equatable, Codable, Sendable {
         .volumeUp: KeyChord(.upArrow, .command),
         .volumeDown: KeyChord(.downArrow, .command),
         // .mute: unassigned — ⌘M is Minimise.
+        // .showSubtitles: unassigned.
         .addSelectionToQueue: KeyChord(.returnKey, .command),
         .showQueue: KeyChord(.char("u"), .command),
         .toggleTagPanel: KeyChord(.char("i"), [.option, .command]),

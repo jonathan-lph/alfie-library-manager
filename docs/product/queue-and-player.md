@@ -28,6 +28,14 @@ the queue is one, and any saved ones are left untouched.
 - Leaving it pauses a video; audio plays on.
 - Full screen comes only from the player bar's button.
 
+## Subtitles
+
+- A subtitle file added to a video stays with it, not with the queue: Play now replaces the
+  queue, and the subtitles would be lost with it.
+- A video has one at most. Another replaces it, which is also how a wrong one is undone.
+- Showing them is one setting for every video. Adding a file turns it on.
+- Media dropped on a playing video is still imported.
+
 ## Which keys the player takes
 
 Space, ← and → control playback only while the player has focus and something is loaded,
