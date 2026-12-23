@@ -7,8 +7,8 @@ struct PlayerBar: View {
     @Environment(AppModel.self) private var model
     @State private var isTargeted = false
 
-    /// The ring sits on the bar while the player has focus, except while a video shows: the video then has
-    /// the keys, and no ring.
+    /// The outline is on the bar while the player has focus, except while a video shows: the video then has
+    /// the keys, and no outline.
     private var showsFocus: Bool {
         let showsVideo = model.playback.currentItem?.kind == .video
             && (model.route == .playing || model.fullScreen.isFullScreen)
@@ -38,7 +38,8 @@ struct PlayerBar: View {
         }
         .frame(height: Metrics.playerBarHeight)
         .background(isTargeted ? Theme.surface : Theme.base)
-        .playerFocusRing(showsFocus, cornerRadius: 4)
+        // Inside: the bar reaches the window's edges.
+        .focusOutline(showsFocus, in: RoundedRectangle(cornerRadius: Radius.chip), outset: 0)
         .reportsPlayerFrame("bar")
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player-bar")
@@ -60,6 +61,7 @@ private struct PlayerNowPlaying: View {
                 ThumbnailView(image: item.flatMap(ThumbnailCache.shared.image(for:)), kind: item?.kind ?? .video)
                     .frame(width: Metrics.playerThumbnailWidth)
                     .contentShape(Rectangle())
+                    .labelFocusOutline(outset: StateStyle.focusRingWidth, cornerRadius: Radius.thumbnail)
             }
             .buttonStyle(.plain)
             .disabled(item == nil)

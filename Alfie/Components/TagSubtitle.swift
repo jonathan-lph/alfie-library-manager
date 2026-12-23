@@ -111,6 +111,7 @@ private struct SubtitleLinkStyle: ButtonStyle {
             configuration.label
                 .foregroundStyle(isHovered ? Theme.text : Theme.textMuted)
                 .underline(isHovered)
+                .labelFocusOutline()
                 .opacity(configuration.isPressed ? StateStyle.pressedOpacity : 1)
                 .onHover { isHovered = $0 }
         }

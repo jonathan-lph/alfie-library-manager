@@ -26,6 +26,8 @@ struct ContentView: View {
                     .ignoresSafeArea()
             }
         }
+        // The app draws its own (`focusOutline`). Not on the dialogs below, which keep the system's.
+        .focusEffectDisabled()
         .onChange(of: model.playback.currentItem?.id) { _, _ in
             model.fullScreen.playbackDidChange()
             model.updatePlayingItemDetails()

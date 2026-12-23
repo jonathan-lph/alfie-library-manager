@@ -249,6 +249,40 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(nowPlaying: "Alpha")
     }
 
+    /// Focus is outlined only while Keyboard navigation is on.
+    func test58_focusIsOutlinedOnlyWithKeyboardNavigation() throws {
+        for isOn in [false, true] {
+            launch(scenario: "tagged", keyboardNavigation: isOn)
+            waitFor(itemCount: 4)
+            let bar = element("player-bar"), search = searchField
+            XCTAssertFalse(try isOutlined(bar), "nothing plays")
+            startPlaying("Alpha")
+            XCTAssertEqual(try isOutlined(bar), isOn, "the player has the focus, Keyboard navigation: \(isOn)")
+            search.click()
+            XCTAssertFalse(try isOutlined(bar), "the search field has the focus")
+            // The identifier is on the text: the field starts about 35 points left of it, before the icon.
+            XCTAssertEqual(try isOutlined(search, at: -39 ... -30), isOn, "search, Keyboard navigation: \(isOn)")
+            app.terminate()
+        }
+    }
+
+    /// Whether a white line runs down the window at `offsets` from the left of `element`.
+    private func isOutlined(_ element: XCUIElement, at offsets: ClosedRange<CGFloat> = 0...3) throws -> Bool {
+        let window = app.windows.firstMatch
+        let image = try XCTUnwrap(window.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        let scale = CGFloat(bitmap.pixelsWide) / window.frame.width
+        let frame = element.frame.offsetBy(dx: -window.frame.minX, dy: -window.frame.minY)
+        let columns = Int((frame.minX + offsets.lowerBound) * scale)...Int((frame.minX + offsets.upperBound) * scale)
+        let rows = [0.35, 0.5, 0.65].map { Int((frame.minY + frame.height * $0) * scale) }
+        return columns.contains { x in
+            rows.allSatisfy { y in
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
+                return min(color.redComponent, color.greenComponent, color.blueComponent) > 0.85
+            }
+        }
+    }
+
     func test19_rebindingAShortcut() {
         launch()
         openKeyboardSettings()

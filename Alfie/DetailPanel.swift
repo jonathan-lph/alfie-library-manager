@@ -383,7 +383,7 @@ private struct MetadataGrid: View {
     }
 
     private func link(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action)
+        Button(action: action) { Text(title).labelFocusOutline() }
             .buttonStyle(.plain)
             .textStyle(.caption)
             .foregroundStyle(Theme.text)

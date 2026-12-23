@@ -28,7 +28,8 @@ extension AppModel {
     /// the Queue panel by hand). `UITEST_SCENARIO=empty` seeds nothing: the empty states.
     /// `UITEST_SCENARIO=broken` adds Broken, a video no player can open, linked directly because import
     /// refuses such files. `UITEST_SCENARIO=subtitled` links a subtitle file to Delta: "Hello from Delta" for its
-    /// first 20 seconds, "Later on" after that.
+    /// first 20 seconds, "Later on" after that. `UITEST_KEYBOARD_NAVIGATION=on` runs as if Keyboard navigation
+    /// were on in System Settings, but only for the outlines: Tab still follows the Mac's setting.
     func seedForUITestingIfNeeded() async {
         guard isUITesting, store.items().isEmpty else { return }
         let environment = ProcessInfo.processInfo.environment

@@ -5,6 +5,7 @@ import SwiftUI
 @main
 struct AlfieApp: App {
     @State private var model = AppModel()
+    @State private var keyboardNavigation = KeyboardNavigation()
 
     init() {
         #if DEBUG
@@ -27,6 +28,7 @@ struct AlfieApp: App {
                 .environment(model)
                 .modelContainer(model.container)
                 .frame(minWidth: 820, minHeight: 480)
+                .environment(\.showsFocusOutlines, keyboardNavigation.isOn)
                 // White, never the system blue. AccentColor is grey: system dialogs draw white text on it.
                 .tint(Theme.text)
                 .onAppear { AppearanceMode.dark.apply() }
@@ -46,6 +48,7 @@ struct AlfieApp: App {
         #if DEBUG
         Window("Design Gallery", id: DesignGallery.windowID) {
             DesignGallery()
+                .environment(\.showsFocusOutlines, true)
                 .onAppear { AppearanceMode.dark.apply() }
         }
         .defaultSize(width: 1440, height: 900)
@@ -54,6 +57,8 @@ struct AlfieApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environment(\.showsFocusOutlines, keyboardNavigation.isOn)
+                .focusEffectDisabled()
                 .tint(Theme.text)
         }
     }

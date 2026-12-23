@@ -235,15 +235,5 @@ extension View {
     func reportsPlayerFrame(_ key: String) -> some View {
         modifier(PlayerFrameReporter(key: key))
     }
-
-    func playerFocusRing(_ visible: Bool, cornerRadius: CGFloat = 6) -> some View {
-        overlay {
-            if visible {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .strokeBorder(Theme.text, lineWidth: Metrics.focusRingWidth)
-                    .allowsHitTesting(false)
-            }
-        }
-    }
 }
 

@@ -19,7 +19,7 @@ enum StateStyle {
     static let pressedOpacity = 0.7
     /// A disabled component is drawn at this opacity and does not react to hover.
     static let disabledOpacity = 0.4
-    /// The keyboard focus ring: `Theme.text`, this wide, outside the component's shape.
+    /// The keyboard focus outline: `Theme.text`, this wide. See `focusOutline`.
     static let focusRingWidth: CGFloat = 1.5
     static let focusRingColor = Theme.text
 }
@@ -55,17 +55,12 @@ struct StateColors {
 }
 
 extension View {
-    /// Fills `shape` with the state's colour, draws the focus ring when focused, and dims when disabled.
+    /// Fills `shape` with the state's colour, outlines it when focused, and dims when disabled.
     func interactiveBackground<S: InsettableShape>(
         _ colors: StateColors, state: InteractionState, in shape: S
     ) -> some View {
         background { shape.fill(colors.color(for: state) ?? .clear) }
-            .overlay {
-                if state.isFocused {
-                    shape.inset(by: -StateStyle.focusRingWidth)
-                        .strokeBorder(StateStyle.focusRingColor, lineWidth: StateStyle.focusRingWidth)
-                }
-            }
+            .focusOutline(state.isFocused, in: shape)
             .opacity(state.isEnabled ? 1 : StateStyle.disabledOpacity)
             .animation(Motion.hover, value: state)
     }

@@ -26,12 +26,13 @@ class AlfieUITestCase: XCTestCase {
     }
 
     /// `store` sets `UITEST_STORE`: `new` or `keep`, for a catalogue on disk that outlives the app.
-    func launch(scenario: String?, store: String? = nil) {
+    func launch(scenario: String?, store: String? = nil, keyboardNavigation: Bool = false) {
         app = XCUIApplication()
         // Only flag-style arguments: under XCUITest a "-key value" pair stops the window from opening.
         app.launchArguments = ["-ui-testing"]
         if let scenario { app.launchEnvironment["UITEST_SCENARIO"] = scenario }
         if let store { app.launchEnvironment["UITEST_STORE"] = store }
+        if keyboardNavigation { app.launchEnvironment["UITEST_KEYBOARD_NAVIGATION"] = "on" }
         app.launch()
         XCTAssertTrue(element("page-title").waitForExistence(timeout: 20))
     }

@@ -28,7 +28,7 @@ struct TagChip: View {
         HStack(spacing: Spacing.xs) {
             Group {
                 if let onTap {
-                    Button(action: onTap) { nameText(hovered: hovered) }
+                    Button(action: onTap) { nameText(hovered: hovered).labelFocusOutline() }
                         .buttonStyle(.plain)
                 } else {
                     nameText(hovered: hovered)
@@ -41,6 +41,7 @@ struct TagChip: View {
                 IconView(.x, size: .xsmall)
                     .foregroundStyle(crossHovered ? Theme.text : Theme.textMuted)
                     .contentShape(Rectangle())
+                    .labelFocusOutline()
             }
             .buttonStyle(.plain)
             .onHover { isCrossHovered = $0 }

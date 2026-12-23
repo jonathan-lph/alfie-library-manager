@@ -101,8 +101,6 @@ enum Metrics {
     static let listDurationWidth: CGFloat = 64
     /// The title column's room in a list row before the Added At and duration columns start to narrow.
     static let listTitleComfortWidth: CGFloat = 200
-    /// The player bar's focus ring.
-    static let focusRingWidth: CGFloat = 2
     static let listActionsWidth: CGFloat = 64
     static let tagRowHeight: CGFloat = 26
     static let tagCountWidth: CGFloat = 16

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// A text field with a search icon. `large` sits in the top bar; `small` adds a tag inside
 /// the detail panel; `medium`, as tall as a tag row, names a new tag on the Tags page. Arrow keys, Return
-/// and Esc are passed to the owner so it can drive a dropdown. The caret and the brighter icon show focus; it
-/// has no focus ring.
+/// and Esc are passed to the owner so it can drive a dropdown. The caret and the brighter icon show focus,
+/// with an outline only while Keyboard navigation is on.
 struct SearchField: View {
     enum Size {
         case large
@@ -78,6 +78,7 @@ struct SearchField: View {
             RoundedRectangle(cornerRadius: size.radius)
                 .strokeBorder(Theme.surfaceStrong, lineWidth: Metrics.outline)
         }
+        .focusOutline(focused, in: RoundedRectangle(cornerRadius: size.radius), outset: 0)
         .opacity(forced?.isEnabled == false ? StateStyle.disabledOpacity : 1)
         .contentShape(RoundedRectangle(cornerRadius: size.radius))
         .onTapGesture { isFocused.wrappedValue = true }
