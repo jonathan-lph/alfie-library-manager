@@ -8,6 +8,8 @@ What changes for people who use Alfie. Versions follow
 - Subtitles: drop an SRT or WebVTT file on a playing video or on a video's details, or add
   one from the player bar or the details. It stays with the video.
 - Fixed: clicking outside the search field now leaves it.
+- Fixed: the selected folder's name was white on white in the dialogs that choose files.
+- Text fields no longer have a white outline.
 
 ## 1.0.0
 

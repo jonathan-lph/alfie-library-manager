@@ -27,7 +27,7 @@ struct AlfieApp: App {
                 .environment(model)
                 .modelContainer(model.container)
                 .frame(minWidth: 820, minHeight: 480)
-                // The app's accent is white (AccentColor), never the system blue.
+                // White, never the system blue. AccentColor is grey: system dialogs draw white text on it.
                 .tint(Theme.text)
                 .onAppear { AppearanceMode.dark.apply() }
                 .task { await model.seedForUITestingIfNeeded() }
