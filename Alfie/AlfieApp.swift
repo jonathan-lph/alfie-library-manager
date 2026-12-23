@@ -14,8 +14,10 @@ struct AlfieApp: App {
         assert(missingIcons.isEmpty, "Icons without an asset: \(missingIcons.map(\.rawValue))")
         #endif
 
-        // Every UI-test launch starts from the system appearance and the default tag limit.
+        // Every UI-test launch starts from the system appearance and the default tag limit, with a window: macOS
+        // would otherwise restore none if the last run was stopped after its window was closed.
         if AppearanceMode.store !== UserDefaults.standard {
+            UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
             AppearanceMode.store.removeObject(forKey: AppearanceMode.storageKey)
             AppearanceMode.store.removeObject(forKey: LibraryTagLimit.storageKey)
         }
