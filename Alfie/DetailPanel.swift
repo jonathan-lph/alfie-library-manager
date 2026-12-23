@@ -304,28 +304,16 @@ private struct MetadataGrid: View {
                 row("File name", item.fileName)
                 row("Kind", item.kind == .audio ? "Audio" : "Video")
                 row("Duration", DurationFormatter.string(from: item.duration))
-                if let captions = item.captionsFileName {
-                    row("Subtitles", captions)
-                }
                 if let created = item.dateCreated {
                     row("Date created", created.formatted(date: .abbreviated, time: .shortened))
                 }
                 row("Date added", item.dateAdded.formatted(date: .abbreviated, time: .shortened))
-                GridRow {
-                    label("Location")
-                    VStack(alignment: .leading, spacing: Spacing.xs) {
-                        Text(item.path)
-                            .textStyle(.caption)
-                            .foregroundStyle(Theme.textMuted)
-                            .lineLimit(4)
-                            .truncationMode(.middle)
-                            .textSelection(.enabled)
-                        Button("Show in Finder") { model.showInFinder([item]) }
-                            .buttonStyle(.plain)
-                            .textStyle(.caption)
-                            .foregroundStyle(Theme.text)
-                            .underline()
-                            .accessibilityIdentifier("panel-show-in-finder")
+                fileRow("Location", path: item.path, identifier: "panel-show-in-finder")
+                if item.kind == .video {
+                    if let captions = item.captionsPath {
+                        fileRow("Subtitles", path: captions, identifier: "panel-show-subtitles-in-finder")
+                    } else {
+                        row("Subtitles", "None")
                     }
                 }
             } else {
@@ -345,6 +333,27 @@ private struct MetadataGrid: View {
             Text(value)
                 .lineLimit(3)
                 .textSelection(.enabled)
+        }
+    }
+
+    /// Where a linked file is, with a link that shows it.
+    private func fileRow(_ title: String, path: String, identifier: String) -> some View {
+        GridRow {
+            label(title)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Text(path)
+                    .textStyle(.caption)
+                    .foregroundStyle(Theme.textMuted)
+                    .lineLimit(4)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                Button("Show in Finder") { model.showInFinder(paths: [path]) }
+                    .buttonStyle(.plain)
+                    .textStyle(.caption)
+                    .foregroundStyle(Theme.text)
+                    .underline()
+                    .accessibilityIdentifier(identifier)
+            }
         }
     }
 

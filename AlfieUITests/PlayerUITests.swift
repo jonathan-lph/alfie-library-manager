@@ -326,10 +326,14 @@ final class PlayerUITests: AlfieUITestCase {
         chooseSubtitles("Show subtitles")
         waitFor(value: "Later on", of: subtitles)
         element("player-thumbnail").click()
-        waitFor(element("panel-metadata").staticTexts["Delta.srt"])
+        let details = element("panel-metadata")
+        waitFor(details.staticTexts.matching(NSPredicate(format: "value ENDSWITH '/Delta.srt'")).firstMatch)
+        waitFor(element("panel-show-subtitles-in-finder"))
 
         chooseSubtitles("Remove subtitles")
         waitUntil("the subtitles go") { !subtitles.exists }
+        waitFor(details.staticTexts["None"])
+        XCTAssertFalse(element("panel-show-subtitles-in-finder").exists)
         element("player-subtitles").click()
         waitFor(anywhere("menu-item-Add subtitles…"))
         XCTAssertFalse(anywhere("menu-item-Remove subtitles").exists)

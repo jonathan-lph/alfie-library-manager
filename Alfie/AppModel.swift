@@ -572,7 +572,11 @@ final class AppModel {
     }
 
     func showInFinder(_ items: [MediaItem]) {
-        let urls = items.map { URL(fileURLWithPath: $0.path) }
+        showInFinder(paths: items.map(\.path))
+    }
+
+    func showInFinder(paths: [String]) {
+        let urls = paths.map { URL(fileURLWithPath: $0) }
         guard !urls.isEmpty else { return }
         NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
