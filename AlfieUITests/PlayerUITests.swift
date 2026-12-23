@@ -339,6 +339,32 @@ final class PlayerUITests: AlfieUITestCase {
         XCTAssertFalse(anywhere("menu-item-Remove subtitles").exists)
     }
 
+    /// "Replace" is offered only while the playing video has subtitles, in the menu bar as in the player bar.
+    func test54_theMenusOfferAddOrReplaceForThePlayingVideo() {
+        launch(scenario: "subtitled")
+        waitFor(itemCount: 4)
+        expectSubtitleMenus(replace: false, "nothing plays")
+        startPlaying("Delta")
+        waitFor(element("video-subtitles"))
+        expectSubtitleMenus(replace: true, "Delta has subtitles")
+        chooseSubtitles("Remove subtitles")
+        waitUntil("the subtitles go") { !element("video-subtitles").exists }
+        expectSubtitleMenus(replace: false, "they were removed")
+    }
+
+    private func expectSubtitleMenus(replace: Bool, _ state: String, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.menuBars.firstMatch
+        bar.menuBarItems["Playback"].click()
+        waitFor(bar.menuItems["Remove Subtitles"], file: file, line: line)
+        XCTAssertEqual(bar.menuItems["Replace Subtitles…"].exists, replace, "menu bar, Replace: \(state)", file: file, line: line)
+        XCTAssertEqual(bar.menuItems["Add Subtitles…"].exists, !replace, "menu bar, Add: \(state)", file: file, line: line)
+        press(.escape)
+        guard element("player-subtitles").isEnabled else { return }
+        element("player-subtitles").click()
+        waitFor(anywhere("menu-item-\(replace ? "Replace" : "Add") subtitles…"), file: file, line: line)
+        press(.escape)
+    }
+
     private func chooseSubtitles(_ title: String) {
         element("player-subtitles").click()
         let row = anywhere("menu-item-\(title)")
