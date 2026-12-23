@@ -34,6 +34,9 @@ public struct CaptionDrop: Equatable, Sendable {
         others = urls.filter { !isCaption($0) }
     }
 
+    /// Nothing in it can be imported.
+    public var isOnlyCaptions: Bool { !captions.isEmpty && others.isEmpty }
+
     static func isSupported(_ url: URL) -> Bool { supportedExtensions.contains(url.pathExtension.lowercased()) }
 
     /// The one subtitle file to add, or `nil` if there is none.

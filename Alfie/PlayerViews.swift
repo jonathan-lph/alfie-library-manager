@@ -236,7 +236,7 @@ private struct VideoPlayerSurface: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            model.dropOnVideo(urls)
+            model.dropFiles(urls, on: model.playback.currentItem)
         } isTargeted: { isTargeted = $0 }
         .overlay {
             if isTargeted {

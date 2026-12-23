@@ -385,6 +385,35 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(value: "Hello from Delta", of: element("video-subtitles"))
     }
 
+    /// A subtitle file dragged from Finder onto a video's details is linked to that video.
+    func test56_subtitlesDroppedOnTheDetailsPanelAreLinked() {
+        launch(scenario: "subtitled")
+        waitFor(itemCount: 4)
+        select("Delta")
+        element("panel-remove-subtitles").click()
+        waitFor(element("panel-add-subtitles"))
+
+        // The subtitle file is beside the video. Never activate Finder: that raises all its windows, and the
+        // file could land in one of them.
+        element("panel-show-in-finder").click()
+        let finder = XCUIApplication(bundleIdentifier: "com.apple.finder")
+        let window = finder.windows.containing(NSPredicate(format: "value == 'Delta.srt'")).firstMatch
+        waitFor(window)
+        addTeardownBlock { @MainActor in window.buttons[XCUIIdentifierCloseWindow].click() }
+        let file = window.descendants(matching: .any).matching(NSPredicate(format: "value == 'Delta.srt'")).firstMatch
+
+        let panel = element("tag-panel")
+        let offsets = [0.1, 0.3, 0.5, 0.7, 0.9].flatMap { x in [0.1, 0.5, 0.9].map { CGVector(dx: x, dy: $0) } }
+        let target = offsets.map(panel.coordinate(withNormalizedOffset:)).first {
+            !window.frame.insetBy(dx: -20, dy: -20).contains($0.screenPoint)
+        }
+        guard let target else { return XCTFail("Finder covers the panel") }
+        file.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .click(forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.8)
+        waitFor(element("panel-remove-subtitles"))
+        waitFor(element("toast-message"))
+    }
+
     private func expectSubtitleMenus(replace: Bool, _ state: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.menuBars.firstMatch
         bar.menuBarItems["Playback"].click()

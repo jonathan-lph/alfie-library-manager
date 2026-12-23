@@ -55,6 +55,7 @@ final class AppModel {
         ? PreviewFrames(directory: FileManager.default.temporaryDirectory.appending(path: "AlfieUITestPreviews"))
         : .inCaches()
     let names: NamePromptModel
+    let fileDrag = FileDrag()
     @ObservationIgnored private var router: ShortcutRouter?
     @ObservationIgnored private var nowPlaying: NowPlayingBridge?
 
@@ -449,10 +450,16 @@ final class AppModel {
         playback.captionsDidChange(for: item)
     }
 
-    /// Files dropped on the playing video: a subtitle file is linked to it, anything else is imported.
-    func dropOnVideo(_ urls: [URL]) -> Bool {
-        let drop = CaptionDrop(urls.filter(\.isFileURL))
-        guard let item = playback.currentItem, !(drop.captions + drop.others).isEmpty else { return false }
+    /// Files dropped on a video or its details: a subtitle file is linked to it, anything else is imported.
+    /// With no video everything is imported.
+    func dropFiles(_ urls: [URL], on item: MediaItem?) -> Bool {
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty else { return false }
+        guard let item, item.kind == .video else {
+            importMedia(from: files)
+            return true
+        }
+        let drop = CaptionDrop(files)
         importMedia(from: drop.others)
         do {
             if let url = try drop.caption() { addCaptions(url, to: item) }

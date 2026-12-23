@@ -33,6 +33,18 @@ struct DetailPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tag-panel")
+        .dropDestination(for: URL.self) { urls, _ in
+            model.dropFiles(urls, on: video)
+        } isTargeted: { model.fileDrag.isOverDetails = $0 }
+        .overlay {
+            if video != nil { DetailsDropOverlay() }
+        }
+        .onDisappear { model.fileDrag.isOverDetails = false }
+    }
+
+    /// The one video shown, which subtitles can be dropped on.
+    private var video: MediaItem? {
+        items.count == 1 && items[0].kind == .video ? items[0] : nil
     }
 
     private var header: some View {

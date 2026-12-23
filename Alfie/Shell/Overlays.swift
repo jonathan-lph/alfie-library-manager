@@ -1,3 +1,4 @@
+import AppKit
 import MediaCatalogueKit
 import SwiftUI
 
@@ -26,6 +27,55 @@ struct ToastHost: View {
         .padding(.bottom, Spacing.lg)
         .animation(Motion.toast, value: model.toastMessage)
         .animation(Motion.toast, value: model.importProgress == nil)
+    }
+}
+
+/// Files being dragged over the window. The details panel has a target of its own inside the window's, so
+/// only one of the two is targeted at a time.
+@MainActor
+@Observable
+final class FileDrag {
+    var isOverWindow = false { didSet { if isOverWindow { readFiles() } } }
+    var isOverDetails = false { didSet { if isOverDetails { readFiles() } } }
+    private var isOnlyCaptions = false
+
+    var offersImport: Bool { (isOverWindow || isOverDetails) && !isOnlyCaptions }
+    /// Subtitles alone are never offered for import; a video's details offer to take them instead.
+    var offersCaptions: Bool { (isOverWindow || isOverDetails) && isOnlyCaptions }
+
+    /// SwiftUI gives a drop target the files only once they are dropped.
+    private func readFiles() {
+        let files = NSPasteboard(name: .drag).readObjects(forClasses: [NSURL.self],
+                                                          options: [.urlReadingFileURLsOnly: true])
+        isOnlyCaptions = CaptionDrop(files as? [URL] ?? []).isOnlyCaptions
+    }
+}
+
+/// Over the whole window while files that can be imported are dragged on it. Its own view, so a drag does not
+/// redraw the window.
+struct ImportDropOverlay: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ZStack {
+            if model.fileDrag.offersImport { FileDropOverlay() }
+        }
+        .animation(Motion.hover, value: model.fileDrag.offersImport)
+    }
+}
+
+/// Over a video's details while subtitles are dragged anywhere on the window, to show where they go.
+struct DetailsDropOverlay: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ZStack {
+            if model.fileDrag.offersCaptions {
+                FileDropOverlay(icon: .captions, title: "Drop to add subtitles", detail: "Accepting SRT or VTT.",
+                                identifier: "details-drop-overlay")
+            }
+        }
+        .animation(Motion.hover, value: model.fileDrag.offersCaptions)
     }
 }
 

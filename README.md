@@ -66,9 +66,9 @@ Alfie plays what macOS can play: usually MP4, MOV and M4V video, and MP3, M4A, A
 AIFF and FLAC audio. MKV and WebM files are not supported. Files that can't be played are
 left out when you import, and Alfie tells you.
 
-To add subtitles, play a video and drop an SRT or WebVTT file on it, or use the subtitles
-button in the player bar. You can also add or remove them in a video's details. Alfie links
-the file to that video, so keep the file.
+To add subtitles, drop an SRT or WebVTT file on a playing video or on a video's details, or
+use the subtitles button in the player bar. Alfie links the file to that video, so keep the
+file.
 
 If you move or rename a file on the same disk, Alfie normally still finds it. If it can't,
 it says so when you play the item.

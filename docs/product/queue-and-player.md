@@ -34,7 +34,9 @@ the queue is one, and any saved ones are left untouched.
   queue, and the subtitles would be lost with it.
 - A video has one at most. Another replaces it, which is also how a wrong one is undone.
 - Showing them is one setting for every video. Adding a file turns it on.
-- Media dropped on a playing video is still imported.
+- Media dropped on a playing video, or on a video's details, is still imported.
+- Subtitles dropped on a card in the Library are not linked. The details name the video, so
+  the wrong one can't be hit.
 
 ## Which keys the player takes
 

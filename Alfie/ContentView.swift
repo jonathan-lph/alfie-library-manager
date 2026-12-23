@@ -7,7 +7,6 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Query(sort: \Tag.name) private var tags: [Tag]
     @Query(sort: \TagCategory.position) private var categories: [TagCategory]
-    @State private var isFileDropTargeted = false
 
     var body: some View {
         @Bindable var model = model
@@ -46,16 +45,9 @@ struct ContentView: View {
         // Files dragged onto the window import. Only file URLs target it; the app's own drags carry
         // text, so they never show the overlay.
         .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
-            model.importMedia(from: files)
-            return !files.isEmpty
-        } isTargeted: { isFileDropTargeted = $0 }
-        .overlay {
-            if isFileDropTargeted {
-                FileDropOverlay()
-            }
-        }
-        .animation(Motion.hover, value: isFileDropTargeted)
+            model.dropFiles(urls, on: nil)
+        } isTargeted: { model.fileDrag.isOverWindow = $0 }
+        .overlay { ImportDropOverlay() }
         .sheet(isPresented: $names.isPresented) {
             NamePromptSheet()
         }

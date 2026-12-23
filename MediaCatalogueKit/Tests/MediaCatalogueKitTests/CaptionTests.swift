@@ -116,6 +116,14 @@ import Testing
         #expect(drop("a.mp4").captions.isEmpty)
     }
 
+    @Test func onlySubtitlesMeansNothingToImport() {
+        #expect(drop("a.srt").isOnlyCaptions)
+        #expect(drop("a.srt", "b.ass").isOnlyCaptions)
+        #expect(!drop("a.srt", "a.mp4").isOnlyCaptions)
+        #expect(!drop("folder").isOnlyCaptions)
+        #expect(!drop().isOnlyCaptions)
+    }
+
     @Test func exactlyOneReadableFileIsAccepted() throws {
         #expect(try drop("a.srt", "a.mp4").caption() == URL(fileURLWithPath: "/x/a.srt"))
         #expect(try drop("a.mp4").caption() == nil)
