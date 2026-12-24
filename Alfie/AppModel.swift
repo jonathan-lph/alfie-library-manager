@@ -425,8 +425,6 @@ final class AppModel {
         guard canResizeCaptions else { return }
         captionSize = size
         defaults?.set(size.percent, forKey: Self.captionSizeKey)
-        // Between lines there is nothing to see change.
-        if playback.captionText == nil { showMessage("Subtitle size \(size.percent)%") }
     }
 
     /// Opens the file dialog to link a subtitle file to a video.
