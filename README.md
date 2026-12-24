@@ -68,7 +68,7 @@ left out when you import, and Alfie tells you.
 
 To add subtitles, drop an SRT or WebVTT file on a playing video or on a video's details, or
 use the subtitles button in the player bar. Alfie links the file to that video, so keep the
-file.
+file. While a video plays, press + or - to change their size.
 
 If you move or rename a file on the same disk, Alfie normally still finds it. If it can't,
 it says so when you play the item.

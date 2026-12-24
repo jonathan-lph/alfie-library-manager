@@ -11,6 +11,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
     case volumeDown
     case mute
     case showSubtitles
+    case largerSubtitles
+    case smallerSubtitles
     case addSelectionToQueue
     case showQueue
     case toggleTagPanel
@@ -32,6 +34,8 @@ public enum ShortcutAction: String, CaseIterable, Codable, Sendable, Identifiabl
         case .volumeDown: return "Volume Down"
         case .mute: return "Mute"
         case .showSubtitles: return "Show / Hide Subtitles"
+        case .largerSubtitles: return "Larger Subtitles"
+        case .smallerSubtitles: return "Smaller Subtitles"
         case .addSelectionToQueue: return "Add Selection to Queue"
         case .showQueue: return "Show / Hide Queue"
         case .toggleTagPanel: return "Show / Hide Details"
@@ -54,6 +58,8 @@ public struct KeyChord: Hashable, Codable, Sendable, CustomStringConvertible {
 
         var symbol: String {
             switch self {
+            // The +/= key is shown as macOS shows it for Zoom In.
+            case .character("="): return "+"
             case .character(let value): return value.uppercased()
             case .space: return "Space"
             case .leftArrow: return "←"
@@ -151,6 +157,8 @@ public struct KeyBindings: Equatable, Codable, Sendable {
         .volumeDown: KeyChord(.downArrow, .command),
         // .mute: unassigned — ⌘M is Minimise.
         // .showSubtitles: unassigned.
+        .largerSubtitles: KeyChord(.char("=")),
+        .smallerSubtitles: KeyChord(.char("-")),
         .addSelectionToQueue: KeyChord(.returnKey, .command),
         .showQueue: KeyChord(.char("u"), .command),
         .toggleTagPanel: KeyChord(.char("i"), [.option, .command]),
@@ -178,8 +186,13 @@ public struct KeyBindings: Equatable, Codable, Sendable {
         chords[action]
     }
 
+    /// "+" also finds what "=" is bound to: it is the same key with ⇧, and a key of its own on number pads and
+    /// some keyboards.
     public func action(for chord: KeyChord) -> ShortcutAction? {
-        chords.first { $0.value == chord }?.key
+        if let action = chords.first(where: { $0.value == chord })?.key { return action }
+        guard chord.key == .character("+") else { return nil }
+        let equals = KeyChord(.character("="), chord.modifiers.subtracting(.shift))
+        return chords.first { $0.value == equals }?.key
     }
 
     /// Assigns `chord` to `action`. Refused, naming the conflict, if another action or the system uses it.

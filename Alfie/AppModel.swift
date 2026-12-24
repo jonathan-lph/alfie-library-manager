@@ -103,6 +103,8 @@ final class AppModel {
     }
 
     private static let showsCaptionsKey = "showsSubtitles"
+    private static let captionSizeKey = "subtitleSize"
+    private(set) var captionSize = CaptionSize.normal
     var isImporting = false
     var isChoosingCaptions = false
     /// The video the file dialog was opened for, so the file goes to it even if playback moves on meanwhile.
@@ -134,6 +136,9 @@ final class AppModel {
             engine: engine, locator: BookmarkMediaLocator(store: store), queue: queue, captions: captions
         )
         playback.showsCaptions = defaults?.object(forKey: Self.showsCaptionsKey) as? Bool ?? true
+        if let percent = defaults?.object(forKey: Self.captionSizeKey) as? Int {
+            captionSize = CaptionSize(percent: percent)
+        }
         keyboard = KeyboardSettings(persistent: !isUITesting)
         // UI tests keep the window as it is, unless a test asks for real full screen.
         fullScreen = FullScreenController(
@@ -413,6 +418,17 @@ final class AppModel {
         defaults?.set(shows, forKey: Self.showsCaptionsKey)
     }
 
+    /// The playing video's subtitles are linked and turned on, so their size can be changed.
+    var canResizeCaptions: Bool { hasCaptions && playback.showsCaptions }
+
+    private func resizeCaptions(to size: CaptionSize) {
+        guard canResizeCaptions else { return }
+        captionSize = size
+        defaults?.set(size.percent, forKey: Self.captionSizeKey)
+        // Between lines there is nothing to see change.
+        if playback.captionText == nil { showMessage("Subtitle size \(size.percent)%") }
+    }
+
     /// Opens the file dialog to link a subtitle file to a video.
     func chooseCaptions(for item: MediaItem?) {
         guard let item, item.kind == .video else { return }
@@ -482,6 +498,8 @@ final class AppModel {
         case .volumeDown: playback.adjustVolume(by: -PlaybackController.volumeStep)
         case .mute: playback.toggleMute()
         case .showSubtitles: if hasCaptions { setShowsCaptions(!playback.showsCaptions) }
+        case .largerSubtitles: resizeCaptions(to: captionSize.larger)
+        case .smallerSubtitles: resizeCaptions(to: captionSize.smaller)
         case .addSelectionToQueue:
             let items = selectionInPageOrder
             if !items.isEmpty { addToQueue(items) }

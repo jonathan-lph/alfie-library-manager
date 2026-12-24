@@ -234,7 +234,7 @@ private struct VideoPlayerSurface: View {
         ZStack {
             video
             if let text = model.playback.captionText {
-                CaptionText(text: text)
+                CaptionText(text: text, scale: model.captionSize.scale)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in

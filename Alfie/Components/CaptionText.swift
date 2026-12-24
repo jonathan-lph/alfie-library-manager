@@ -3,12 +3,13 @@ import SwiftUI
 /// Subtitles along the bottom of a video, sized to it. Fills the space it is given and takes no clicks.
 struct CaptionText: View {
     let text: String
+    var scale = 1.0
 
     var body: some View {
         GeometryReader { proxy in
             // In a tall narrow window the picture fills the width only, so the text follows that.
             let height = min(proxy.size.height, proxy.size.width / Metrics.thumbnailAspectRatio)
-            let size = max(height * Metrics.captionShare, Metrics.captionMinSize)
+            let size = max(height * Metrics.captionShare, Metrics.captionMinSize) * scale
             Text(text)
                 .font(FontFace.regular.font(size: size))
                 .foregroundStyle(Theme.text)

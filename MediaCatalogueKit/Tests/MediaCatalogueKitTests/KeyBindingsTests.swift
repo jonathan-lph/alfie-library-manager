@@ -7,7 +7,7 @@ import Testing
         (ShortcutAction.playPause, "Space"), (.rewind, "←"), (.fastForward, "→"),
         (.nextItem, "⌘→"), (.previousItem, "⌘←"), (.volumeUp, "⌘↑"), (.volumeDown, "⌘↓"),
         (.addSelectionToQueue, "⌘↩"), (.showQueue, "⌘U"), (.toggleTagPanel, "⌥⌘I"),
-        (.find, "⌘F"), (.importMedia, "⌘O"),
+        (.find, "⌘F"), (.importMedia, "⌘O"), (.largerSubtitles, "+"), (.smallerSubtitles, "-"),
     ])
     func defaultsMatchTheSpec(action: ShortcutAction, display: String) {
         #expect(KeyBindings.defaults.chord(for: action)?.displayString == display)
@@ -33,6 +33,23 @@ import Testing
     @Test func charactersAreCaseInsensitive() {
         #expect(KeyChord(.char("K")) == KeyChord(.character("k")))
         #expect(KeyChord(.character("K")) == KeyChord(.char("k")))
+    }
+
+    /// ⇧= on most keyboards, or a key of its own on number pads.
+    @Test func plusFindsWhatEqualsIsBoundTo() throws {
+        var bindings = KeyBindings.defaults
+        #expect(bindings.action(for: KeyChord(.char("="))) == .largerSubtitles)
+        #expect(bindings.action(for: KeyChord(.char("+"), .shift)) == .largerSubtitles)
+        #expect(bindings.action(for: KeyChord(.char("+"))) == .largerSubtitles)
+        #expect(bindings.action(for: KeyChord(.char("+"), [.shift, .command])) == nil)
+        #expect(throws: KeyBindingError.usedBy(.largerSubtitles)) {
+            try bindings.set(KeyChord(.char("+"), .shift), for: .mute)
+        }
+
+        bindings.clear(.largerSubtitles)
+        #expect(bindings.action(for: KeyChord(.char("+"), .shift)) == nil)
+        try bindings.set(KeyChord(.char("+"), .shift), for: .mute)
+        #expect(bindings.action(for: KeyChord(.char("+"), .shift)) == .mute)
     }
 
     @Test func rebindingReplacesTheOldChord() throws {

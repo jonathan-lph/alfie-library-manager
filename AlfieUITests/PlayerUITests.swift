@@ -373,6 +373,35 @@ final class PlayerUITests: AlfieUITestCase {
         XCTAssertFalse(anywhere("menu-item-Remove subtitles").exists)
     }
 
+    /// + (or the = key) and - change the size of the subtitles, in the window and in full screen.
+    func test59_plusAndMinusResizeSubtitles() {
+        launch(scenario: "subtitled")
+        waitFor(itemCount: 4)
+        startPlaying("Delta")
+        let subtitles = element("video-subtitles")
+        waitFor(value: "Hello from Delta", of: subtitles)
+        // Paused, so the line stays.
+        playPause().click()
+        let normal = subtitles.frame.height
+
+        app.typeKey("=", modifierFlags: [])
+        waitUntil("= makes them larger") { subtitles.frame.height > normal + 1 }
+        app.typeKey("-", modifierFlags: [])
+        waitUntil("- brings them back") { abs(subtitles.frame.height - normal) < 1 }
+        app.typeKey("-", modifierFlags: [])
+        waitUntil("- makes them smaller") { subtitles.frame.height < normal - 1 }
+        let small = subtitles.frame.height
+        app.typeKey("+", modifierFlags: .shift)
+        waitUntil("+ makes them larger") { subtitles.frame.height > small + 1 }
+
+        element("player-full-screen").click()
+        waitFor(element("video-screen"))
+        waitFor(value: "Hello from Delta", of: subtitles)
+        let fullScreen = subtitles.frame.height
+        app.typeKey("=", modifierFlags: [])
+        waitUntil("= makes them larger in full screen") { subtitles.frame.height > fullScreen + 1 }
+    }
+
     /// "Replace" is offered only while the playing video has subtitles, in the menu bar as in the player bar.
     func test54_theMenusOfferAddOrReplaceForThePlayingVideo() {
         launch(scenario: "subtitled")

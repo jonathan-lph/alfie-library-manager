@@ -152,6 +152,8 @@ struct AppCommands: Commands {
             Divider()
             item(.showSubtitles, title: playback.showsCaptions ? "Hide Subtitles" : "Show Subtitles",
                  disabled: !model.hasCaptions)
+            item(.largerSubtitles, disabled: !model.canResizeCaptions)
+            item(.smallerSubtitles, disabled: !model.canResizeCaptions)
             Button(model.hasCaptions ? "Replace Subtitles…" : "Add Subtitles…") {
                 model.chooseCaptions(for: playback.currentItem)
             }
