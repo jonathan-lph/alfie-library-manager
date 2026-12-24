@@ -125,6 +125,13 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(itemCount: 5)
         play("Broken")
         waitFor(label: "“Broken.mp4” could not be played.", of: element("toast-message"))
+        XCTAssertLessThan(element("toast").frame.minX - app.windows.firstMatch.frame.minX, 100, "bottom left")
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "Message"
+        shot.lifetime = .keepAlways
+        add(shot)
+        element("toast-dismiss").click()
+        waitUntil("the message goes before its time is up", timeout: 2) { !element("toast").exists }
         waitFor(nowPlaying: "Not Playing")
         waitFor(label: "Play", of: playPause())
     }
@@ -386,6 +393,10 @@ final class PlayerUITests: AlfieUITestCase {
 
         app.typeKey("=", modifierFlags: [])
         waitUntil("= makes them larger") { subtitles.frame.height > normal + 1 }
+        let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+        shot.name = "Larger subtitles"
+        shot.lifetime = .keepAlways
+        add(shot)
         app.typeKey("-", modifierFlags: [])
         waitUntil("- brings them back") { abs(subtitles.frame.height - normal) < 1 }
         app.typeKey("-", modifierFlags: [])

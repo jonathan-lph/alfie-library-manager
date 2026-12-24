@@ -19,9 +19,10 @@ struct AppShell<Page: View, Panel: View>: View {
                 GeometryReader { proxy in
                     content(width: proxy.size.width)
                 }
+                // Over the page's bottom left corner, and the panel when the window is narrow; it takes no clicks
+                // but its own.
+                .overlay(alignment: .bottomLeading) { ToastHost() }
             }
-            // Over the rail, page and panel, just above the player bar; it takes no clicks but its own.
-            .overlay(alignment: .bottom) { ToastHost() }
             PlayerBar()
         }
         .background(Theme.base)

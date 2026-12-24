@@ -191,13 +191,16 @@ struct VolumeSlider: View {
     }
 }
 
-/// A short message above the player bar, optionally with progress and a button (import: Stop).
+/// A short message above the player bar, as wide as its text, optionally with a cross that dismisses it, or with
+/// progress and a button (import: Stop).
 struct Toast: View {
     let message: String
     /// 0...1, or `nil` for no progress line.
     var progress: Double?
     var actionLabel: String?
     var action: () -> Void = {}
+    /// Shows the cross.
+    var onDismiss: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
@@ -212,6 +215,10 @@ struct Toast: View {
                     OutlineButton(icon: .x, label: actionLabel, action: action)
                         .accessibilityIdentifier("toast-action")
                 }
+                if let onDismiss {
+                    IconButton(.x, label: "Dismiss", size: .small, action: onDismiss)
+                        .accessibilityIdentifier("toast-dismiss")
+                }
             }
             if let progress {
                 ZStack(alignment: .leading) {
@@ -224,11 +231,11 @@ struct Toast: View {
             }
         }
         .padding(Spacing.md)
-        .frame(maxWidth: Metrics.toastMaxWidth, alignment: .leading)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.thumbnail))
         .menuElevation()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("toast")
+        .frame(maxWidth: Metrics.toastMaxWidth, alignment: .leading)
     }
 }
 

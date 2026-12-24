@@ -3,7 +3,7 @@ import MediaCatalogueKit
 import SwiftUI
 
 /// The toast above the player bar: an import's progress with Stop while one runs, otherwise the latest
-/// message until it times out.
+/// message until it times out or is dismissed.
 struct ToastHost: View {
     @Environment(AppModel.self) private var model
 
@@ -14,7 +14,7 @@ struct ToastHost: View {
                       actionLabel: "Stop", action: model.cancelImport)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if let message = model.toastMessage {
-                Toast(message: message.text)
+                Toast(message: message.text, onDismiss: { model.toastMessage = nil })
                     .id(message.id)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .task(id: message.id) {

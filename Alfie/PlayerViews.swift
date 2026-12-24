@@ -215,7 +215,7 @@ struct VideoScreen: View {
         VStack(spacing: 0) {
             VideoPlayerSurface()
                 // This covers the window's own toasts.
-                .overlay(alignment: .bottom) { ToastHost() }
+                .overlay(alignment: .bottomLeading) { ToastHost() }
             PlayerBar()
         }
         .background(.black)

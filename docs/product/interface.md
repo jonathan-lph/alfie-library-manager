@@ -17,4 +17,7 @@
   share one remembered width.
 - **Settings is a separate window**, not a page.
 - **Menus show the current shortcut**, not the default.
+- **Messages show at the bottom left**, clear of the subtitles and the middle of the page. They
+  go after 5 seconds, or at once with their cross. An import's progress stays until it ends,
+  and has Stop instead.
 - **English only.** No localisation is planned.

@@ -238,7 +238,7 @@ struct ComponentGallery: View {
                     .background(Theme.text)
             }
             HStack(alignment: .top, spacing: Spacing.xl) {
-                labelled("Toast") { Toast(message: "Added 14, 3 already in queue") }
+                labelled("Toast") { Toast(message: "Added 14, 3 already in queue", onDismiss: { lastAction = "Dismiss" }) }
                 labelled("Toast with progress") {
                     Toast(message: "Importing 12 of 40…", progress: 0.3, actionLabel: "Stop") { lastAction = "Stop" }
                 }

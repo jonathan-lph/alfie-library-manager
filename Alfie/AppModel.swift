@@ -454,7 +454,7 @@ final class AppModel {
         }
         setShowsCaptions(true)
         playback.captionsDidChange(for: item)
-        // The message would cover the subtitles, which say it themselves when a line shows at once.
+        // When a line shows at once, the subtitles say it themselves.
         if playback.captionText == nil || playback.currentItem?.id != item.id {
             showMessage("Added subtitles from “\(url.lastPathComponent)”")
         }
