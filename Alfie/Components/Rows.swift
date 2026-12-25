@@ -237,6 +237,7 @@ struct TagRow: View {
             HStack(spacing: Spacing.xxs) {
                 if state.isHovered {
                     IconButton(.listPlus, label: "Add to queue", size: .small, action: onAddToQueue)
+                        .disabled(count == 0)
                         .accessibilityIdentifier("tag-row-queue-\(key)")
                     MenuButton(items: menuItems)
                         .accessibilityIdentifier("tag-row-more-\(key)")
