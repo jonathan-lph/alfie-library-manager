@@ -29,6 +29,8 @@ public final class AVPlayerEngine: PlayerEngine {
 
     public init() {
         player.actionAtItemEnd = .pause
+        // Off by default on macOS. Audio and a paused video still let the display sleep.
+        player.preventsDisplaySleepDuringVideoPlayback = true
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.25, preferredTimescale: 600),
             queue: .main

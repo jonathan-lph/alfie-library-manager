@@ -27,6 +27,7 @@ the queue is one, and any saved ones are left untouched.
   on by itself never opens or leaves it.
 - Leaving it pauses a video; audio plays on.
 - Next and Previous keep playing or stay paused.
+- The display stays awake while a video plays, not for audio or a paused video.
 - Full screen comes only from the player bar's button.
 
 ## Subtitles

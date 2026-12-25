@@ -634,6 +634,10 @@ import Testing
 /// The real engine with real files: AVFoundation reports a file it cannot open only through the item's status.
 @MainActor
 @Suite struct AVPlayerEngineTests {
+    @Test func aPlayingVideoKeepsTheDisplayAwake() {
+        #expect(AVPlayerEngine().player.preventsDisplaySleepDuringVideoPlayback)
+    }
+
     @Test func aFileThatCannotBeOpenedIsReportedOnce() async throws {
         let folder = try TempFolder()
         let broken = try folder.file("broken.mp4", contents: Data("not a video".utf8))
