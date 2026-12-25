@@ -657,6 +657,11 @@ final class ContextMenuRegistry {
     }
 }
 
+extension EnvironmentValues {
+    /// Another screen lies over this view, which stays drawn: its right-click menus don't open.
+    @Entry var isCovered = false
+}
+
 /// Renews the registry's menu on every redraw: a view can come to show another item without appearing again.
 private struct ContextMenuTarget: NSViewRepresentable {
     let anchor: MenuAnchor
@@ -679,9 +684,12 @@ private struct ContextMenuSource: ViewModifier {
     let items: () -> [MenuItem]
     @State private var anchor = MenuAnchor()
     @Environment(\.menuOpen) private var menuOpen
+    @Environment(\.isCovered) private var isCovered
 
     func body(content: Content) -> some View {
-        content
+        // Without items no menu opens.
+        let items = isCovered ? { [] } : items
+        return content
             .background(ContextMenuTarget(anchor: anchor, items: items, menuOpen: menuOpen))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 anchor.frame = frame

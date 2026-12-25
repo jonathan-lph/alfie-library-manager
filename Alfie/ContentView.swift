@@ -21,6 +21,7 @@ struct ContentView: View {
                 rightPanel
             }
             .accessibilityHidden(model.fullScreen.isFullScreen)
+            .environment(\.isCovered, model.fullScreen.isFullScreen)
             if model.fullScreen.isFullScreen {
                 VideoScreen()
                     .ignoresSafeArea()
@@ -130,6 +131,7 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .opacity(isPlaying ? 0 : 1)
             .allowsHitTesting(!isPlaying)
+            .environment(\.isCovered, isPlaying)
             // Under the playing screen the page leaves the accessibility tree: its children are ignored, not
             // just the stack hidden (which leaves a page that is an element of its own in the tree).
             .accessibilityElement(children: isPlaying ? .ignore : .contain)

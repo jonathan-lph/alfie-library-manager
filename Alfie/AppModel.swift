@@ -219,6 +219,9 @@ final class AppModel {
     /// The page under the playing screen, or the current page: the Library, Tags or a tag page.
     var pageRoute: Route { history.page }
 
+    /// The page stays drawn under the playing screen, but takes no clicks or keys.
+    var isPageCovered: Bool { route == .playing }
+
     var routeTagID: UUID? {
         if case .tag(let id) = pageRoute { return id }
         return nil

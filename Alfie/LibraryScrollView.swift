@@ -85,13 +85,15 @@ struct LibraryNavigator {
         model.click(id)
     }
 
-    fileprivate func modifiedClick(_ id: UUID, _ flags: NSEvent.ModifierFlags) {
+    fileprivate func modifiedClick(_ id: UUID, _ flags: NSEvent.ModifierFlags) -> Bool {
+        guard !model.isPageCovered else { return false }
         isFocused.wrappedValue = true
         if flags.contains(.shift) {
             model.extendSelection(to: id, in: order)
         } else {
             model.toggleSelected(id)
         }
+        return true
     }
 
     /// Set at once, before the page is in the window, the focus can be lost.

@@ -21,3 +21,5 @@ Where SwiftUI wasn't enough and AppKit does the work.
 - **In macOS full screen the title bar is a window of its own**, so keys are accepted from
   any of the app's windows.
 - **The page under the playing screen stays drawn**, hidden, to keep its scroll position.
+  Whatever watches events rather than being a SwiftUI control has to leave it alone itself:
+  `isPageCovered` for clicks and keys, `isCovered` for menus.

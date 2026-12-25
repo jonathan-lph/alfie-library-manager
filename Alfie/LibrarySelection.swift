@@ -80,10 +80,12 @@ extension View {
                 .focusEffectDisabled()
                 .focused(focus)
                 .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-                    guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+                    guard !model.isPageCovered, press.modifiers.isDisjoint(with: [.command, .control, .option])
+                    else { return .ignored }
                     return onArrow(press.key, press.modifiers.contains(.shift))
                 }
                 .onExitCommand {
+                    guard !model.isPageCovered else { return }
                     if model.selection.isEmpty {
                         model.showsDetails = false
                     } else {
@@ -91,6 +93,7 @@ extension View {
                     }
                 }
                 .onDeleteCommand {
+                    guard !model.isPageCovered else { return }
                     model.askToRemove(model.items(withIDs: Array(model.selection)))
                 }
         }
@@ -106,7 +109,8 @@ final class ModifierClickRouter {
     fileprivate(set) var frames: [ObjectIdentifier: (itemID: UUID, frame: CGRect)] = [:]
     /// The scroll view's visible frame: a click outside it is not on an item.
     var bounds: CGRect = .infinite
-    var onClick: ((UUID, NSEvent.ModifierFlags) -> Void)?
+    /// Returns whether it took the click.
+    var onClick: ((UUID, NSEvent.ModifierFlags) -> Bool)?
     let anchor = MenuAnchor()
     private var monitor: Any?
     private static let extending: NSEvent.ModifierFlags = [.command, .shift]
@@ -132,8 +136,7 @@ final class ModifierClickRouter {
         let point = window.globalPoint(fromScreen: clicked.convertPoint(toScreen: event.locationInWindow))
         guard bounds.contains(point),
               let id = frames.values.first(where: { $0.frame.contains(point) })?.itemID else { return false }
-        onClick?(id, flags)
-        return true
+        return onClick?(id, flags) ?? false
     }
 
     /// A click can arrive through another window over the items. One that never takes the keyboard, such as a

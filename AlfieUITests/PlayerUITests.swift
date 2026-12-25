@@ -46,6 +46,28 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(element("queue-list"))
     }
 
+    func test66_theLibraryUnderAVideoTakesNoClicks() {
+        launch(tagged: false)
+        waitFor(card("Alpha"))
+        let window = app.windows.firstMatch
+        let hidden = element("card-thumb-Alpha").frame
+        startPlaying("Delta")
+        waitFor(element("playing-screen"))
+        let point = window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: hidden.midX - window.frame.minX, dy: hidden.midY - window.frame.minY))
+        XCUIElement.perform(withKeyModifiers: .command) { point.click() }
+        point.rightClick()
+        usleep(500_000)
+        XCTAssertFalse(element("tag-panel").exists)
+        XCTAssertFalse(anywhere("menu-panel").exists)
+
+        element("playing-back").click()
+        waitFor(element("library-page"))
+        waitFor(label: "Play", of: playPause())
+        playPause().click()
+        waitFor(element("playing-screen"))
+    }
+
     func test67_commandArrowsStayWithTheTextBeingTyped() {
         launch()
         buildFourItemQueue()
