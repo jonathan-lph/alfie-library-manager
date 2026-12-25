@@ -62,8 +62,8 @@ final class AppModel {
     /// Keys without ⌘ or ⌃ (Space, ←, → by default) act on playback only while this is true.
     /// Set when playback is started from the UI or the player is clicked; cleared by any other click.
     var playerHasFocus = false
-    /// Where the player's parts are in the window, for focus tracking.
-    @ObservationIgnored var playerFrames: [String: CGRect] = [:]
+    /// Where the player's parts are in the window, by view, for focus tracking.
+    @ObservationIgnored var playerFrames: [UUID: CGRect] = [:]
 
     private(set) var history = NavigationHistory()
     var route: Route { history.current }

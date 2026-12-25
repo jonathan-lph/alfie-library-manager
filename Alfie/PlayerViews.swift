@@ -40,7 +40,7 @@ struct PlayerBar: View {
         .background(isTargeted ? Theme.surface : Theme.base)
         // Inside: the bar reaches the window's edges.
         .focusOutline(showsFocus, in: RoundedRectangle(cornerRadius: Radius.chip), outset: 0)
-        .reportsPlayerFrame("bar")
+        .reportsPlayerFrame()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player-bar")
         .dropDestination(for: CatalogueDrag.self) { payloads, _ in
@@ -259,7 +259,7 @@ private struct VideoPlayerSurface: View {
             .accessibilityLabel("Video: \(model.playback.currentItem?.title ?? "")")
             .accessibilityAddTraits(.isImage)
             .accessibilityIdentifier("video-surface")
-            .reportsPlayerFrame("video")
+            .reportsPlayerFrame()
     }
 }
 

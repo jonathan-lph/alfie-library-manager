@@ -228,10 +228,11 @@ final class ShortcutRouter {
     }
 }
 
-/// Records where the player (video surface, player bar) is, for the router's focus tracking.
+/// Records where the player (video surface, player bar) is, for the router's focus tracking. By view, as full
+/// screen has a bar and a video of its own, which go after the window's have come back.
 struct PlayerFrameReporter: ViewModifier {
     @Environment(AppModel.self) private var model
-    let key: String
+    @State private var key = UUID()
 
     func body(content: Content) -> some View {
         content.background(GeometryReader { geometry in
@@ -244,8 +245,8 @@ struct PlayerFrameReporter: ViewModifier {
 }
 
 extension View {
-    func reportsPlayerFrame(_ key: String) -> some View {
-        modifier(PlayerFrameReporter(key: key))
+    func reportsPlayerFrame() -> some View {
+        modifier(PlayerFrameReporter())
     }
 }
 
