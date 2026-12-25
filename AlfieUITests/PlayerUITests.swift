@@ -59,6 +59,34 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(element("queue-list"))
     }
 
+    func test65_theFullScreenPlayerBarShowsWhileThePointerMoves() {
+        launch(tagged: false)
+        startPlaying("Delta")
+        waitFor(element("playing-screen"))
+        enterFullScreen()
+        waitFor(queueButton)
+        waitUntil("the bar goes once the pointer is still", timeout: 8) { !queueButton.exists }
+        press(.space)
+        XCTAssertFalse(queueButton.waitForExistence(timeout: 1), "a key does not bring it back")
+        showFullScreenBar()
+        waitFor(label: "Play", of: playPause())
+        waitUntil("it goes again", timeout: 8) { !queueButton.exists }
+
+        showFullScreenBar()
+        element("player-subtitles").click()
+        waitFor(anywhere("menu-item-Add subtitles…"))
+        sleep(4)
+        XCTAssertTrue(queueButton.exists, "the bar stays while its menu is open")
+        press(.escape)
+        waitUntil("the menu closes") { !anywhere("menu-item-Add subtitles…").exists }
+        XCTAssertTrue(element("video-screen").exists, "Esc closes only the menu")
+
+        app.typeKey("f", modifierFlags: .command)
+        waitUntil("Find leaves full screen for the search field") { !element("video-screen").exists }
+        app.typeText("a")
+        waitFor(label: "a", of: searchField)
+    }
+
     func test66_theLibraryUnderAVideoTakesNoClicks() {
         launch(tagged: false)
         waitFor(card("Alpha"))
@@ -376,18 +404,20 @@ final class PlayerUITests: AlfieUITestCase {
         launch(tagged: false)
         startPlaying("Delta")
         waitFor(element("playing-screen"))
-        element("player-full-screen").click()
-        waitFor(element("video-screen"))
+        enterFullScreen()
+        showFullScreenBar()
         nowPlaying.click()
         press(.tab)
         let before = elapsedSeconds()
         press(.rightArrow)
-        waitUntil("→ seeks forward after Tab") { elapsedSeconds() - before >= 8 }
+        waitUntil("→ seeks forward after Tab", timeout: 2) { elapsedSeconds() - before >= 8 }
         element("video-surface").click()
         press(.space)
+        showFullScreenBar()
         waitFor(label: "Play", of: playPause())
         element("player-elapsed").click()
         press(.space)
+        showFullScreenBar()
         waitFor(label: "Pause", of: playPause())
     }
 

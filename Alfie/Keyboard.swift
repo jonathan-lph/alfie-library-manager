@@ -223,6 +223,7 @@ final class ShortcutRouter {
     }
 
     private func mouseDown(at point: CGPoint) {
+        model.fullScreen.playerBar.clicked()
         // While a video is full screen, a click anywhere keeps the player's focus.
         model.playerHasFocus = model.fullScreen.isFullScreen || model.playerFrames.values.contains { $0.contains(point) }
     }

@@ -5,7 +5,13 @@ import Observation
 @MainActor
 @Observable
 final class FullScreenController {
-    private(set) var isFullScreen = false
+    private(set) var isFullScreen = false {
+        didSet {
+            guard isFullScreen != oldValue else { return }
+            if isFullScreen { playerBar.start(pointer: NSEvent.mouseLocation) } else { playerBar.stop() }
+        }
+    }
+    let playerBar = AutoHide()
     /// Whether this put the window into macOS full screen, so it only takes it out again in that case.
     @ObservationIgnored private var enteredWindowFullScreen = false
     @ObservationIgnored private let playback: PlaybackController

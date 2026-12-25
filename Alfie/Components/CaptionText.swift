@@ -4,6 +4,8 @@ import SwiftUI
 struct CaptionText: View {
     let text: String
     var scale = 1.0
+    /// The least room to leave below.
+    var clearance: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -20,7 +22,7 @@ struct CaptionText: View {
                 .accessibilityIdentifier("video-subtitles")
                 .frame(maxWidth: proxy.size.width * Metrics.captionMaxWidthShare)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, size)
+                .padding(.bottom, max(size, clearance))
         }
         .allowsHitTesting(false)
     }

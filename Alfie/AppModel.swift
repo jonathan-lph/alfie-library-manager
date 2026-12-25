@@ -180,6 +180,16 @@ final class AppModel {
         playback.rememberPosition(on: NSApplication.willTerminateNotification)
         // Full screen shows the playing screen's video, with the player focused.
         fullScreen.onEnter = { [weak self] in self?.showPlayingScreen() }
+        fullScreen.playerBar.isInUse = {
+            // VoiceOver has no pointer to bring the bar back.
+            NSEvent.pressedMouseButtons != 0 || MenuPresenter.shared.isOpen || NSApp.mainWindow?.attachedSheet != nil
+                || NSWorkspace.shared.isVoiceOverEnabled
+        }
+        fullScreen.playerBar.onHide = { [isUITesting] in
+            // XCUITest's moves don't count (see `keepPointerShownWhileTyping`), and in another app the pointer isn't
+            // ours to hide.
+            if NSApp.isActive, !isUITesting { NSCursor.setHiddenUntilMouseMoves(true) }
+        }
     }
 
     // MARK: Navigation

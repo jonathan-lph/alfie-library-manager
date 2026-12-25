@@ -35,6 +35,9 @@ the queue is one, and any saved ones are left untouched.
 ## Full screen
 
 - It comes only from the player bar's button.
+- The player bar lies over the video and shows only while the pointer moves, not for keys.
+  It goes after 3 seconds, even with the pointer resting on it: that is where the pointer is
+  after clicking Full Screen. An open menu or a drag holds it.
 - Nothing of the window shows, so the queue button is off even if the panel was open. The
   panel is as it was after Esc.
 - Whatever opens something in the window leaves full screen for it: the queue, the details,

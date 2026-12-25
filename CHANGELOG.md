@@ -8,6 +8,7 @@ What changes for people who use Alfie. Versions follow
 - Subtitles: drop an SRT or WebVTT file on a playing video or on a video's details, or add
   one from the player bar or the details. It stays with the video. Press + or - to change their size.
 - Messages show at the bottom left, and a cross closes them early.
+- In full screen the player bar hides until you move the pointer.
 - The display no longer goes to sleep while a video plays.
 - Selecting works the same in the grid and the list: ⇧ with a click or an arrow key selects
   everything in between, and less again when you go back.

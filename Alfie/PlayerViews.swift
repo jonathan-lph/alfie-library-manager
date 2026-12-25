@@ -210,23 +210,37 @@ struct PlayingScreen: View {
     }
 }
 
+/// The player bar lies over the video, so the picture keeps its size as the bar comes and goes.
 struct VideoScreen: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
-        VStack(spacing: 0) {
-            VideoPlayerSurface()
-                // This covers the window's own toasts.
-                .overlay(alignment: .bottomLeading) { ToastHost() }
-            PlayerBar()
-        }
-        .background(.black)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("video-screen")
+        let playerBar = model.fullScreen.playerBar
+        VideoPlayerSurface(captionClearance: playerBar.isShown ? Metrics.playerBarHeight + Spacing.md : 0)
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    // This covers the window's own toasts.
+                    ToastHost().frame(maxWidth: .infinity, alignment: .leading)
+                    if playerBar.isShown {
+                        PlayerBar().transition(.move(edge: .bottom))
+                    }
+                }
+            }
+            .clipped()
+            .animation(Motion.panel, value: playerBar.isShown)
+            .onContinuousHover { phase in
+                if case .active = phase { playerBar.pointerMoved(to: NSEvent.mouseLocation) }
+            }
+            .background(.black)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("video-screen")
     }
 }
 
 /// The video with its subtitles. Files dropped on it are subtitles for it, or media to import.
 private struct VideoPlayerSurface: View {
     @Environment(AppModel.self) private var model
+    var captionClearance: CGFloat = 0
     @State private var isTargeted = false
 
     var body: some View {
@@ -234,7 +248,7 @@ private struct VideoPlayerSurface: View {
         ZStack {
             video
             if let text = model.playback.captionText {
-                CaptionText(text: text, scale: model.captionSize.scale)
+                CaptionText(text: text, scale: model.captionSize.scale, clearance: captionClearance)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
