@@ -8,7 +8,7 @@ what comes next.
 - **Add** always appends and never takes anything out. An item already queued is skipped,
   and the message says how many were: no list holds an item twice.
 - Adding, playing or dragging an item that is part of a selection takes the whole selection,
-  in the order the page shows it.
+  in the order the page shows it, groups included.
 - Adding a tag adds the items it has now. Later tagging doesn't change the queue.
 - **Play now** in the Library replaces the queue with the item, or with the selection it is
   part of, in the page's order. **Play in the queue** jumps to the item and keeps the rest.

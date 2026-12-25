@@ -354,7 +354,12 @@ final class AppModel {
     }
 
     private var selectionInPageOrder: [MediaItem] {
-        LibraryLayout.sorted(items(withIDs: Array(selection)), by: librarySort)
+        LibraryLayout.pageOrder(items(withIDs: Array(selection)), by: librarySort, groupedBy: pageGrouping)
+    }
+
+    private var pageGrouping: TagCategory? {
+        guard pageRoute == .library, case .category(let id) = libraryGrouping else { return nil }
+        return category(withID: id)
     }
 
     private func didStartPlaying(_ item: MediaItem) {

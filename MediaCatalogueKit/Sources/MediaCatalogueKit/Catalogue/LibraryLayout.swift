@@ -106,6 +106,14 @@ public enum LibraryLayout {
         return sections.flatMap(\.itemIDs).filter { seen.insert($0).inserted }
     }
 
+    @MainActor
+    public static func pageOrder(
+        _ items: [MediaItem], by sort: LibrarySort, groupedBy category: TagCategory?
+    ) -> [MediaItem] {
+        let byID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return order(of: sections(for: items, sort: sort, groupedBy: category)).compactMap { byID[$0] }
+    }
+
     /// What dragging the item `id` carries: the whole selection, in the page's `order`, when the item is part of
     /// a selection of several; otherwise just the item.
     public static func dragIDs(for id: UUID, selection: Set<UUID>, order: [UUID]) -> [UUID] {

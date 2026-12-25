@@ -42,6 +42,17 @@ import Testing
         #expect(byTitleDown.map(\.title) == ["Delta", "Charlie", "Bravo", "Alpha"])
     }
 
+    @Test func thePageOrderFollowsTheGroups() throws {
+        let (catalogue, mood) = try catalogue()
+        let items = catalogue.store.items()
+        let down = LibrarySort(key: .title, ascending: false)
+        #expect(LibraryLayout.pageOrder(items, by: down, groupedBy: mood).map(\.title)
+            == ["Bravo", "Alpha", "Charlie", "Delta"])
+        #expect(LibraryLayout.pageOrder(items, by: down, groupedBy: nil).map(\.title)
+            == ["Delta", "Charlie", "Bravo", "Alpha"])
+        #expect(LibraryLayout.pageOrder([], by: down, groupedBy: mood).isEmpty)
+    }
+
     @Test func ungroupedIsOneUntitledSection() throws {
         let (catalogue, _) = try catalogue()
         let sections = LibraryLayout.sections(for: catalogue.store.items(), sort: LibrarySort(), groupedBy: nil)
