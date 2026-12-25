@@ -23,6 +23,9 @@ GitHub runs the unit tests and a build on each push. The UI suite stays on a rea
 needs a signed runner, and may raise permission dialogs that nobody can answer on GitHub's
 machines.
 
+GitHub builds with Xcode 26, whose compiler rejects some main-actor code that newer ones
+accept. So code that builds here can fail there: wait for its check before tagging a release.
+
 ## Writing tests
 
 - Name a test after the rule it checks. UI tests are `testNN_whatItShows`, numbered after the

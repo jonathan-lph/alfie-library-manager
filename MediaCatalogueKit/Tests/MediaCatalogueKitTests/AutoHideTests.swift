@@ -4,18 +4,19 @@ import Testing
 
 @MainActor
 @Suite struct AutoHideTests {
+    @MainActor
     private final class ManualTimer {
         private var action: (@MainActor () -> Void)?
         private(set) var delays: [Duration] = []
         var isRunning: Bool { action != nil }
 
-        @MainActor func schedule(_ delay: Duration, _ action: @escaping @MainActor () -> Void) -> () -> Void {
+        func schedule(_ delay: Duration, _ action: @escaping @MainActor () -> Void) -> () -> Void {
             delays.append(delay)
             self.action = action
             return { self.action = nil }
         }
 
-        @MainActor func runOut() {
+        func runOut() {
             let action = action
             self.action = nil
             action?()
