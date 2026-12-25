@@ -34,6 +34,7 @@ struct LibraryScrollView<Content: View>: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewportHeight = $0 }
             // Cards scrolled out of a group's row keep frames beside the grid (under the details panel, say).
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { router.bounds = $0 }
+            .background(MenuAnchorTarget(anchor: router.anchor))
             .libraryKeys(focus: $isFocused, model: model) { onArrow(navigator, $0, $1) }
             // A file chosen in search: scroll to it, whether the page was showing or has just appeared.
             .onAppear { navigator.scrollToReveal() }

@@ -107,6 +107,7 @@ final class ModifierClickRouter {
     /// The scroll view's visible frame: a click outside it is not on an item.
     var bounds: CGRect = .infinite
     var onClick: ((UUID, NSEvent.ModifierFlags) -> Void)?
+    let anchor = MenuAnchor()
     private var monitor: Any?
     private static let extending: NSEvent.ModifierFlags = [.command, .shift]
 
@@ -114,10 +115,8 @@ final class ModifierClickRouter {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             let flags = event.modifierFlags.intersection(Self.extending)
-            guard !flags.isEmpty, let window = NSApp.mainWindow else { return event }
-            // The event may belong to another window (a tooltip, say), so start from the screen location.
-            let point = window.globalPoint(fromScreen: NSEvent.mouseLocation)
-            let handled = MainActor.assumeIsolated { self?.handle(at: point, flags: flags) ?? false }
+            guard !flags.isEmpty else { return event }
+            let handled = MainActor.assumeIsolated { self?.handle(event, flags: flags) ?? false }
             return handled ? nil : event
         }
     }
@@ -127,11 +126,20 @@ final class ModifierClickRouter {
         monitor = nil
     }
 
-    private func handle(at point: CGPoint, flags: NSEvent.ModifierFlags) -> Bool {
+    private func handle(_ event: NSEvent, flags: NSEvent.ModifierFlags) -> Bool {
+        guard let window = anchor.window, let clicked = event.window, Self.isClick(in: clicked, meantFor: window)
+        else { return false }
+        let point = window.globalPoint(fromScreen: clicked.convertPoint(toScreen: event.locationInWindow))
         guard bounds.contains(point),
               let id = frames.values.first(where: { $0.frame.contains(point) })?.itemID else { return false }
         onClick?(id, flags)
         return true
+    }
+
+    /// A click can arrive through another window over the items. One that never takes the keyboard, such as a
+    /// tooltip, does not count; menus, the tag dropdown, sheets and Settings keep their own clicks.
+    private static func isClick(in clicked: NSWindow, meantFor window: NSWindow) -> Bool {
+        clicked === window || !(clicked.canBecomeKey || clicked is DropdownWindow)
     }
 }
 
