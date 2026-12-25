@@ -236,7 +236,8 @@ final class AppModel {
         }
     }
 
-    var showsQueue: Bool { rightPanel == .queue }
+    /// Full screen covers the panel but leaves it open for afterwards.
+    var showsQueue: Bool { rightPanel == .queue && !fullScreen.isFullScreen }
 
     /// The Queue panel replaces the details, so the selection they showed goes with them. In full screen it
     /// leaves full screen for the playing screen, with the panel open.
@@ -261,9 +262,19 @@ final class AppModel {
         }
     }
 
+    /// Full screen covers the panel, so there this leaves it and shows the playing item's details.
+    func toggleDetails() {
+        if fullScreen.isFullScreen {
+            showPlayingItemDetails()
+        } else if pageHasDetails {
+            showsDetails.toggle()
+        }
+    }
+
     /// The player bar's thumbnail: the playing screen, with the playing item's details beside it.
     func showPlayingItemDetails() {
         guard let item = playback.currentItem else { return }
+        fullScreen.exit()
         showPlayingScreen()
         selection = [item.id]
         detailsFollowPlaying = true
@@ -530,13 +541,14 @@ final class AppModel {
             let items = selectionInPageOrder
             if !items.isEmpty { addToQueue(items) }
         case .showQueue: toggleQueue()
-        case .toggleTagPanel: if pageHasDetails { showsDetails.toggle() }
+        case .toggleTagPanel: toggleDetails()
         case .find: focusSearch()
         case .importMedia: isImporting = true
         }
     }
 
     func focusSearch() {
+        fullScreen.exit()
         playerHasFocus = false
         searchFocusRequest += 1
     }

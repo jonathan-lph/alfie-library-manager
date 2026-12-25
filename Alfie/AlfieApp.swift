@@ -129,7 +129,7 @@ struct AppCommands: Commands {
                 .keyboardShortcut("[", modifiers: .command)
                 .disabled(!model.history.canGoBack)
             Divider()
-            item(.toggleTagPanel, title: model.showsDetails ? "Hide Details" : "Show Details",
+            item(.toggleTagPanel, title: model.showsDetails && !model.fullScreen.isFullScreen ? "Hide Details" : "Show Details",
                  disabled: !model.pageHasDetails)
             item(.showQueue, title: model.showsQueue ? "Hide Queue" : "Show Queue")
             Divider()

@@ -341,6 +341,20 @@ class AlfieUITestCase: XCTestCase {
         waitFor(label: "Pause", of: playPause())
     }
 
+    func enterFullScreen() {
+        element("player-full-screen").click()
+        waitFor(element("video-screen"))
+    }
+
+    func showFullScreenBar() {
+        let screen = element("video-screen")
+        for dx in [0.4, 0.6, 0.45, 0.55] {
+            screen.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.4)).hover()
+            if queueButton.waitForExistence(timeout: 1) { return }
+        }
+        XCTFail("moving the pointer does not show the player bar")
+    }
+
     func click(_ element: XCUIElement, holding modifiers: XCUIElement.KeyModifierFlags) {
         XCUIElement.perform(withKeyModifiers: modifiers) { element.click() }
     }

@@ -31,7 +31,14 @@ the queue is one, and any saved ones are left untouched.
 - Leaving it pauses a video; audio plays on.
 - Next and Previous keep playing or stay paused.
 - The display stays awake while a video plays, not for audio or a paused video.
-- Full screen comes only from the player bar's button.
+
+## Full screen
+
+- It comes only from the player bar's button.
+- Nothing of the window shows, so the queue button is off even if the panel was open. The
+  panel is as it was after Esc.
+- Whatever opens something in the window leaves full screen for it: the queue, the details,
+  a tag, Find.
 
 ## Subtitles
 

@@ -34,15 +34,28 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(label: "Play", of: playPause())
     }
 
-    func test47_theQueueButtonLeavesFullScreenForThePlayingScreen() {
+    func test47_theQueuePanelAroundFullScreen() {
         launch(tagged: false)
         startPlaying("Delta")
         waitFor(element("playing-screen"))
-        element("player-full-screen").click()
-        waitFor(element("video-screen"))
-        queueButton.click()
+        enterFullScreen()
+        press(.escape)
         waitUntil("full screen ends") { !element("video-screen").exists }
+        XCTAssertFalse(element("queue-list").exists, "it was closed before")
+
+        enterFullScreen()
+        showFullScreenBar()
+        queueButton.click()
+        waitUntil("the queue button ends full screen") { !element("video-screen").exists }
         waitFor(element("playing-screen"))
+        waitFor(element("queue-list"))
+        XCTAssertTrue(queueButton.isSelected)
+
+        enterFullScreen()
+        showFullScreenBar()
+        XCTAssertFalse(queueButton.isSelected, "the panel does not show in full screen")
+        press(.escape)
+        waitUntil("full screen ends") { !element("video-screen").exists }
         waitFor(element("queue-list"))
     }
 
