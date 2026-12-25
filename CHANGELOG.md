@@ -11,6 +11,7 @@ What changes for people who use Alfie. Versions follow
 - The display no longer goes to sleep while a video plays.
 - Selecting works the same in the grid and the list: ⇧ with a click or an arrow key selects
   everything in between, and less again when you go back.
+- Double-clicking in a selection plays all of it.
 - Pressing Play on a video always shows it, and Next stays paused if playback was.
 - ⌘ with an arrow key moves within the text you are typing instead of changing the item or
   the volume.

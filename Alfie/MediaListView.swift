@@ -64,7 +64,7 @@ struct MediaListView: View {
             isSelected: model.selection.contains(item.id),
             key: item.title,
             onSelect: { navigator.click(item.id) },
-            onOpen: { model.play(fromPage: item) },
+            onOpen: { model.doubleClick(item) },
             onPlay: { model.play(fromPage: item) },
             onAddToQueue: { model.addToQueue([item]) },
             menuItems: { model.libraryMenu(for: item) },

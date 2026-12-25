@@ -368,4 +368,23 @@ final class LibraryUITests: AlfieUITestCase {
         click(element("row-Delta"), holding: .shift)
         waitFor(label: "Delta", of: element("panel-title"))
     }
+
+    func test61_doubleClickInASelectionPlaysTheSelection() {
+        launch()
+        setViewMode("List")
+        // Near the row's start, clear of its buttons.
+        func start(of title: String) -> XCUICoordinate {
+            element("row-\(title)").coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        }
+        waitFor(element("row-Alpha"))
+        start(of: "Alpha").click()
+        waitFor(element("tag-panel"))
+        waitUntilStill(element("row-Bravo"))
+        XCUIElement.perform(withKeyModifiers: .command) { start(of: "Bravo").click() }
+        waitFor(label: "2 items selected", of: element("panel-title"))
+        start(of: "Bravo").doubleClick()
+        waitFor(nowPlaying: "Bravo")
+        waitFor(queueCount: 2)
+        waitFor(label: "2 items selected", of: element("panel-title"))
+    }
 }

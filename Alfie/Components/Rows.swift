@@ -76,9 +76,8 @@ struct MediaListRow: View {
         .padding(.horizontal, Spacing.sm)
         .frame(height: Metrics.listRowHeight)
         .contentShape(Rectangle())
-        // A click selects at once; the second click of a double-click opens instead (selecting again would
-        // deselect the row). One plain tap, so the row's buttons take their own clicks and the row never sees
-        // them; a simultaneous gesture would select the row under every button.
+        // One plain tap, so the row's buttons take their own clicks and the row never sees them; a simultaneous
+        // gesture would select the row under every button.
         .onTapGesture {
             if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { onOpen() } else { onSelect() }
         }

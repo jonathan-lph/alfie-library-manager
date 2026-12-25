@@ -4,8 +4,16 @@ import SwiftUI
 
 /// The selection is the model's rather than a view's, so switching between grid and list goes on from it.
 extension AppModel {
+    /// What a click changed, for the double-click it may turn out to begin.
+    struct ClickedSelection {
+        let itemID: UUID
+        let picked: ItemSelection
+        let rightPanel: RightPanel?
+    }
+
     /// Clicking the one selected item again deselects it and closes the panel.
     func click(_ id: UUID) {
+        beforeClick = ClickedSelection(itemID: id, picked: picked, rightPanel: rightPanel)
         if selection == [id], showsDetails {
             closeDetails()
         } else {
@@ -14,12 +22,25 @@ extension AppModel {
         }
     }
 
+    /// Plays like the item's Play button. The first click has already deselected the item, or everything else
+    /// selected with it, so what was selected before comes back first.
+    func doubleClick(_ item: MediaItem) {
+        if let before = beforeClick, before.itemID == item.id, before.picked.ids.contains(item.id) {
+            picked = before.picked
+            rightPanel = before.rightPanel
+        }
+        beforeClick = nil
+        play(fromPage: item)
+    }
+
     func toggleSelected(_ id: UUID) {
+        beforeClick = nil
         picked.toggle(id)
         if selection.isEmpty { closeDetails() } else { showsDetails = true }
     }
 
     func extendSelection(to id: UUID, in order: [UUID]) {
+        beforeClick = nil
         picked.extend(to: id, in: order)
         showsDetails = true
     }

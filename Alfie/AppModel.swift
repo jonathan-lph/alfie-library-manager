@@ -77,6 +77,7 @@ final class AppModel {
         get { picked.ids }
         set { picked = ItemSelection(newValue) }
     }
+    @ObservationIgnored var beforeClick: ClickedSelection?
     /// The details were opened from the player bar, so they move on with the playing item. Any other change of
     /// selection, or leaving the playing screen, ends that: the Library's selection must not move by itself.
     @ObservationIgnored private var detailsFollowPlaying = false

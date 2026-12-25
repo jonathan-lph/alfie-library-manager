@@ -6,7 +6,7 @@
   In the grid, only Play buttons play.
 - The grid has no double-click: waiting for a second click would delay every selection,
   and the panel opening moves the cards. In the list nothing moves, so there a
-  double-click plays.
+  double-click plays, like Play, and leaves the selection as it was.
 - There is one selection, whichever way the Library is shown. ⇧ extends it as in Finder, with
   a click or an arrow key: from the item last selected, and back again.
 - Videos never play in the Library. The hover preview is still frames.
