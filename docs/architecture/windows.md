@@ -14,7 +14,8 @@ Where SwiftUI wasn't enough and AppKit does the work.
 - **Shortcuts** go through `ShortcutRouter`, which decides by
   [who has focus](../product/queue-and-player.md#which-keys-the-player-takes). Space and the
   arrows are written in menu titles instead of being key equivalents: AppKit would fire
-  those before a text field saw the key.
+  those before a text field saw the key. For the same reason ⌘ with an arrow is handed
+  straight to the text being edited.
 - **In macOS full screen the title bar is a window of its own**, so keys are accepted from
   any of the app's windows.
 - **The page under the playing screen stays drawn**, hidden, to keep its scroll position.

@@ -123,6 +123,14 @@ import Testing
         #expect(!KeyChord(.char("p"), .control).requiresPlayerFocus)
     }
 
+    @Test func commandArrowsMoveTheCaret() {
+        #expect(KeyChord(.leftArrow, .command).movesCaret)
+        #expect(KeyChord(.upArrow, [.command, .shift]).movesCaret)
+        #expect(!KeyChord(.leftArrow, [.control, .command]).movesCaret)
+        #expect(!KeyChord(.returnKey, .command).movesCaret)
+        #expect(!KeyChord(.char("f"), .command).movesCaret)
+    }
+
     @Test func displayUsesStandardModifierOrder() {
         #expect(KeyChord(.char("i"), [.command, .option, .shift, .control]).displayString == "⌃⌥⇧⌘I")
     }

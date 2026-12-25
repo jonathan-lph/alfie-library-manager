@@ -46,6 +46,20 @@ final class PlayerUITests: AlfieUITestCase {
         waitFor(element("queue-list"))
     }
 
+    func test67_commandArrowsStayWithTheTextBeingTyped() {
+        launch()
+        buildFourItemQueue()
+        openQueuePanel()
+        queueRowButton("play", of: "Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+        searchField.click()
+        searchField.typeText("bc")
+        press(.leftArrow, .command)
+        app.typeText("a")
+        waitFor(label: "abc", of: searchField)
+        XCTAssertFalse(nowPlaying.label == "Bravo" || nowPlaying.value as? String == "Bravo")
+    }
+
     func test40_audioStaysAndTheThumbnailOpensThePlayingScreen() {
         launch()
         startPlaying("Alpha")

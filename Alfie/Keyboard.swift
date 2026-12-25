@@ -145,7 +145,8 @@ extension View {
 ///
 /// Chords with ⌘ or ⌃ act wherever focus is. Chords without act only while the player has focus and
 /// something is loaded, and never while text is being edited or a sheet is up; otherwise the key is
-/// returned untouched, so Space and the arrows keep their normal meaning.
+/// returned untouched, so Space and the arrows keep their normal meaning. Arrows with ⌘ also stay with the text
+/// being edited.
 /// It also tracks player focus: a click inside the player gives it focus, a click anywhere else takes it.
 @MainActor
 final class ShortcutRouter {
@@ -161,7 +162,8 @@ final class ShortcutRouter {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let chord = KeyChord(event: event) else { return event }
-            let isTextEditing = event.window?.firstResponder is NSText
+            let editor = event.window?.firstResponder as? NSText
+            let isTextEditing = editor != nil
             let isMainWindow = event.window != nil && event.window === NSApp.mainWindow && event.window?.attachedSheet == nil
             // In macOS full screen the window's title bar lives in a window of its own, so while a video is full
             // screen any of the app's windows counts except Settings and one showing a sheet.
@@ -170,7 +172,12 @@ final class ShortcutRouter {
                     && $0.identifier?.rawValue != "com_apple_SwiftUI_Settings_window"
             } ?? false
             let handled = MainActor.assumeIsolated {
-                self?.handle(chord, isTextEditing: isTextEditing, isMainWindow: isMainWindow,
+                if let self, let editor, self.isCaretMove(chord) {
+                    // Straight to the text: returned, the menu's key equivalent would take it first.
+                    editor.keyDown(with: event)
+                    return true
+                }
+                return self?.handle(chord, isTextEditing: isTextEditing, isMainWindow: isMainWindow,
                              isVideoWindow: isVideoWindow) ?? false
             }
             return handled ? nil : event
@@ -181,6 +188,11 @@ final class ShortcutRouter {
             MainActor.assumeIsolated { self?.mouseDown(at: point) }
             return event
         }
+    }
+
+    private func isCaretMove(_ chord: KeyChord) -> Bool {
+        model.keyboard.recordingAction == nil && chord.movesCaret && !chord.requiresPlayerFocus
+            && model.keyboard.bindings.action(for: chord) != nil
     }
 
     private func handle(_ chord: KeyChord, isTextEditing: Bool, isMainWindow: Bool, isVideoWindow: Bool) -> Bool {

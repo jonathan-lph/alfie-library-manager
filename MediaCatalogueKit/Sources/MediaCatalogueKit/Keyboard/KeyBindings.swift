@@ -117,6 +117,11 @@ public struct KeyChord: Hashable, Codable, Sendable, CustomStringConvertible {
     public var requiresPlayerFocus: Bool {
         modifiers.isDisjoint(with: [.command, .control])
     }
+
+    /// Arrows that move or select in a text field, which they do whatever they are bound to.
+    public var movesCaret: Bool {
+        [.leftArrow, .rightArrow, .upArrow, .downArrow].contains(key) && !modifiers.contains(.control)
+    }
 }
 
 public enum KeyBindingError: LocalizedError, Equatable {
