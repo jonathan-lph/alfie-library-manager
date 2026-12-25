@@ -166,9 +166,9 @@ final class ShortcutRouter {
             let isTextEditing = editor != nil
             let isMainWindow = event.window != nil && event.window === NSApp.mainWindow && event.window?.attachedSheet == nil
             // In macOS full screen the window's title bar lives in a window of its own, so while a video is full
-            // screen any of the app's windows counts except Settings and one showing a sheet.
+            // screen any of the app's windows counts except Settings, one showing a sheet, and an open menu.
             let isVideoWindow = event.window.map {
-                $0.attachedSheet == nil && $0.sheetParent == nil
+                $0.attachedSheet == nil && $0.sheetParent == nil && !($0 is MenuWindow)
                     && $0.identifier?.rawValue != "com_apple_SwiftUI_Settings_window"
             } ?? false
             let handled = MainActor.assumeIsolated {

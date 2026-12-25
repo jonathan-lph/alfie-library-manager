@@ -51,7 +51,8 @@ as in VLC. Otherwise they keep their usual meaning: typing a space, moving the s
 
 - Starting playback, or clicking the player bar or the video, gives the player focus.
   Clicking anywhere else takes it away.
-- In full screen the player always has the keys, except while text is being edited.
+- In full screen the player always has the keys, except while text is being edited or a menu
+  is open.
 - While text is edited, ⌘ with an arrow moves the caret, though it is a shortcut elsewhere.
 - Having to click the player again before Space works is the accepted price. The keyboard's
   media keys work regardless, and any action can be given a ⌘ shortcut, which works
