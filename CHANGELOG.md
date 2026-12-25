@@ -9,6 +9,8 @@ What changes for people who use Alfie. Versions follow
   one from the player bar or the details. It stays with the video. Press + or - to change their size.
 - Messages show at the bottom left, and a cross closes them early.
 - The display no longer goes to sleep while a video plays.
+- Selecting works the same in the grid and the list: ⇧ with a click or an arrow key selects
+  everything in between, and less again when you go back.
 - Pressing Play on a video always shows it, and Next stays paused if playback was.
 - ⌘ with an arrow key moves within the text you are typing instead of changing the item or
   the volume.

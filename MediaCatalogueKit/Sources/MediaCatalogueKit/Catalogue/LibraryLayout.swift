@@ -100,6 +100,12 @@ public enum LibraryLayout {
         return sections
     }
 
+    /// Each item once, where it shows first.
+    public static func order(of sections: [LibrarySection]) -> [UUID] {
+        var seen = Set<UUID>()
+        return sections.flatMap(\.itemIDs).filter { seen.insert($0).inserted }
+    }
+
     /// What dragging the item `id` carries: the whole selection, in the page's `order`, when the item is part of
     /// a selection of several; otherwise just the item.
     public static func dragIDs(for id: UUID, selection: Set<UUID>, order: [UUID]) -> [UUID] {

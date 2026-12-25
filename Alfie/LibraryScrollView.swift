@@ -13,14 +13,13 @@ struct LibraryScrollView<Content: View>: View {
     @ViewBuilder let content: (LibraryNavigator) -> Content
 
     @FocusState private var isFocused: Bool
-    @State private var anchorID: UUID?
     @State private var viewportHeight: CGFloat = 0
     @State private var router = ModifierClickRouter()
 
     var body: some View {
         ScrollViewReader { proxy in
             let navigator = LibraryNavigator(
-                model: model, sections: sections, router: router, proxy: proxy, isFocused: $isFocused, anchorID: $anchorID
+                model: model, sections: sections, router: router, proxy: proxy, isFocused: $isFocused
             )
             ScrollView {
                 content(navigator)
@@ -40,6 +39,8 @@ struct LibraryScrollView<Content: View>: View {
             .onAppear { navigator.scrollToReveal() }
             .onChange(of: model.reveal) { _, _ in navigator.scrollToReveal() }
             .onAppear {
+                // After switching between grid and list.
+                if !model.selection.isEmpty { navigator.takeKeys() }
                 router.onClick = navigator.modifiedClick
                 router.start()
             }
@@ -64,43 +65,49 @@ struct LibraryNavigator {
     private let router: ModifierClickRouter
     private let proxy: ScrollViewProxy
     private let isFocused: FocusState<Bool>.Binding
-    @Binding private(set) var anchorID: UUID?
 
     init(
         model: AppModel, sections: [LibrarySection], router: ModifierClickRouter, proxy: ScrollViewProxy,
-        isFocused: FocusState<Bool>.Binding, anchorID: Binding<UUID?>
+        isFocused: FocusState<Bool>.Binding
     ) {
         self.model = model
         self.sections = sections
         self.router = router
         self.proxy = proxy
         self.isFocused = isFocused
-        _anchorID = anchorID
-        var seen = Set<UUID>()
-        order = sections.flatMap(\.itemIDs).filter { seen.insert($0).inserted }
+        order = LibraryLayout.order(of: sections)
         selectedInOrder = model.selection.count > 1 ? order.filter(model.selection.contains) : []
     }
 
-    private var selection: LibrarySelection { LibrarySelection(model: model, order: order) }
-
-    func select(_ id: UUID, _ mode: LibrarySelection.Mode) {
+    func click(_ id: UUID) {
         isFocused.wrappedValue = true
-        selection.select(id, mode, anchor: &anchorID)
+        model.click(id)
     }
 
     fileprivate func modifiedClick(_ id: UUID, _ flags: NSEvent.ModifierFlags) {
-        select(id, flags.contains(.shift) ? .range : .toggle)
+        isFocused.wrappedValue = true
+        if flags.contains(.shift) {
+            model.extendSelection(to: id, in: order)
+        } else {
+            model.toggleSelected(id)
+        }
+    }
+
+    /// Set at once, before the page is in the window, the focus can be lost.
+    fileprivate func takeKeys() {
+        let isFocused = isFocused
+        DispatchQueue.main.async { isFocused.wrappedValue = true }
     }
 
     /// Moves the selection `step` places in `order`.
     func move(by step: Int, extending: Bool) {
-        guard let id = selection.item(step, from: anchorID) else { return }
+        guard let id = model.picked.item(step, in: order) else { return }
         move(to: id, extending: extending)
     }
 
     /// Moves the selection to `id`, and scrolls to it in `section` (by default the first that shows it).
     func move(to id: UUID, in section: LibrarySection? = nil, extending: Bool) {
-        selection.move(to: id, extending: extending, anchor: &anchorID)
+        if extending { model.extendSelection(to: id, in: order) } else { model.moveSelection(to: id) }
         guard let viewID = section.map({ Self.viewID(id, in: $0) }) ?? firstViewID(of: id) else { return }
         withAnimation(.easeInOut(duration: 0.15)) { proxy.scrollTo(viewID) }
     }
@@ -109,6 +116,7 @@ struct LibraryNavigator {
         guard let id = model.takeReveal(), let viewID = firstViewID(of: id) else { return }
         // After the layout pass that brings the item in, or there is nothing yet to scroll to.
         DispatchQueue.main.async { proxy.scrollTo(viewID, anchor: .center) }
+        takeKeys()
     }
 
     /// What a card and a row share: dragging, being scrolled to, and ⌘- and ⇧-clicks. `row` tells apart the

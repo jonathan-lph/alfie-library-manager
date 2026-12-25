@@ -95,7 +95,7 @@ struct MediaGridView: View {
             tagLimit: tagLimit,
             isSelected: model.selection.contains(item.id),
             key: item.title,
-            onSelect: { navigator.select(item.id, .replace) },
+            onSelect: { navigator.click(item.id) },
             onPlay: { model.play(fromPage: item) },
             onAddToQueue: { model.addToQueue([item]) },
             menuItems: { model.libraryMenu(for: item) },
@@ -128,11 +128,11 @@ struct MediaGridView: View {
     private func moveToGroup(by step: Int, extending: Bool, navigator: LibraryNavigator) {
         let groups = sections.filter { !$0.itemIDs.isEmpty }
         guard !groups.isEmpty else { return }
-        let anchorID = navigator.anchorID
-        let current = anchorID.flatMap { id in groups.firstIndex { $0.itemIDs.contains(id) } }
+        let lead = model.picked.lead
+        let current = lead.flatMap { id in groups.firstIndex { $0.itemIDs.contains(id) } }
         let target: Int
         let position: Int
-        if let current, let anchorID, let index = groups[current].itemIDs.firstIndex(of: anchorID) {
+        if let current, let lead, let index = groups[current].itemIDs.firstIndex(of: lead) {
             target = min(max(current + step, 0), groups.count - 1)
             position = index
         } else {

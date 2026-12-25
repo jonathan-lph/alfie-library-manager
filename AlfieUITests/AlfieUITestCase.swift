@@ -341,6 +341,10 @@ class AlfieUITestCase: XCTestCase {
         waitFor(label: "Pause", of: playPause())
     }
 
+    func click(_ element: XCUIElement, holding modifiers: XCUIElement.KeyModifierFlags) {
+        XCUIElement.perform(withKeyModifiers: modifiers) { element.click() }
+    }
+
     /// Opens Settings on the Keyboard tab (Settings remembers its last tab, so click it only if needed).
     func openKeyboardSettings() {
         app.typeKey(",", modifierFlags: .command)

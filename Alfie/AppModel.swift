@@ -70,8 +70,12 @@ final class AppModel {
     /// Bumped by Find (⌘F); the top bar's search field takes focus when it changes.
     private(set) var searchFocusRequest = 0
     private(set) var reveal: RevealRequest?
-    var selection: Set<UUID> = [] {
+    var picked = ItemSelection() {
         didSet { detailsFollowPlaying = false }
+    }
+    var selection: Set<UUID> {
+        get { picked.ids }
+        set { picked = ItemSelection(newValue) }
     }
     /// The details were opened from the player bar, so they move on with the playing item. Any other change of
     /// selection, or leaving the playing screen, ends that: the Library's selection must not move by itself.
@@ -271,8 +275,12 @@ final class AppModel {
 
     /// A click on empty space in the Library or on a tag page.
     func closeDetails() {
-        selection = []
+        clearSelection()
         showsDetails = false
+    }
+
+    func clearSelection() {
+        picked.clear()
     }
 
     func previewFrames(for item: MediaItem) -> AsyncStream<Data> {
@@ -572,7 +580,7 @@ final class AppModel {
 
     func delete(_ items: [MediaItem]) {
         let ids = Set(items.map(\.id))
-        selection.subtract(ids)
+        picked.remove(ids)
         store.delete(items)
         queue.catalogueDidChange()
     }

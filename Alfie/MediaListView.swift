@@ -63,7 +63,7 @@ struct MediaListView: View {
             duration: item.duration,
             isSelected: model.selection.contains(item.id),
             key: item.title,
-            onSelect: { navigator.select(item.id, .replace) },
+            onSelect: { navigator.click(item.id) },
             onOpen: { model.play(fromPage: item) },
             onPlay: { model.play(fromPage: item) },
             onAddToQueue: { model.addToQueue([item]) },

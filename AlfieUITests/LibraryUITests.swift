@@ -345,4 +345,27 @@ final class LibraryUITests: AlfieUITestCase {
         // The queue becomes the selection.
         waitFor(queueCount: 2)
     }
+
+    func test60_shiftExtendsTheSameWayInGridAndList() {
+        launch()
+        select("Alpha")
+        click(caption("Charlie"), holding: .shift)
+        waitFor(label: "3 items selected", of: element("panel-title"))
+        click(caption("Bravo"), holding: .shift)
+        waitFor(label: "2 items selected", of: element("panel-title"))
+
+        setViewMode("List")
+        waitFor(element("row-Delta"))
+        click(element("row-Delta"), holding: .shift)
+        waitFor(label: "4 items selected", of: element("panel-title"))
+        press(.upArrow, .shift)
+        waitFor(label: "3 items selected", of: element("panel-title"))
+
+        element("row-Bravo").click()
+        waitFor(label: "Bravo", of: element("panel-title"))
+        click(element("row-Bravo"), holding: .command)
+        waitUntil("deselecting the last item closes the details") { !element("tag-panel").exists }
+        click(element("row-Delta"), holding: .shift)
+        waitFor(label: "Delta", of: element("panel-title"))
+    }
 }
