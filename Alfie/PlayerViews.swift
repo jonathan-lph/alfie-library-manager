@@ -100,7 +100,7 @@ private struct PlayerTransport: View {
                 .accessibilityIdentifier("player-elapsed")
                 .padding(.trailing, Spacing.xs)
             IconButton(.skipBack, label: "Previous") { playback.previous() }
-                .disabled(!canPlay)
+                .disabled(!playback.hasItem)
                 .accessibilityIdentifier("player-previous")
             IconButton(.rewind, label: "Rewind") { model.perform(.rewind) }
                 .disabled(!playback.hasItem)
@@ -113,7 +113,7 @@ private struct PlayerTransport: View {
                 .disabled(!playback.hasItem)
                 .accessibilityIdentifier("player-fast-forward")
             IconButton(.skipForward, label: "Next") { playback.next() }
-                .disabled(!canPlay)
+                .disabled(!playback.hasItem)
                 .accessibilityIdentifier("player-next")
             time(playback.duration)
                 .accessibilityIdentifier("player-total")
