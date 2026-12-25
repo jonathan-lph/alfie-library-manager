@@ -29,7 +29,7 @@ changes them.
 
 You need macOS 14 Sonoma or later, on Apple silicon or Intel.
 
-1. Download **Alfie-1.0.0.dmg** from the [latest release](../../releases/latest).
+1. Download **Alfie-1.1.0.dmg** from the [latest release](../../releases/latest).
 2. Open it and drag **Alfie** into **Applications**.
 3. Open Alfie. macOS blocks it the first time; see below.
 
@@ -49,7 +49,7 @@ To check that your download is the file that was published, compare this with th
 `.sha256` file in the release:
 
 ```bash
-shasum -a 256 ~/Downloads/Alfie-1.0.0.dmg
+shasum -a 256 ~/Downloads/Alfie-1.1.0.dmg
 ```
 
 ## Getting started

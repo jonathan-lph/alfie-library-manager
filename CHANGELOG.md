@@ -3,7 +3,7 @@
 What changes for people who use Alfie. Versions follow
 [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.1.0
 
 - Subtitles: drop an SRT or WebVTT file on a playing video or on a video's details, or add
   one from the player bar or the details. It stays with the video. Press + or - to change their size.
