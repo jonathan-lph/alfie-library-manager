@@ -169,4 +169,32 @@ final class QueueUITests: AlfieUITestCase {
         waitFor(queueCount: 0)
         waitFor(element("queue-empty"))
     }
+
+    func test62_theAddButtonTakesTheSelection() {
+        launch()
+        select("Alpha")
+        click(caption("Bravo"), holding: .command)
+        waitFor(label: "2 items selected", of: element("panel-title"))
+        hoverButton("enqueue", "Charlie").click()
+        waitFor(queueCount: 1)
+        hoverButton("enqueue", "Bravo").click()
+        waitFor(queueCount: 3)
+
+        clearedQueue()
+        setViewMode("List")
+        element("row-Alpha").click()
+        waitFor(label: "Alpha", of: element("panel-title"))
+        click(element("row-Bravo"), holding: .command)
+        waitFor(label: "2 items selected", of: element("panel-title"))
+        element("row-queue-Bravo").click()
+        waitFor(queueCount: 2)
+    }
+
+    private func clearedQueue() {
+        openQueuePanel()
+        clearQueue()
+        waitFor(queueCount: 0)
+        queueButton.click()
+        waitUntil("the Queue panel closes") { !element("right-panel").exists }
+    }
 }

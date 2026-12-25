@@ -97,7 +97,7 @@ struct MediaGridView: View {
             key: item.title,
             onSelect: { navigator.click(item.id) },
             onPlay: { model.play(fromPage: item) },
-            onAddToQueue: { model.addToQueue([item]) },
+            onAddToQueue: { model.addToQueue(fromPage: item) },
             menuItems: { model.libraryMenu(for: item) },
             onTag: { model.open(.tag($0.id)) },
             previewFrames: item.kind == .video ? { model.previewFrames(for: item) } : nil

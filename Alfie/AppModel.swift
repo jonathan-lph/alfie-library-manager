@@ -291,6 +291,11 @@ final class AppModel {
 
     // MARK: Queue
 
+    /// Adds `item`, or the selection it is part of, as Play and dragging do.
+    func addToQueue(fromPage item: MediaItem) {
+        addToQueue(selectionInPageOrder(around: item))
+    }
+
     func addToQueue(_ items: [MediaItem]) {
         report(queue.enqueue(items: items))
     }

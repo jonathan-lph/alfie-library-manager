@@ -66,7 +66,7 @@ struct MediaListView: View {
             onSelect: { navigator.click(item.id) },
             onOpen: { model.doubleClick(item) },
             onPlay: { model.play(fromPage: item) },
-            onAddToQueue: { model.addToQueue([item]) },
+            onAddToQueue: { model.addToQueue(fromPage: item) },
             menuItems: { model.libraryMenu(for: item) },
             onTag: { model.open(.tag($0.id)) }
         )

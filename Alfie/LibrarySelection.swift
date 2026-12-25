@@ -57,7 +57,7 @@ extension AppModel {
         let chosen = selectionInPageOrder(around: item)
         return [
             .action("Play now", icon: .play) { self.play(fromPage: item) },
-            .action("Add to queue", icon: .listPlus) { self.addToQueue(chosen) },
+            .action("Add to queue", icon: .listPlus) { self.addToQueue(fromPage: item) },
             .action("Show in Finder", icon: .folderOpen) { self.showInFinder(chosen) },
             .separator,
             .action("Remove from library", icon: .trash2, destructive: true) { self.askToRemove(chosen) },
