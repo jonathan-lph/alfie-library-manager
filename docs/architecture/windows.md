@@ -6,7 +6,8 @@ Where SwiftUI wasn't enough and AppKit does the work.
   lays it out afresh after each resize and full-screen change, so this is applied again
   every time.
 - **⌘-click and ⇧-click.** SwiftUI taps never see them. `ModifierClickRouter` watches the
-  events and finds the item from its frame.
+  events and finds the item from its frame. A view can leave and come back without SwiftUI
+  reporting its frame again, so the frame is kept meanwhile.
 - **Menus** are the app's own, each level in its own window. Right-click menus register an
   area rather than cover it, so nothing lies over the content. The area's menu has to be
   renewed as the view redraws: one row can come to show another item.

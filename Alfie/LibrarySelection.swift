@@ -101,8 +101,9 @@ extension View {
 /// event monitor finds the item under the pointer (from the views' window frames) and consumes the click.
 @MainActor
 final class ModifierClickRouter {
-    /// Each view's item and window frame, by view (an item can show in several groups).
-    var frames: [String: (itemID: UUID, frame: CGRect)] = [:]
+    /// Each view's item and window frame, by view (an item can show in several groups, and a card moved to
+    /// another row has two copies for a moment).
+    fileprivate(set) var frames: [ObjectIdentifier: (itemID: UUID, frame: CGRect)] = [:]
     /// The scroll view's visible frame: a click outside it is not on an item.
     var bounds: CGRect = .infinite
     var onClick: ((UUID, NSEvent.ModifierFlags) -> Void)?
@@ -131,5 +132,28 @@ final class ModifierClickRouter {
               let id = frames.values.first(where: { $0.frame.contains(point) })?.itemID else { return false }
         onClick?(id, flags)
         return true
+    }
+}
+
+struct ModifierClickTarget: ViewModifier {
+    let router: ModifierClickRouter
+    let itemID: UUID
+
+    /// Kept while the view is away: SwiftUI can bring back a view it had removed, with its state, and then
+    /// reports its frame only if that has changed.
+    private final class Place {
+        var frame: CGRect?
+    }
+    @State private var place = Place()
+
+    func body(content: Content) -> some View {
+        content
+            // Straight into the router (not observed), so scrolling redraws nothing.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                place.frame = frame
+                router.frames[ObjectIdentifier(place)] = (itemID, frame)
+            }
+            .onAppear { if let frame = place.frame { router.frames[ObjectIdentifier(place)] = (itemID, frame) } }
+            .onDisappear { router.frames[ObjectIdentifier(place)] = nil }
     }
 }

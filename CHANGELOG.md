@@ -17,6 +17,7 @@ What changes for people who use Alfie. Versions follow
 - ⌘ with an arrow key moves within the text you are typing instead of changing the item or
   the volume.
 - Fixed: the "Now playing" row's right-click menu could act on the item before it.
+- Fixed: ⌘- and ⇧-clicks in the grid could do nothing after the details opened.
 - Fixed: a tag's right-click menu left out new categories.
 - Fixed: clicking outside the search field now leaves it.
 - Fixed: the selected folder's name was white on white in the dialogs that choose files.

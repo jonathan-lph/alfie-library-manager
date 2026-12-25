@@ -474,6 +474,11 @@ final class MenuPresenter {
 @MainActor
 final class MenuAnchor {
     fileprivate weak var view: NSView?
+    /// The view's frame in SwiftUI's global space (the window's content, top-left origin). Its NSView can be larger
+    /// (in a lazy grid every card's is the whole grid), so this is what a right-click is tested against; the
+    /// NSView still says which part is visible. Kept while the view is away, as SwiftUI can bring it back without
+    /// reporting its frame again.
+    fileprivate var frame: CGRect?
 
     var screenRect: NSRect? {
         guard let view, let window = view.window else { return nil }
@@ -592,10 +597,6 @@ final class ContextMenuRegistry {
     }
 
     private var entries: [ObjectIdentifier: Entry] = [:]
-    /// Each view's frame in SwiftUI's global space (the window's content, top-left origin). The anchor's
-    /// NSView can be larger than the view (in a lazy grid every card's is the whole grid), so this is what is
-    /// hit-tested; the NSView still says which part is visible. Kept apart, as it can arrive before `register`.
-    private var frames: [ObjectIdentifier: CGRect] = [:]
     private var monitor: Any?
 
     func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem], menuOpen: Binding<Bool>? = nil) {
@@ -610,13 +611,8 @@ final class ContextMenuRegistry {
         entry.menuOpen = menuOpen
     }
 
-    func setFrame(_ frame: CGRect, for anchor: MenuAnchor) {
-        frames[ObjectIdentifier(anchor)] = frame
-    }
-
     func unregister(_ anchor: MenuAnchor) {
         entries[ObjectIdentifier(anchor)] = nil
-        frames[ObjectIdentifier(anchor)] = nil
     }
 
     private func startIfNeeded() {
@@ -636,12 +632,11 @@ final class ContextMenuRegistry {
     /// Opens the menu of the innermost registered view at `point`. Returns whether one opened.
     private func open(at point: NSPoint, in window: NSWindow) -> Bool {
         entries = entries.filter { $0.value.anchor.isAttached }
-        frames = frames.filter { entries[$0.key] != nil }
         let global = window.globalPoint(fromScreen: point)
         let hits = entries.values.compactMap { entry -> (Entry, CGRect)? in
             guard entry.anchor.window === window, let rect = entry.anchor.visibleScreenRect, rect.contains(point)
             else { return nil }
-            if let frame = frames[ObjectIdentifier(entry.anchor)] {
+            if let frame = entry.anchor.frame {
                 return frame.contains(global) ? (entry, frame) : nil
             }
             return (entry, rect)
@@ -689,7 +684,7 @@ private struct ContextMenuSource: ViewModifier {
         content
             .background(ContextMenuTarget(anchor: anchor, items: items, menuOpen: menuOpen))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                ContextMenuRegistry.shared.setFrame(frame, for: anchor)
+                anchor.frame = frame
             }
             .onAppear { ContextMenuRegistry.shared.register(anchor, items: items, menuOpen: menuOpen) }
             .onDisappear { ContextMenuRegistry.shared.unregister(anchor) }

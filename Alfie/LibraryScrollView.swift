@@ -119,23 +119,15 @@ struct LibraryNavigator {
         takeKeys()
     }
 
-    /// What a card and a row share: dragging, being scrolled to, and ⌘- and ⇧-clicks. `row` tells apart the
-    /// copies of a card moved to another row, as its new copy appears before the old one disappears.
+    /// What a card and a row share: dragging, being scrolled to, and ⌘- and ⇧-clicks.
     func item(
-        _ item: MediaItem, in section: LibrarySection, row: Int? = nil, view: some View,
+        _ item: MediaItem, in section: LibrarySection, view: some View,
         @ViewBuilder dragPreview: () -> some View
     ) -> some View {
-        let viewID = Self.viewID(item.id, in: section)
-        let frameKey = row.map { "\(viewID)/\($0)" } ?? viewID
-        let (router, itemID) = (router, item.id)
-        return view
+        view
             .draggable(CatalogueDrag.media(model.dragIDs(for: item, selectedInOrder: selectedInOrder)), preview: dragPreview)
-            .id(viewID)
-            // Straight into the router (not observed), so scrolling redraws nothing.
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                router.frames[frameKey] = (itemID, frame)
-            }
-            .onDisappear { router.frames[frameKey] = nil }
+            .id(Self.viewID(item.id, in: section))
+            .modifier(ModifierClickTarget(router: router, itemID: item.id))
     }
 
     private static func viewID(_ itemID: UUID, in section: LibrarySection) -> String { "\(section.id)/\(itemID)" }

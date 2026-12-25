@@ -45,7 +45,7 @@ struct MediaGridView: View {
                             HStack(alignment: .top, spacing: 0) {
                                 ForEach(row, id: \.self) { id in
                                     if let item = byID[id] {
-                                        card(item, in: section, navigator: navigator, row: row.hashValue)
+                                        card(item, in: section, navigator: navigator)
                                             .frame(width: cardWidth)
                                     }
                                 }
@@ -84,8 +84,7 @@ struct MediaGridView: View {
         }
     }
 
-    private func card(_ item: MediaItem, in section: LibrarySection, navigator: LibraryNavigator,
-                      row: Int? = nil) -> some View {
+    private func card(_ item: MediaItem, in section: LibrarySection, navigator: LibraryNavigator) -> some View {
         let card = MediaCard(
             title: item.title,
             kind: item.kind,
@@ -103,7 +102,7 @@ struct MediaGridView: View {
             previewFrames: item.kind == .video ? { model.previewFrames(for: item) } : nil
         )
         .equatable()
-        return navigator.item(item, in: section, row: row, view: card) {
+        return navigator.item(item, in: section, view: card) {
             ThumbnailView(image: ThumbnailCache.shared.image(for: item), kind: item.kind).frame(width: 120)
         }
     }
