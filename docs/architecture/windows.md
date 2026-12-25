@@ -8,7 +8,8 @@ Where SwiftUI wasn't enough and AppKit does the work.
 - **⌘-click and ⇧-click.** SwiftUI taps never see them. `ModifierClickRouter` watches the
   events and finds the item from its frame.
 - **Menus** are the app's own, each level in its own window. Right-click menus register an
-  area rather than cover it, so nothing lies over the content.
+  area rather than cover it, so nothing lies over the content. The area's menu has to be
+  renewed as the view redraws: one row can come to show another item.
 - **The tag dropdown** is a separate window that never becomes key, so typing stays in the
   field and nothing in the main window covers it.
 - **Shortcuts** go through `ShortcutRouter`, which decides by

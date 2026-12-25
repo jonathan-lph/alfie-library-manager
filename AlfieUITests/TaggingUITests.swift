@@ -282,4 +282,24 @@ final class TaggingUITests: AlfieUITestCase {
             .sorted { $0.frame.minY < $1.frame.minY }
             .map { String($0.identifier.dropFirst("tag-row-".count)) }
     }
+
+    func test64_aTagsMenuOffersACategoryMadeSince() {
+        launch()
+        showTags()
+        addTagsOnTagsPage(["Calm"], to: "Mood")
+        element("tags-sort").hover()
+        tagRow("Calm").hover()
+        waitFor(element("tag-row-queue-Calm"))
+        XCTAssertFalse(element("tag-row-queue-Calm").isEnabled, "no media has the tag")
+
+        element("tags-create-category").click()
+        enterName("Genre")
+        waitFor(column("Genre"))
+        tagRow("Chill").rightClick()
+        let move = app.buttons["menu-item-Move to category"].firstMatch
+        waitFor(move)
+        XCTAssertTrue(move.isEnabled)
+        move.click()
+        waitFor(anywhere("menu-item-Genre"))
+    }
 }

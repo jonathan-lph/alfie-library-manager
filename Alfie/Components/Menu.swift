@@ -583,6 +583,7 @@ final class ContextMenuRegistry {
         let anchor: MenuAnchor
         var items: () -> [MenuItem]
         var menuOpen: Binding<Bool>?
+
         init(anchor: MenuAnchor, items: @escaping () -> [MenuItem], menuOpen: Binding<Bool>?) {
             self.anchor = anchor
             self.items = items
@@ -598,15 +599,15 @@ final class ContextMenuRegistry {
     private var monitor: Any?
 
     func register(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem], menuOpen: Binding<Bool>? = nil) {
-        // `Entry` is a class: setting `items` through `entries[_, default:]` would only read the default and
-        // never store it.
-        if let entry = entries[ObjectIdentifier(anchor)] {
-            entry.items = items
-            entry.menuOpen = menuOpen
-        } else {
-            entries[ObjectIdentifier(anchor)] = Entry(anchor: anchor, items: items, menuOpen: menuOpen)
-        }
+        entries[ObjectIdentifier(anchor)] = Entry(anchor: anchor, items: items, menuOpen: menuOpen)
         startIfNeeded()
+    }
+
+    /// Does nothing for a view that is off screen: it registers when it appears.
+    func update(_ anchor: MenuAnchor, items: @escaping () -> [MenuItem], menuOpen: Binding<Bool>?) {
+        guard let entry = entries[ObjectIdentifier(anchor)] else { return }
+        entry.items = items
+        entry.menuOpen = menuOpen
     }
 
     func setFrame(_ frame: CGRect, for anchor: MenuAnchor) {
@@ -661,6 +662,24 @@ final class ContextMenuRegistry {
     }
 }
 
+/// Renews the registry's menu on every redraw: a view can come to show another item without appearing again.
+private struct ContextMenuTarget: NSViewRepresentable {
+    let anchor: MenuAnchor
+    let items: () -> [MenuItem]
+    let menuOpen: Binding<Bool>?
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        anchor.view = view
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        anchor.view = view
+        ContextMenuRegistry.shared.update(anchor, items: items, menuOpen: menuOpen)
+    }
+}
+
 private struct ContextMenuSource: ViewModifier {
     let items: () -> [MenuItem]
     @State private var anchor = MenuAnchor()
@@ -668,7 +687,7 @@ private struct ContextMenuSource: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(MenuAnchorTarget(anchor: anchor))
+            .background(ContextMenuTarget(anchor: anchor, items: items, menuOpen: menuOpen))
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                 ContextMenuRegistry.shared.setFrame(frame, for: anchor)
             }

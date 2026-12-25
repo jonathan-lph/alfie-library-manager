@@ -16,6 +16,8 @@ What changes for people who use Alfie. Versions follow
 - Pressing Play on a video always shows it, and Next stays paused if playback was.
 - ⌘ with an arrow key moves within the text you are typing instead of changing the item or
   the volume.
+- Fixed: the "Now playing" row's right-click menu could act on the item before it.
+- Fixed: a tag's right-click menu left out new categories.
 - Fixed: clicking outside the search field now leaves it.
 - Fixed: the selected folder's name was white on white in the dialogs that choose files.
 - The white outline on the player bar and the search and tag fields shows only when Keyboard

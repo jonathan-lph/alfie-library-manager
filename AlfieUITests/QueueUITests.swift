@@ -197,4 +197,24 @@ final class QueueUITests: AlfieUITestCase {
         queueButton.click()
         waitUntil("the Queue panel closes") { !element("right-panel").exists }
     }
+
+    /// The "Now playing" row is one view that comes to show another item.
+    func test63_theNowPlayingRowsMenuFollowsTheItem() {
+        launch()
+        buildFourItemQueue()
+        openQueuePanel()
+        queueRowButton("play", of: "Alpha").click()
+        waitFor(nowPlaying: "Alpha")
+        playPause().click()
+        waitFor(label: "Play", of: playPause())
+        element("player-next").click()
+        waitFor(nowPlaying: "Bravo")
+        XCTAssertEqual(playPause().label, "Play", "Next stays paused")
+        element("queue-row-Bravo").rightClick()
+        app.buttons["menu-item-Remove from queue"].firstMatch.click()
+        waitFor(nowPlaying: "Charlie")
+        waitFor(queueCount: 3)
+        element("queue-played-toggle").click()
+        waitUntil("Alpha is still queued") { queueRowTitlesInOrder() == ["Alpha", "Charlie", "Delta"] }
+    }
 }
