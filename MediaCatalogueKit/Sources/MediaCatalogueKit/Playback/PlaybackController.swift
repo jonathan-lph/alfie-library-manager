@@ -442,7 +442,7 @@ public final class PlaybackController {
             queue.setResumePosition(userInitiated ? currentTime : 0, for: item.id)
         }
         if cursor.advance(userInitiated: userInitiated) != nil {
-            startCurrent(autoplay: true)
+            startCurrent(autoplay: !userInitiated || isPlaying)
         } else {
             finishQueue()
         }

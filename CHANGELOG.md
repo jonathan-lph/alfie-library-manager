@@ -8,6 +8,7 @@ What changes for people who use Alfie. Versions follow
 - Subtitles: drop an SRT or WebVTT file on a playing video or on a video's details, or add
   one from the player bar or the details. It stays with the video. Press + or - to change their size.
 - Messages show at the bottom left, and a cross closes them early.
+- Next stays paused if playback was.
 - Fixed: clicking outside the search field now leaves it.
 - Fixed: the selected folder's name was white on white in the dialogs that choose files.
 - The white outline on the player bar and the search and tag fields shows only when Keyboard

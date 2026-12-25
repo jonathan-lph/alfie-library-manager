@@ -277,6 +277,18 @@ import Testing
         #expect(controller.currentItem?.title == "Alpha")
     }
 
+    @Test func nextAndPreviousStayPaused() {
+        playQueue()
+        controller.pause()
+        controller.next()
+        #expect(controller.currentItem?.title == "Bravo")
+        #expect(!controller.isPlaying)
+        #expect(!engine.isPlaying)
+        controller.previous()
+        #expect(controller.currentItem?.title == "Alpha")
+        #expect(!controller.isPlaying)
+    }
+
     @Test func previousRestartsTheItemOnceItHasBeenPlayingAWhile() {
         playQueue(startingAt: 1)
         engine.progress(to: 10, of: 100)
