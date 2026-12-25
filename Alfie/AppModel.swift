@@ -171,7 +171,7 @@ final class AppModel {
         names.onPrompt = { [weak self] in self?.playerHasFocus = false }
         router = ShortcutRouter(model: self)
         router?.start()
-        nowPlaying = NowPlayingBridge(playback: playback)
+        nowPlaying = NowPlayingBridge(playback: playback) { [weak self] in self?.showPlayingVideo() }
         playback.rememberPosition(on: NSApplication.willTerminateNotification)
         // Full screen shows the playing screen's video, with the player focused.
         fullScreen.onEnter = { [weak self] in self?.showPlayingScreen() }
@@ -393,6 +393,12 @@ final class AppModel {
     func playButton() {
         playback.togglePlayPause()
         playerHasFocus = playback.hasItem
+        showPlayingVideo()
+    }
+
+    /// A video the user starts is shown, wherever they started it from.
+    func showPlayingVideo() {
+        if playback.isPlaying, playback.currentItem?.kind == .video { showPlayingScreen() }
     }
 
     // MARK: Subtitles
@@ -487,7 +493,7 @@ final class AppModel {
 
     func perform(_ action: ShortcutAction) {
         switch action {
-        case .playPause: playback.togglePlayPause()
+        case .playPause: playButton()
         case .rewind: playback.seek(by: -keyboard.skipInterval)
         case .fastForward: playback.seek(by: keyboard.skipInterval)
         case .nextItem: playback.next()

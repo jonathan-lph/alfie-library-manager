@@ -7,11 +7,11 @@ final class NowPlayingBridge {
     private let playback: PlaybackController
     private var lastItemID: UUID?
 
-    init(playback: PlaybackController) {
+    init(playback: PlaybackController, onPlay: @escaping @MainActor () -> Void) {
         self.playback = playback
         let center = MPRemoteCommandCenter.shared()
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in self?.run { $0.togglePlayPause() } ?? .commandFailed }
-        center.playCommand.addTarget { [weak self] _ in self?.run { $0.play() } ?? .commandFailed }
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in self?.run { $0.togglePlayPause(); onPlay() } ?? .commandFailed }
+        center.playCommand.addTarget { [weak self] _ in self?.run { $0.play(); onPlay() } ?? .commandFailed }
         center.pauseCommand.addTarget { [weak self] _ in self?.run { $0.pause() } ?? .commandFailed }
         center.nextTrackCommand.addTarget { [weak self] _ in self?.run { $0.next() } ?? .commandFailed }
         center.previousTrackCommand.addTarget { [weak self] _ in self?.run { $0.previous() } ?? .commandFailed }
